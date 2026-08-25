@@ -319,6 +319,22 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     @MainActor
+    func testSoundsLibrarySelectionReplacesTheWholeMix() {
+        let model = AppModel()
+        defer { model.audio.stop() }
+
+        model.selectLibrarySource(.noise(.grey), isPro: true)
+        XCTAssertEqual(model.layers.count, 1)
+        XCTAssertEqual(model.activeLibrarySource, .noise(.grey))
+
+        model.selectLibrarySource(.ambient(.thunder), isPro: true)
+        XCTAssertEqual(model.layers.count, 1)
+        XCTAssertEqual(model.layers.first?.source, .ambient(.thunder))
+        XCTAssertEqual(model.activeLibrarySource, .ambient(.thunder))
+        XCTAssertFalse(model.layers.contains { $0.source == .noise(.grey) })
+    }
+
+    @MainActor
     func testLockedPreviewDrivesItsOwnSceneEffect() {
         let model = AppModel()
         model.selectAmbient(.rain, isPro: true)
@@ -379,6 +395,47 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertGreaterThan(quietest, 0.008, "Calibrated ambient levels: \(levels)")
         XCTAssertLessThan(loudest / max(quietest, 0.000_001), 3.5, "Calibrated ambient levels: \(levels)")
         XCTAssertGreaterThan(levels[.thunder] ?? 0, 0.02, "Thunder must be audible immediately: \(levels)")
+    }
+
+    func testPlaceScenesHaveDistinctSpectralAndTemporalFingerprints() {
+        let places: [AmbientKind] = [.fan, .train, .cabin]
+        var roughnessValues: [AmbientKind: Float] = [:]
+        let profiles = Dictionary(uniqueKeysWithValues: places.map { kind in
+            let renderer = NoiseRenderer()
+            renderer.update(
+                layers: [SoundLayer(
+                    id: UUID(uuidString: "00000000-0000-0000-0000-000000000041")!,
+                    source: .ambient(kind),
+                    volume: kind.mixVolume,
+                    tone: kind.defaultTone,
+                    warmth: kind.defaultWarmth,
+                    width: 0.74
+                )],
+                masterGain: 1
+            )
+            let samples = render(renderer: renderer, frameCount: 48_000 * 8)
+            roughnessValues[kind] = roughness(samples)
+            return (kind, spectralBandProfile(samples))
+        })
+
+        XCTContext.runActivity(named: "Places spectral profiles \(profiles)") { _ in }
+        for (index, first) in places.enumerated() {
+            for second in places.dropFirst(index + 1) {
+                let spectralDistance = sqrt(zip(profiles[first]!, profiles[second]!).reduce(Float.zero) {
+                    $0 + pow($1.0 - $1.1, 2)
+                })
+                XCTAssertGreaterThan(
+                    spectralDistance,
+                    1,
+                    "\(first.rawValue) and \(second.rawValue) had the same tonal balance: \(profiles)"
+                )
+                XCTAssertGreaterThan(
+                    abs(roughnessValues[first]! - roughnessValues[second]!),
+                    0.04,
+                    "\(first.rawValue) and \(second.rawValue) had the same temporal texture: \(roughnessValues)"
+                )
+            }
+        }
     }
 
     func testSixtySecondWelchSpectralOrdering() {

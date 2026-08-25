@@ -6,7 +6,7 @@ Drift uses the `audio` background mode only after the user deliberately starts a
 
 ## Audio content and licensing
 
-White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-owned DSP code. Rain, Thunder, Ocean, Wind, Box Fan, Night Train and Quiet Cabin use seven bundled CC0 1.0 field recordings with a procedural fallback. `Audio-Generation-Manifest.json` records the source page, author, license and SHA-256 digest for every file; the build fails if a bundled recording is missing or its digest changes without a manifest update.
+White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-owned DSP code. Rain, Thunder, Ocean, Wind, Box Fan, Night Train and Quiet Cabin use seven bundled CC0 1.0 field recordings with a procedural fallback. Places also add a quiet app-owned scene-identity layer so fan harmonics, train rhythm and aircraft engine beating remain distinguishable on phone speakers. `Audio-Generation-Manifest.json` records the source page, author, license and SHA-256 digest for every file; the build fails if a bundled recording is missing or its digest changes without a manifest update.
 
 ## In-app purchase
 

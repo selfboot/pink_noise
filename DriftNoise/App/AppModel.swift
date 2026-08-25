@@ -154,16 +154,35 @@ final class AppModel {
 
     var currentTitle: String {
         if let activeSceneName, !activeSceneName.isEmpty { return activeSceneName }
-        if let ambient = layers.compactMap({ layer -> AmbientKind? in
+        let noise = layers.compactMap { layer -> NoiseKind? in
+            guard case .noise(let kind) = layer.source else { return nil }
+            return kind
+        }.first
+        let ambient = layers.compactMap { layer -> AmbientKind? in
             guard case .ambient(let kind) = layer.source else { return nil }
             return kind
-        }).first {
-            return "\(selectedNoise.name) · \(ambient.name)"
+        }.first
+        switch (noise, ambient) {
+        case let (.some(noise), .some(ambient)):
+            return "\(noise.name) · \(ambient.name)"
+        case let (.some(noise), .none):
+            return noise.displayName
+        case let (.none, .some(ambient)):
+            return ambient.name
+        case (.none, .none):
+            return selectedNoise.displayName
         }
-        return selectedNoise.displayName
     }
 
     var activeSceneIdentifier: UUID? { activeSceneID }
+
+    /// The Sounds library is a single-source player. Multi-layer scenes are
+    /// intentionally edited in Studio, so they do not make several library
+    /// cards look like the primary playing item at the same time.
+    var activeLibrarySource: SoundSource? {
+        guard previewingSource == nil, layers.count == 1 else { return nil }
+        return layers.first?.source
+    }
 
     var activeAmbient: AmbientKind? {
         layers.compactMap { layer -> AmbientKind? in
@@ -232,6 +251,16 @@ final class AppModel {
         applyAmbient(kind)
     }
 
+    func selectLibrarySource(_ source: SoundSource, isPro: Bool) {
+        stopPreview()
+        guard !source.isPro || isPro else {
+            pendingPremiumAction = .selectLibrarySource(source)
+            showPaywall = true
+            return
+        }
+        applyLibrarySource(source)
+    }
+
     func requestThirdLayer(_ source: SoundSource, isPro: Bool) {
         guard isPro else {
             pendingPremiumAction = .addLayer(source)
@@ -284,6 +313,7 @@ final class AppModel {
         switch action {
         case .selectNoise(let kind): applyNoise(kind)
         case .selectAmbient(let kind): applyAmbient(kind)
+        case .selectLibrarySource(let source): applyLibrarySource(source)
         case .addLayer(let source): addLayer(source)
         case .replaceLayer(let id, let source): replaceLayer(id: id, source: source)
         case .startTimer(let minutes, let fadeMinutes):
@@ -338,6 +368,38 @@ final class AppModel {
             warmth: kind.defaultWarmth,
             width: 0.74
         ))
+        syncAudio(playIfNeeded: true)
+    }
+
+    private func applyLibrarySource(_ source: SoundSource) {
+        activeSceneID = nil
+        activeSceneName = nil
+        persistActiveSceneIdentity()
+
+        let layer: SoundLayer
+        switch source {
+        case .noise(let kind):
+            selectedNoise = kind
+            layer = SoundLayer(
+                source: source,
+                volume: kind.mixVolume,
+                tone: kind.defaultTone,
+                warmth: kind.defaultWarmth,
+                width: kind.defaultWidth
+            )
+        case .ambient(let kind):
+            layer = SoundLayer(
+                source: source,
+                volume: kind.mixVolume,
+                tone: kind.defaultTone,
+                warmth: kind.defaultWarmth,
+                width: 0.74
+            )
+        case .unavailable:
+            return
+        }
+
+        layers = [layer]
         syncAudio(playIfNeeded: true)
     }
 
@@ -658,6 +720,7 @@ final class AppModel {
 enum PremiumAction: Equatable {
     case selectNoise(NoiseKind)
     case selectAmbient(AmbientKind)
+    case selectLibrarySource(SoundSource)
     case addLayer(SoundSource)
     case replaceLayer(UUID, SoundSource)
     case startTimer(minutes: Int, fadeMinutes: Int)

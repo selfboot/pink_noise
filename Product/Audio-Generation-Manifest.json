@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "generatedAt": "2026-08-25",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
-    "ambientPlayback": "bundled CC0 field recordings with procedural fallback",
+    "ambientPlayback": "bundled CC0 field recordings with scene-specific procedural identity layers and fallback",
     "bundledAudioLicense": "CC0 1.0 Universal",
     "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
     "outputSampleRate": 48000

@@ -40,17 +40,17 @@ struct SoundsView: View {
                         ForEach(NoiseKind.allCases) { kind in
                             NoiseTile(
                                 kind: kind,
-                                selected: model.selectedNoise == kind,
+                                selected: model.activeLibrarySource == .noise(kind),
                                 isUnlocked: purchases.isPro,
                                 isPreviewing: model.previewingSource == .noise(kind),
                                 isPlaying: model.audio.isPlaying
                             ) {
                                 if kind.isPro && !purchases.isPro {
                                     model.previewLockedSource(.noise(kind))
-                                } else if model.selectedNoise == kind && model.audio.isPlaying {
+                                } else if model.activeLibrarySource == .noise(kind) && model.audio.isPlaying {
                                     model.audio.pause()
                                 } else {
-                                    model.selectNoise(kind, isPro: purchases.isPro)
+                                    model.selectLibrarySource(.noise(kind), isPro: purchases.isPro)
                                 }
                             }
                         }
@@ -60,17 +60,17 @@ struct SoundsView: View {
                         ForEach(ambientKinds) { kind in
                             AmbientSoundCard(
                                 kind: kind,
-                                selected: model.previewingSource == nil && model.activeAmbient == kind,
+                                selected: model.activeLibrarySource == .ambient(kind),
                                 previewing: model.previewingSource == .ambient(kind),
                                 isPlaying: model.audio.isPlaying,
                                 isUnlocked: purchases.isPro
                             ) {
                                 if kind.isPro && !purchases.isPro {
                                     model.previewLockedSource(.ambient(kind))
-                                } else if model.activeAmbient == kind && model.audio.isPlaying {
+                                } else if model.activeLibrarySource == .ambient(kind) && model.audio.isPlaying {
                                     model.audio.pause()
                                 } else {
-                                    model.selectAmbient(kind, isPro: purchases.isPro)
+                                    model.selectLibrarySource(.ambient(kind), isPro: purchases.isPro)
                                 }
                             }
                         }

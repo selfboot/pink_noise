@@ -371,7 +371,9 @@ final class DriftNoiseUITests: XCTestCase {
         let thunder = app.buttons["sound.ambient.thunder"]
         XCTAssertTrue(rain.waitForExistence(timeout: 3))
         XCTAssertTrue(thunder.exists)
-        XCTAssertEqual(rain.value as? String, "Selected")
+        // The default preset is a mix. Sounds only marks a card selected when
+        // that source is the sole library playback item.
+        XCTAssertEqual(rain.value as? String, "Not selected")
 
         thunder.tap()
         XCTAssertEqual(thunder.value as? String, "Previewing")
@@ -379,7 +381,7 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertFalse(element("paywall.screen", in: app).exists)
 
         thunder.tap()
-        XCTAssertEqual(rain.value as? String, "Selected")
+        XCTAssertEqual(rain.value as? String, "Not selected")
     }
 
     private func launch(arguments: [String]) -> XCUIApplication {

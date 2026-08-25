@@ -182,14 +182,26 @@ private struct RuntimeLayer {
         warmth += (targetWarmth - warmth) * 0.00024
         width += (targetWidth - width) * 0.00024
 
-        if case .ambient = source, let ambientSample {
+        if case .ambient(let kind) = source, let ambientSample {
             let recorded = nextRecordedSample(ambientSample, outputSampleRate: sampleRate)
             recordedLowPassLeft = recordedLowPassLeft * 0.985 + recorded.left * 0.015
             recordedLowPassRight = recordedLowPassRight * 0.985 + recorded.right * 0.015
             let shapedLeft = shapeRecorded(recorded.left, lowPass: recordedLowPassLeft)
             let shapedRight = shapeRecorded(recorded.right, lowPass: recordedLowPassRight)
-            let middle = (shapedLeft + shapedRight) * 0.5
-            let nativeSide = (shapedLeft - shapedRight) * (0.18 + width * 0.82) * 0.5
+
+            // Fan, train and aircraft interiors are all dominated by steady
+            // low-frequency air and machinery in field recordings. Preserve
+            // the recording as the bed, then add a quiet deterministic scene
+            // signature so the three Places remain recognizable on phone
+            // speakers and underneath a user-created mix.
+            let blend = recordedPlaceBlend(for: kind)
+            let signature = blend.signature > 0
+                ? nextAmbient(kind, sampleRate: sampleRate) * blend.signature
+                : 0
+            let recordedLeft = shapedLeft * blend.recording
+            let recordedRight = shapedRight * blend.recording
+            let middle = (recordedLeft + recordedRight) * 0.5 + signature
+            let nativeSide = (recordedLeft - recordedRight) * (0.18 + width * 0.82) * 0.5
             return StereoSample(left: (middle + nativeSide) * gain, right: (middle - nativeSide) * gain)
         }
 
@@ -210,6 +222,15 @@ private struct RuntimeLayer {
         let high = raw - lowPass
         let toneShaped = lowPass * (1.18 - tone * 0.38) + high * (0.62 + tone * 0.62)
         return toneShaped + lowPass * warmth * 0.20
+    }
+
+    private func recordedPlaceBlend(for kind: AmbientKind) -> (recording: Float, signature: Float) {
+        switch kind {
+        case .fan: (0.80, 0.52)
+        case .train: (0.74, 0.48)
+        case .cabin: (0.82, 0.52)
+        case .rain, .thunder, .ocean, .wind: (1, 0)
+        }
     }
 
     private mutating func nextRecordedSample(
@@ -377,9 +398,12 @@ private struct RuntimeLayer {
             phase3 += 0.047 / sampleRate
             if phase3 >= 1 { phase3 -= 1 }
             let bladeWobble = 0.91 + 0.055 * sin(phase2 * .pi * 2) + 0.035 * sin(phase3 * .pi * 2)
-            let hum = sin(phase * .pi * 2) * 0.075
-                + sin(phase * .pi * 4) * 0.035
-                + sin(phase * .pi * 6) * 0.016
+            // Upper blade harmonics keep the fan recognizable on small
+            // speakers that reproduce little of the 57 Hz fundamental.
+            let hum = sin(phase * .pi * 2) * 0.055
+                + sin(phase * .pi * 4) * 0.038
+                + sin(phase * .pi * 6) * 0.024
+                + sin(phase * .pi * 8) * 0.012
             let airflow = sourceLowPass * 0.57 + (sourceMidPass - sourceLowPass) * 0.22
             return (airflow + hum) * bladeWobble
         case .train:
@@ -395,10 +419,14 @@ private struct RuntimeLayer {
             if phase2 >= 1 { phase2 -= 1 }
             phase3 += 42 / sampleRate
             if phase3 >= 1 { phase3 -= 1 }
-            eventEnvelope *= 0.991
-            eventEnvelope2 *= 0.99925
-            let carriage = brown * 1.24 + sourceLowPass * 0.68 + sin(phase3 * .pi * 2) * 0.018
-            let railJoint = white2 * eventEnvelope * 0.32 + sin(phase2 * .pi * 2) * eventEnvelope2 * 0.075
+            eventEnvelope *= 0.9965
+            eventEnvelope2 *= 0.99955
+            let carriage = brown * 1.24
+                + sourceLowPass * 0.68
+                + sin(phase3 * .pi * 2) * 0.020
+                + sin(phase3 * .pi * 4) * 0.013
+            let railJoint = white2 * eventEnvelope * 0.38
+                + sin(phase2 * .pi * 2) * eventEnvelope2 * 0.085
             return carriage + railJoint
         case .cabin:
             sourceLowPass = sourceLowPass * 0.992 + white * 0.008
@@ -410,7 +438,12 @@ private struct RuntimeLayer {
             phase3 += 0.061 / sampleRate
             if phase3 >= 1 { phase3 -= 1 }
             let pressureDrift = 0.94 + 0.06 * sin(phase3 * .pi * 2)
-            let engine = sin(phase * .pi * 2) * 0.027 + sin(phase2 * .pi * 2) * 0.020
+            // Closely spaced engine tones create the slow beating heard in a
+            // pressurized cabin; harmonics carry that identity on iPhone.
+            let engine = sin(phase * .pi * 2) * 0.024
+                + sin(phase2 * .pi * 2) * 0.020
+                + sin(phase * .pi * 4) * 0.012
+                + sin(phase2 * .pi * 4) * 0.010
             let ventilation = sourceLowPass * 2.05 + (sourceMidPass - sourceLowPass) * 0.16 + white2 * 0.018
             return (ventilation + engine) * pressureDrift
         }
