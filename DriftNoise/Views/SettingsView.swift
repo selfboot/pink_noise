@@ -116,7 +116,7 @@ struct SettingsView: View {
                     SettingsDetailRow(
                         symbol: "lock",
                         title: "Privacy",
-                        detail: "No account, analytics SDK, advertising SDK, microphone access, or cloud sync.",
+                        detail: "No account, ads, tracking, microphone access, or cloud sync. RevenueCat processes purchase history only for Pro access and purchase analytics.",
                         identifier: "settings.privacy"
                     )
                     SettingsDetailRow(
@@ -128,13 +128,13 @@ struct SettingsView: View {
                 } header: { Text(AppLocalization.string("Audio & privacy")) }
 
                 Section {
-                    Link(destination: URL(string: "https://example.com/drift/privacy")!) {
+                    Link(destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!) {
                         settingsLabel("Privacy policy", symbol: "lock.doc")
                     }
                     Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
                         settingsLabel("Terms of use", symbol: "doc.text")
                     }
-                    Link(destination: URL(string: "mailto:support@example.com?subject=Drift%20Support")!) {
+                    Link(destination: URL(string: "https://github.com/selfboot/pink_noise/issues")!) {
                         settingsLabel("Support", symbol: "bubble.left")
                     }
                     HStack {

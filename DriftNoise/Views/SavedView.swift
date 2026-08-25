@@ -230,7 +230,7 @@ struct SavedView: View {
         let snapshot = repairedSnapshot(for: scene)
         if !snapshot.requiresPro || purchases.isPro {
             scene.lastPlayedAt = .now
-            try? context.save()
+            _ = saveContext(action: "play")
         }
         model.requestScene(snapshot, isPro: purchases.isPro)
         if snapshot.layers.contains(where: { $0.source.isUnavailable }) {
@@ -245,7 +245,7 @@ struct SavedView: View {
         if originalLayers != normalizedLayers || scene.masterVolume != normalizedMasterVolume {
             scene.layers = normalizedLayers
             scene.masterVolume = normalizedMasterVolume
-            try? context.save()
+            _ = saveContext(action: "repair")
         }
         return SoundSceneSnapshot(
             id: scene.id,
@@ -272,15 +272,16 @@ struct SavedView: View {
             layers: snapshot.layers,
             masterVolume: snapshot.masterVolume
         ))
-        try? context.save()
-        model.toastMessage = String(format: AppLocalization.string("Saved %@"), copyName)
+        if saveContext(action: "duplicate") {
+            model.toastMessage = String(format: AppLocalization.string("Saved %@"), copyName)
+        }
     }
 
     private func delete(_ scene: SceneRecord) {
         deletedScene = scene.snapshot
         model.sceneWasDeleted(id: scene.id)
         context.delete(scene)
-        try? context.save()
+        _ = saveContext(action: "delete")
     }
 
     private func restore(_ snapshot: SoundSceneSnapshot) {
@@ -291,8 +292,7 @@ struct SavedView: View {
             updatedAt: snapshot.updatedAt,
             masterVolume: snapshot.masterVolume
         ))
-        try? context.save()
-        deletedScene = nil
+        if saveContext(action: "restore") { deletedScene = nil }
     }
 
     private func renameSelectedScene() {
@@ -301,11 +301,27 @@ struct SavedView: View {
         guard !trimmed.isEmpty else { return }
         sceneToRename.name = trimmed
         sceneToRename.updatedAt = .now
-        try? context.save()
+        guard saveContext(action: "rename") else { return }
         if model.activeSceneIdentifier == sceneToRename.id {
             model.markSceneActive(id: sceneToRename.id, name: trimmed)
         }
         self.sceneToRename = nil
+    }
+
+    @discardableResult
+    private func saveContext(action: String) -> Bool {
+        do {
+            try context.save()
+            return true
+        } catch {
+            let nsError = error as NSError
+            DiagnosticLog.shared.record(
+                "scene.save_failed action=\(action) domain=\(nsError.domain) code=\(nsError.code)"
+            )
+            context.rollback()
+            model.toastMessage = AppLocalization.string("The scene could not be saved. Please try again.")
+            return false
+        }
     }
 }
 

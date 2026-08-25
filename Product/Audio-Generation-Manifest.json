@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "generatedAt": "2026-08-25",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
@@ -25,9 +25,9 @@
       "sourceURL": "https://freesound.org/people/BonnyOrbit/sounds/380651/",
       "sourceDurationSeconds": 105,
       "bundledDurationSeconds": 105,
-      "processing": "48 kHz stereo AAC; 35 Hz high-pass; -25 LUFS normalization",
+      "processing": "48 kHz stereo AAC at 192 kbps from the 186 kbps source preview; 35 Hz high-pass; -25 LUFS normalization",
       "sourcePreviewSHA256": "a3e5a5d97218fca7d5de69702d43da2650329031fc7ce65afb54ca0af03e6f8c",
-      "processedSHA256": "bc9e8079f401202493013990058bceabe6ba23529ffcfb69cf255b93f86e07ac",
+      "processedSHA256": "665bc3b1bbde91549a0fc48a2cd8e6061757d354d9c8d605bc1fa7fda299aadf",
       "license": "CC0-1.0"
     },
     {
@@ -38,9 +38,9 @@
       "sourceURL": "https://freesound.org/people/richwise/sounds/361401/",
       "sourceDurationSeconds": 427.341,
       "bundledDurationSeconds": 125,
-      "processing": "curated 200–325 s excerpt; 48 kHz stereo AAC; 25 Hz high-pass; 100/300 Hz hum reduction; -26 LUFS normalization",
-      "sourcePreviewSHA256": "0cedf785d24a736e4e8c7a8025d1cccf98b614f5f4c0ecb3128fb1c95fcd945c",
-      "processedSHA256": "f3c393494481536ae4f86875bca957e52723abdf9f45c39cd41ca2b914226ed6",
+      "processing": "curated 200–325 s excerpt; 48 kHz stereo AAC at 192 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -27 LUFS normalization",
+      "sourcePreviewSHA256": "b78afaa05923aaa709edf2e1cf73c66877c93f4678247b0982889f13be163292",
+      "processedSHA256": "9841c67124b014a73361daf9dc9246dcf1dc9d2b6478502b009901fab5665e20",
       "license": "CC0-1.0"
     },
     {
@@ -49,8 +49,11 @@
       "sourceTitle": "Atlantic Ocean Waves",
       "sourceAuthor": "Noted451",
       "sourceURL": "https://freesound.org/people/Noted451/sounds/531015/",
+      "sourceDurationSeconds": 70.885,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 180 kbps source preview; -26.2 LUFS normalization",
       "sourcePreviewSHA256": "e8d86b3255af21600ab35254b2f362fe2a52bc5e9aaa9fbbea3d56d19aaab078",
-      "processedSHA256": "e41d22106fbeea38a76436f708325a2b6b71f7b54b50efa5a1cc1f159459d7e0",
+      "processedSHA256": "9f07e45d9c0516674ab466faf999321901604e3e7fc0cbc8e3e6240d22361bd8",
       "license": "CC0-1.0"
     },
     {
@@ -59,8 +62,11 @@
       "sourceTitle": "Wind through trees (loop)",
       "sourceAuthor": "NomadApe",
       "sourceURL": "https://freesound.org/people/NomadApe/sounds/444921/",
+      "sourceDurationSeconds": 70.473,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 152 kbps source preview; -24.9 LUFS normalization",
       "sourcePreviewSHA256": "a577d030cb9e506ecb637e1332249faa30584221e0cdeff863268517531372cc",
-      "processedSHA256": "37c0d12f0f501f496951a27fc237f21beffafaa9ab910f66ba1a165e1a59464b",
+      "processedSHA256": "94ec2db13730c8a5ba7de7b04ca65f090e93785c8a174195c653d8aeab5b87c5",
       "license": "CC0-1.0"
     },
     {
@@ -69,8 +75,11 @@
       "sourceTitle": "box_fan",
       "sourceAuthor": "ffdm",
       "sourceURL": "https://freesound.org/people/ffdm/sounds/824852/",
+      "sourceDurationSeconds": 70.525,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 183 kbps source preview; -25.9 LUFS normalization",
       "sourcePreviewSHA256": "81d762a382973e02aef36024ef3444acef94e83e534bbb4dbc78716c5a2c5a79",
-      "processedSHA256": "376cadb4131b72ae19ce8eb79592a9147707e1ceb91089c551ec301bcecf8b35",
+      "processedSHA256": "51aae01bd32685e0eaca331deae3a643f21b0b8046df919f1fe0e40eaa1e8bf0",
       "license": "CC0-1.0"
     },
     {
@@ -79,8 +88,11 @@
       "sourceTitle": "Train interior",
       "sourceAuthor": "Throndronis",
       "sourceURL": "https://freesound.org/people/Throndronis/sounds/799526/",
+      "sourceDurationSeconds": 61.405,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 178 kbps source preview; -25.3 LUFS normalization",
       "sourcePreviewSHA256": "e2f2588783985920c7d42e3bb34f7e50f706edb5f3ae4e75a55061b24dde2362",
-      "processedSHA256": "39466d28f2cea0df7cd768dd78cb5cbd7ad3a2fc03261fe817e5901da481efdd",
+      "processedSHA256": "1d083bcf07eadf6492e4b9c4675e59aa5d906f2ce8eb0a73f1f387e763295114",
       "license": "CC0-1.0"
     },
     {
@@ -89,8 +101,11 @@
       "sourceTitle": "Airbus A320 interior ambience",
       "sourceAuthor": "Kinoton",
       "sourceURL": "https://freesound.org/people/Kinoton/sounds/438972/",
+      "sourceDurationSeconds": 300.171,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 174 kbps source preview; -25.9 LUFS normalization",
       "sourcePreviewSHA256": "77966337fe2f20120f608df0293b9b887ee5597c63163b8bd123681acc17e022",
-      "processedSHA256": "28d0de39167dc7eeefcce0289c38d5790a712a6b4c119c376ef67e09d13b0c5e",
+      "processedSHA256": "d4298352bf2c5d40278d94e6de714b14e394ff2a81a2874cd2b2efe1a461f1c9",
       "license": "CC0-1.0"
     }
   ]

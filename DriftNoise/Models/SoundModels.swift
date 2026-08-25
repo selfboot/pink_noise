@@ -215,7 +215,7 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
     var mixVolume: Double {
         switch self {
         case .rain: 0.45
-        case .thunder: 0.61
+        case .thunder: 0.57
         case .ocean: 0.46
         case .wind: 0.48
         case .fan: 0.38
@@ -412,6 +412,42 @@ struct SoundLayer: Identifiable, Codable, Hashable {
         self.warmth = warmth
         self.width = width
         self.isMuted = isMuted
+    }
+
+    static func calibrated(
+        id: UUID = UUID(),
+        source: SoundSource,
+        volumeScale: Double = 1,
+        isMuted: Bool = false
+    ) -> SoundLayer {
+        switch source {
+        case .noise(let kind):
+            return SoundLayer(
+                id: id,
+                source: source,
+                volume: min(1, kind.mixVolume * volumeScale),
+                tone: kind.defaultTone,
+                warmth: kind.defaultWarmth,
+                width: kind.defaultWidth,
+                isMuted: isMuted
+            )
+        case .ambient(let kind):
+            return SoundLayer(
+                id: id,
+                source: source,
+                volume: min(1, kind.mixVolume * volumeScale),
+                tone: kind.defaultTone,
+                warmth: kind.defaultWarmth,
+                width: 0.74,
+                isMuted: isMuted
+            )
+        case .unavailable:
+            return SoundLayer(id: id, source: source, volume: 0, isMuted: true)
+        }
+    }
+
+    mutating func replaceSourceWithCalibration(_ source: SoundSource) {
+        self = .calibrated(id: id, source: source, isMuted: isMuted)
     }
 
     private enum CodingKeys: String, CodingKey {

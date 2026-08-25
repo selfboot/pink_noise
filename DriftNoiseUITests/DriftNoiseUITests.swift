@@ -251,7 +251,9 @@ final class DriftNoiseUITests: XCTestCase {
         let settings = launch(arguments: ["-driftSkipOnboarding", "-driftSheet", "settings"])
         XCTAssertTrue(element("settings.screen", in: settings).waitForExistence(timeout: 4))
         let privacyTitle = settings.staticTexts["Privacy"]
-        let privacyDetail = settings.staticTexts["No account, analytics, ads, microphone access, or cloud sync."]
+        let privacyDetail = settings.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "No account, ads, tracking")
+        ).firstMatch
         let safetyTitle = settings.staticTexts["Listening Safety"]
         let safetyDetail = settings.staticTexts["Drift is not a medical product. Keep the volume comfortable and pause if you feel discomfort."]
         for _ in 0..<4 where !privacyTitle.exists {

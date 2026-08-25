@@ -54,7 +54,8 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     }
 
     var localizedPrice: String {
-        lifetimePackage?.storeProduct.localizedPriceString ?? "$6.99"
+        lifetimePackage?.storeProduct.localizedPriceString
+            ?? AppLocalization.string("Loading price…")
     }
 
     var configurationMessage: String? {

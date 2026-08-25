@@ -9,7 +9,7 @@
 - [ ] Create entitlement `Drift Pro`.
 - [ ] Attach the lifetime product to the entitlement and current offering.
 - [ ] Set `REVENUECAT_API_KEY` to Drift's public `appl_…` SDK key.
-- [ ] Replace `https://example.com/drift/privacy` and `support@example.com` with production endpoints.
+- [x] Replace placeholder privacy and support links with the public repository policy and issue tracker.
 - [ ] Select the Apple Development Team and validate signing.
 - [ ] Review and paste `Product/App-Store-Metadata.md` and `Product/App-Review-Notes.md` into App Store Connect.
 

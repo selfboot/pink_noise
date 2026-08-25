@@ -1,4 +1,5 @@
 import AVFoundation
+import AudioToolbox
 import MediaPlayer
 import Observation
 import UIKit
@@ -43,9 +44,10 @@ final class AudioEngineController {
         }
     }
 
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let renderer = NoiseRenderer()
     private var sourceNode: AVAudioSourceNode?
+    private var limiterNode: AVAudioUnitEffect?
     private var layers: [SoundLayer] = []
     private var runtimeGain = 1.0
     private var observers: [NSObjectProtocol] = []
@@ -54,6 +56,10 @@ final class AudioEngineController {
     private var timerRemainingText: String?
     private var previousSceneHandler: (() -> Void)?
     private var nextSceneHandler: (() -> Void)?
+    private var configurationRecoveryTask: Task<Void, Never>?
+    private var isRebuildingGraph = false
+    private var preparedAmbientKinds: Set<AmbientKind> = []
+    private var preparingAmbientKinds: Set<AmbientKind> = []
 
     var currentRuntimeGain: Double { runtimeGain }
 
@@ -79,8 +85,45 @@ final class AudioEngineController {
 
     func setLayers(_ layers: [SoundLayer]) {
         self.layers = SoundSceneSafety.normalizedLayers(layers)
+        let requestedKinds = Set(self.layers.compactMap { layer -> AmbientKind? in
+            guard case .ambient(let kind) = layer.source else { return nil }
+            return kind
+        })
+        preparedAmbientKinds.formIntersection(requestedKinds)
+        renderer.releaseUnusedAmbientSamples(keeping: requestedKinds)
         updateRendererGain()
+        prepareAmbientRecordingsIfNeeded()
         updateNowPlaying()
+    }
+
+    private func prepareAmbientRecordingsIfNeeded() {
+        let requestedKinds = Set(layers.compactMap { layer -> AmbientKind? in
+            guard case .ambient(let kind) = layer.source else { return nil }
+            return kind
+        })
+        let missing = requestedKinds.subtracting(preparedAmbientKinds)
+            .subtracting(preparingAmbientKinds)
+        guard !missing.isEmpty else { return }
+        preparingAmbientKinds.formUnion(missing)
+        let requestedLayers = layers.filter { layer in
+            guard case .ambient(let kind) = layer.source else { return false }
+            return missing.contains(kind)
+        }
+        let renderer = renderer
+        Task { @MainActor [weak self] in
+            await Task.detached(priority: .utility) {
+                renderer.prepareAmbientSamples(for: requestedLayers)
+            }.value
+            guard let self else { return }
+            self.preparingAmbientKinds.subtract(missing)
+            let activeKinds = Set(self.layers.compactMap { layer -> AmbientKind? in
+                guard case .ambient(let kind) = layer.source else { return nil }
+                return kind
+            })
+            self.preparedAmbientKinds.formUnion(missing.intersection(activeKinds))
+            renderer.releaseUnusedAmbientSamples(keeping: activeKinds)
+            self.updateRendererGain()
+        }
     }
 
     /// Applies transient gain (for example a sleep-timer fade) without overwriting
@@ -213,9 +256,32 @@ final class AudioEngineController {
             )
             return noErr
         }
+        let limiterDescription = AudioComponentDescription(
+            componentType: kAudioUnitType_Effect,
+            componentSubType: kAudioUnitSubType_PeakLimiter,
+            componentManufacturer: kAudioUnitManufacturer_Apple,
+            componentFlags: 0,
+            componentFlagsMask: 0
+        )
+        let limiter = AVAudioUnitEffect(audioComponentDescription: limiterDescription)
         sourceNode = node
+        limiterNode = limiter
         engine.attach(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
+        engine.attach(limiter)
+        engine.connect(node, to: limiter, format: format)
+        engine.connect(limiter, to: engine.mainMixerNode, format: format)
+        AudioUnitSetParameter(
+            limiter.audioUnit, kLimiterParam_AttackTime,
+            kAudioUnitScope_Global, 0, 0.003, 0
+        )
+        AudioUnitSetParameter(
+            limiter.audioUnit, kLimiterParam_DecayTime,
+            kAudioUnitScope_Global, 0, 0.040, 0
+        )
+        AudioUnitSetParameter(
+            limiter.audioUnit, kLimiterParam_PreGain,
+            kAudioUnitScope_Global, 0, -1.5, 0
+        )
         engine.mainMixerNode.outputVolume = 1
         DiagnosticLog.shared.record("audio.graph_configured sample_rate=\(Int(sampleRate))")
     }
@@ -240,6 +306,15 @@ final class AudioEngineController {
         }
 
         do {
+            try session.setPreferredSampleRate(AudioGraphFormatPolicy.canonicalSampleRate)
+        } catch {
+            let nsError = error as NSError
+            DiagnosticLog.shared.record(
+                "audio.preferred_rate_unavailable domain=\(nsError.domain) code=\(nsError.code)"
+            )
+        }
+
+        do {
             try session.setActive(active)
         } catch {
             let nsError = error as NSError
@@ -254,6 +329,10 @@ final class AudioEngineController {
         guard isPlaying else { return }
         do {
             try configureSession(active: true)
+            if !engine.isRunning {
+                resetGraph()
+                try startAudio()
+            }
             lastError = nil
         } catch {
             lastError = error.localizedDescription
@@ -357,24 +436,58 @@ final class AudioEngineController {
         ) { [weak self] _ in
             Task { @MainActor in self?.rebuildGraphAfterMediaServicesReset() }
         })
+
+        observers.append(center.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            Task { @MainActor in
+                guard let self,
+                      note.object as AnyObject? === self.engine,
+                      self.isPlaying,
+                      !self.isRebuildingGraph else { return }
+                self.scheduleConfigurationRecovery()
+            }
+        })
     }
 
     private func rebuildGraphAfterMediaServicesReset() {
         DiagnosticLog.shared.record("audio.media_services_reset")
         let shouldResume = isPlaying
-        resetGraph()
+        resetGraph(recreateEngine: true)
         isPlaying = false
         if shouldResume { play() }
     }
 
-    private func resetGraph() {
+    private func scheduleConfigurationRecovery() {
+        configurationRecoveryTask?.cancel()
+        configurationRecoveryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, let self, self.isPlaying else { return }
+            DiagnosticLog.shared.record("audio.engine_configuration_changed")
+            self.isRebuildingGraph = true
+            self.resetGraph()
+            self.isRebuildingGraph = false
+            self.isPlaying = false
+            self.play()
+        }
+    }
+
+    private func resetGraph(recreateEngine: Bool = false) {
         engine.stop()
         if let sourceNode {
             engine.disconnectNodeOutput(sourceNode)
             engine.detach(sourceNode)
         }
+        if let limiterNode {
+            engine.disconnectNodeOutput(limiterNode)
+            engine.detach(limiterNode)
+        }
         self.sourceNode = nil
+        self.limiterNode = nil
         engine.reset()
+        if recreateEngine { engine = AVAudioEngine() }
     }
 
     private enum DefaultsKey {
@@ -393,13 +506,10 @@ final class AudioEngineController {
 
 enum AudioGraphFormatPolicy {
     static let channelCount: AVAudioChannelCount = 2
+    static let canonicalSampleRate = 48_000.0
 
     static func sampleRate(sessionSampleRate: Double, outputSampleRate: Double) -> Double {
-        [sessionSampleRate, outputSampleRate, 48_000].first(where: isUsableSampleRate) ?? 48_000
-    }
-
-    private static func isUsableSampleRate(_ value: Double) -> Bool {
-        value.isFinite && (8_000...192_000).contains(value)
+        canonicalSampleRate
     }
 }
 

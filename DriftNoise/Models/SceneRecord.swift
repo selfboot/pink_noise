@@ -23,7 +23,7 @@ final class SceneRecord {
     ) {
         self.id = id
         self.name = name
-        self.layersData = (try? JSONEncoder().encode(ScenePayload(version: 1, layers: layers))) ?? Data()
+        self.layersData = Self.encodedLayers(layers)
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.lastPlayedAt = lastPlayedAt
@@ -41,7 +41,7 @@ final class SceneRecord {
             return (try? JSONDecoder().decode([SoundLayer].self, from: layersData)) ?? []
         }
         set {
-            layersData = (try? JSONEncoder().encode(ScenePayload(version: 1, layers: newValue))) ?? Data()
+            layersData = Self.encodedLayers(newValue)
             schemaVersion = 1
             updatedAt = .now
         }
@@ -55,6 +55,20 @@ final class SceneRecord {
             masterVolume: masterVolume,
             updatedAt: updatedAt
         )
+    }
+
+    private static func encodedLayers(_ layers: [SoundLayer]) -> Data {
+        let payload = ScenePayload(
+            version: 1,
+            layers: SoundSceneSafety.normalizedLayers(layers)
+        )
+        do {
+            return try JSONEncoder().encode(payload)
+        } catch {
+            // Always persist valid JSON so a single non-finite control value can
+            // never become a launch-time decode/crash loop.
+            return Data(#"{"version":1,"layers":[]}"#.utf8)
+        }
     }
 }
 

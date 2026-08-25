@@ -85,6 +85,7 @@ struct PaywallView: View {
                     disabled: purchases.isPro
                         || purchases.purchaseState == .pending
                         || !purchases.isConfigured
+                        || purchases.lifetimePackage == nil
                 ) {
                     Task {
                         switch await purchases.purchaseLifetime() {
@@ -114,7 +115,7 @@ struct PaywallView: View {
                             }
                         }
                     }
-                    Link("Privacy", destination: URL(string: "https://example.com/drift/privacy")!)
+                    Link("Privacy", destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!)
                     Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                 }
                 .font(.caption)

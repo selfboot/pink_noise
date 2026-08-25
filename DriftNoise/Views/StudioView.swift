@@ -71,7 +71,7 @@ struct StudioView: View {
                                 )
                                 presentPaywallAfterDismiss()
                             } else {
-                                layer.source = source
+                                layer.replaceSourceWithCalibration(source)
                                 sync()
                             }
                         } onUnlockAdvanced: {
@@ -102,7 +102,7 @@ struct StudioView: View {
                                 model.requestThirdLayer(.ambient(.ocean), isPro: false)
                                 presentPaywallAfterDismiss()
                             } else {
-                                layers.append(SoundLayer(source: .ambient(.ocean), volume: 0.2, width: 0.72))
+                                layers.append(.calibrated(source: .ambient(.ocean), volumeScale: 0.62))
                                 sync()
                             }
                         } label: {
@@ -224,7 +224,17 @@ struct StudioView: View {
             context.insert(record)
             savedScene = record
         }
-        try? context.save()
+        do {
+            try context.save()
+        } catch {
+            let nsError = error as NSError
+            DiagnosticLog.shared.record(
+                "scene.save_failed action=studio domain=\(nsError.domain) code=\(nsError.code)"
+            )
+            context.rollback()
+            model.toastMessage = AppLocalization.string("The scene could not be saved. Please try again.")
+            return
+        }
         model.updateLayers(layers)
         model.markSceneActive(id: savedScene.id, name: savedScene.name)
         model.toastMessage = String(format: AppLocalization.string("Saved %@"), name)

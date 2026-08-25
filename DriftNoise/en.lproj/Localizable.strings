@@ -110,7 +110,6 @@
 "Volume reminder" = "Volume reminder";
 "Privacy policy" = "Privacy policy";
 "Terms of use" = "Terms of use";
-"Drift bundles no third-party audio recordings. Every sound below is synthesized in real time on your device by Drift's procedural audio engine." = "Drift bundles no third-party audio recordings. Every sound below is synthesized in real time on your device by Drift's procedural audio engine.";
 "Source: Drift procedural generator · License: App-owned code" = "Source: Drift procedural generator · License: App-owned code";
 "Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline.";
 "Source: %@ · License: CC0 1.0" = "Source: %@ · License: CC0 1.0";
@@ -177,7 +176,6 @@
 "AirPlay" = "AirPlay";
 "All night" = "All night";
 "All noise colors" = "All noise colors";
-"All noise colors and nature layers are generated on your device. No third-party audio files are bundled." = "All noise colors and nature layers are generated on your device. No third-party audio files are bundled.";
 "Appearance" = "Appearance";
 "Audio & privacy" = "Audio & Privacy";
 "Audio licenses" = "Audio Licenses";
@@ -217,7 +215,9 @@
 "Mix with other audio" = "Mix with Other Audio";
 "More control, still private. Pay once and keep every Pro feature." = "More control, still private. Pay once and keep every Pro feature.";
 "Nature" = "Nature";
-"No account, analytics SDK, advertising SDK, microphone access, or cloud sync." = "No account, analytics, ads, microphone access, or cloud sync.";
+"No account, ads, tracking, microphone access, or cloud sync. RevenueCat processes purchase history only for Pro access and purchase analytics." = "No account, ads, tracking, microphone access, or cloud sync. RevenueCat processes purchase history only for Pro access and purchase analytics.";
+"Loading price…" = "Loading price…";
+"The scene could not be saved. Please try again." = "The scene could not be saved. Please try again.";
 "Noise colors" = "Noise Colors";
 "Offline · No account · No ads" = "Offline · No account · No ads";
 "One purchase, no subscription" = "One purchase, no subscription";

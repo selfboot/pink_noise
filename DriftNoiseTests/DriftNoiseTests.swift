@@ -5,10 +5,10 @@ import XCTest
 @testable import DriftNoise
 
 final class DriftNoiseTests: XCTestCase {
-    func testAudioGraphUsesActiveSessionSampleRate() {
+    func testAudioGraphUsesCanonicalRendererSampleRate() {
         XCTAssertEqual(
             AudioGraphFormatPolicy.sampleRate(sessionSampleRate: 44_100, outputSampleRate: 48_000),
-            44_100
+            48_000
         )
         XCTAssertEqual(AudioGraphFormatPolicy.channelCount, 2)
     }
@@ -16,7 +16,7 @@ final class DriftNoiseTests: XCTestCase {
     func testAudioGraphFallsBackWhenRouteFormatIsNotReady() {
         XCTAssertEqual(
             AudioGraphFormatPolicy.sampleRate(sessionSampleRate: 0, outputSampleRate: 44_100),
-            44_100
+            48_000
         )
         XCTAssertEqual(
             AudioGraphFormatPolicy.sampleRate(sessionSampleRate: .nan, outputSampleRate: 0),
@@ -386,6 +386,7 @@ final class DriftNoiseTests: XCTestCase {
                 warmth: kind.defaultWarmth,
                 width: 0.74
             )
+            renderer.prepareAmbientSamples(for: [layer])
             renderer.update(layers: [layer], masterGain: 1)
             let samples = render(renderer: renderer, frameCount: 48_000 * 2)
             return (kind, rms(samples))
@@ -402,17 +403,16 @@ final class DriftNoiseTests: XCTestCase {
         var roughnessValues: [AmbientKind: Float] = [:]
         let profiles = Dictionary(uniqueKeysWithValues: places.map { kind in
             let renderer = NoiseRenderer()
-            renderer.update(
-                layers: [SoundLayer(
+            let layer = SoundLayer(
                     id: UUID(uuidString: "00000000-0000-0000-0000-000000000041")!,
                     source: .ambient(kind),
                     volume: kind.mixVolume,
                     tone: kind.defaultTone,
                     warmth: kind.defaultWarmth,
                     width: 0.74
-                )],
-                masterGain: 1
             )
+            renderer.prepareAmbientSamples(for: [layer])
+            renderer.update(layers: [layer], masterGain: 1)
             let samples = render(renderer: renderer, frameCount: 48_000 * 8)
             roughnessValues[kind] = roughness(samples)
             return (kind, spectralBandProfile(samples))
@@ -567,6 +567,85 @@ final class DriftNoiseTests: XCTestCase {
         let faded = render(renderer: renderer, frameCount: 32_768)
         XCTAssertGreaterThan(rms(Array(faded.prefix(1_000))), 0.001)
         XCTAssertLessThan(rms(Array(faded.suffix(1_000))), 0.000_1)
+    }
+
+    func testMutedLayerDoesNotAttenuateTheAudibleMix() {
+        let audible = SoundLayer(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000081")!,
+            source: .noise(.pink),
+            volume: 0.68,
+            tone: 0.52,
+            warmth: 0.34,
+            width: 0.5
+        )
+        var muted = SoundLayer(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000082")!,
+            source: .ambient(.rain),
+            volume: 0.9
+        )
+        muted.isMuted = true
+
+        let soloRenderer = NoiseRenderer()
+        soloRenderer.update(layers: [audible], masterGain: 1)
+        let solo = render(renderer: soloRenderer, frameCount: 48_000)
+
+        let mixedRenderer = NoiseRenderer()
+        mixedRenderer.update(layers: [audible, muted], masterGain: 1)
+        let withMutedLayer = render(renderer: mixedRenderer, frameCount: 48_000)
+
+        XCTAssertEqual(rms(solo), rms(withMutedLayer), accuracy: 0.001)
+    }
+
+    func testSourceReplacementCrossfadesAndRetiresTheOldRuntime() {
+        let renderer = NoiseRenderer()
+        let id = UUID(uuidString: "00000000-0000-0000-0000-000000000083")!
+        let brown = SoundLayer(id: id, source: .noise(.brown), volume: 0.7)
+        renderer.update(layers: [brown], masterGain: 1)
+        let before = render(renderer: renderer, frameCount: 8_192)
+        XCTAssertEqual(renderer.runtimeCountForTesting, 1)
+
+        let blue = SoundLayer(id: id, source: .noise(.blue), volume: 0.55)
+        renderer.update(layers: [blue], masterGain: 1)
+        let transition = render(renderer: renderer, frameCount: 256)
+        XCTAssertEqual(renderer.runtimeCountForTesting, 2)
+        XCTAssertLessThan(abs((before.last ?? 0) - (transition.first ?? 0)), 0.75)
+
+        _ = render(renderer: renderer, frameCount: 48_000)
+        _ = render(renderer: renderer, frameCount: 1)
+        XCTAssertEqual(renderer.runtimeCountForTesting, 1)
+    }
+
+    func testAmbientLoopUsesEqualPowerOverlapAndSkipsTheRepeatedHead() {
+        let midpoint = AmbientLoopPolicy.overlapGains(progress: 0.5)
+        XCTAssertEqual(
+            midpoint.tail * midpoint.tail + midpoint.head * midpoint.head,
+            1,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            AmbientLoopPolicy.wrappedFrame(1_000.75, frameCount: 1_000, crossfadeFrames: 120),
+            120.75,
+            accuracy: 0.0001
+        )
+    }
+
+    func testWideProceduralNoiseUsesDecorrelatedBalancedStereo() {
+        let renderer = NoiseRenderer()
+        renderer.update(
+            layers: [SoundLayer(
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000084")!,
+                source: .noise(.white),
+                volume: 0.6,
+                tone: 0.5,
+                warmth: 0.2,
+                width: 1
+            )],
+            masterGain: 1
+        )
+        _ = renderStereo(renderer: renderer, frameCount: 4_096)
+        let stereo = renderStereo(renderer: renderer, frameCount: 48_000)
+        XCTAssertEqual(rms(stereo.left), rms(stereo.right), accuracy: 0.01)
+        XCTAssertLessThan(abs(correlation(stereo.left, stereo.right)), 0.98)
     }
 
     @MainActor
@@ -767,8 +846,10 @@ final class DriftNoiseTests: XCTestCase {
     private func render(source: SoundSource, frameCount: AVAudioFrameCount) -> [Float] {
         let renderer = NoiseRenderer()
         let deterministicID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let layer = SoundLayer(id: deterministicID, source: source, volume: 1, tone: 0.5, warmth: 0, width: 0)
+        renderer.prepareAmbientSamples(for: [layer])
         renderer.update(
-            layers: [SoundLayer(id: deterministicID, source: source, volume: 1, tone: 0.5, warmth: 0, width: 0)],
+            layers: [layer],
             masterGain: 1
         )
         return render(renderer: renderer, frameCount: frameCount)
@@ -789,6 +870,13 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     private func render(renderer: NoiseRenderer, frameCount: AVAudioFrameCount) -> [Float] {
+        renderStereo(renderer: renderer, frameCount: frameCount).left
+    }
+
+    private func renderStereo(
+        renderer: NoiseRenderer,
+        frameCount: AVAudioFrameCount
+    ) -> (left: [Float], right: [Float]) {
         let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
         buffer.frameLength = frameCount
@@ -796,8 +884,11 @@ final class DriftNoiseTests: XCTestCase {
             frameCount: frameCount,
             audioBufferList: UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
         )
-        guard let channel = buffer.floatChannelData?[0] else { return [] }
-        return Array(UnsafeBufferPointer(start: channel, count: Int(frameCount)))
+        guard let channels = buffer.floatChannelData else { return ([], []) }
+        return (
+            Array(UnsafeBufferPointer(start: channels[0], count: Int(frameCount))),
+            Array(UnsafeBufferPointer(start: channels[1], count: Int(frameCount)))
+        )
     }
 
     private func rms(_ samples: [Float]) -> Float {
@@ -809,6 +900,23 @@ final class DriftNoiseTests: XCTestCase {
     private func mean(_ samples: [Float]) -> Float {
         guard !samples.isEmpty else { return 0 }
         return samples.reduce(0, +) / Float(samples.count)
+    }
+
+    private func correlation(_ lhs: [Float], _ rhs: [Float]) -> Float {
+        guard lhs.count == rhs.count, !lhs.isEmpty else { return 1 }
+        let lhsMean = mean(lhs)
+        let rhsMean = mean(rhs)
+        var numerator: Float = 0
+        var lhsPower: Float = 0
+        var rhsPower: Float = 0
+        for index in lhs.indices {
+            let left = lhs[index] - lhsMean
+            let right = rhs[index] - rhsMean
+            numerator += left * right
+            lhsPower += left * left
+            rhsPower += right * right
+        }
+        return numerator / max(sqrt(lhsPower * rhsPower), 0.000_001)
     }
 
     private func welchSlope(_ samples: [Float], sampleRate: Float = 48_000) -> Float {

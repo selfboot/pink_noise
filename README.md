@@ -39,7 +39,7 @@ The `puzzle_ios` public key is deliberately not reused: RevenueCat SDK keys and 
 - `DriftNoise/Models/` — sound definitions and SwiftData saved scenes.
 - `DriftNoise/Views/` — onboarding, listen, sounds, studio, timer, saved, paywall and settings.
 
-No third-party audio assets are bundled. All 13 sources—six noise colors, four nature sounds and three place sounds—are generated locally at 48 kHz. `tools/validate_audio_manifest.sh` runs as a build-phase license gate and rejects undeclared generators or recorded audio files.
+Six noise colors are generated locally at a canonical 48 kHz. Nature and Places use declared, licensed field recordings with a quiet procedural identity layer; attribution and source hashes live in the audio manifest. `tools/validate_audio_manifest.sh` runs as a build-phase license gate and rejects undeclared generators or recordings.
 
 ## Verification
 

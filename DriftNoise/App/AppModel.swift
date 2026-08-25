@@ -405,13 +405,13 @@ final class AppModel {
 
     private func addLayer(_ source: SoundSource) {
         guard layers.count < 3 else { return }
-        layers.append(SoundLayer(source: source, volume: 0.2, width: 0.72))
+        layers.append(.calibrated(source: source, volumeScale: 0.62))
         syncAudio(playIfNeeded: true)
     }
 
     private func replaceLayer(id: UUID, source: SoundSource) {
         guard let index = layers.firstIndex(where: { $0.id == id }) else { return }
-        layers[index].source = source
+        layers[index].replaceSourceWithCalibration(source)
         if case .noise(let kind) = source { selectedNoise = kind }
         syncAudio(playIfNeeded: true)
     }

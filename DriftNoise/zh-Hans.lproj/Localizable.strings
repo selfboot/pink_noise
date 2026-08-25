@@ -130,8 +130,9 @@
 "Restore purchases" = "恢复购买";
 "Audio & privacy" = "音频与隐私";
 "Audio licenses" = "声音来源与许可";
-"All noise colors and nature layers are generated on your device. No third-party audio files are bundled." = "所有颜色噪音和自然声都在设备上实时生成，不包含第三方音频文件。";
-"No account, analytics SDK, advertising SDK, microphone access, or cloud sync." = "无需账号，不含分析或广告 SDK，不访问麦克风，也不进行云同步。";
+"No account, ads, tracking, microphone access, or cloud sync. RevenueCat processes purchase history only for Pro access and purchase analytics." = "无需账号、没有广告或跨应用跟踪，不访问麦克风，也不进行云同步。RevenueCat 仅为解锁专业版和购买分析处理购买历史。";
+"Loading price…" = "正在载入价格…";
+"The scene could not be saved. Please try again." = "场景无法保存，请重试。";
 "Listening safety" = "聆听安全";
 "Drift is not a medical product. Keep the volume comfortable and pause if you feel discomfort." = "Drift 不是医疗产品。请保持舒适音量，如有不适请停止播放。";
 "About" = "关于";
@@ -215,7 +216,6 @@
 "Volume reminder" = "音量提醒";
 "Privacy policy" = "隐私政策";
 "Terms of use" = "使用条款";
-"Drift bundles no third-party audio recordings. Every sound below is synthesized in real time on your device by Drift's procedural audio engine." = "Drift 不包含第三方录音。以下所有声音均由 Drift 的程序化音频引擎在设备上实时合成。";
 "Source: Drift procedural generator · License: App-owned code" = "来源：Drift 程序化生成器 · 许可：App 自有代码";
 "Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "颜色噪音由设备实时合成；自然声和场所声使用内置的 CC0 实地录音，因此所有声音都能离线播放。";
 "Source: %@ · License: CC0 1.0" = "来源：%@ · 许可：CC0 1.0";
