@@ -1,0 +1,1890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Drift Noise App Ui</title>
+<style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
+</head>
+<body>
+<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="Drift Noise App Ui" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
+&lt;title&gt;Drift Noise App Ui&lt;/title&gt;
+&lt;style&gt;:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 14px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, &quot;Segoe UI&quot;, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;,
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --radius: var(--border-radius-lg, 12.5px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; viewBox=&#x27;0 0 17 17&#x27;%3E%3Cpath d=&#x27;M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z&#x27;/%3E%3C/svg%3E&quot;);
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme=&quot;light&quot;] {
+  color-scheme: light;
+}
+
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html &gt; body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: 5px;
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium, 500);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive &gt; .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align=&quot;right&quot;]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align=&quot;center&quot;]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: superellipse(1.5);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+#widget &gt; :not(.card, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress {
+  display: flex;
+  height: 6px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 6px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls &gt; .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls &gt; .form-label &gt; :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type=&quot;file&quot;] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type=&quot;file&quot;]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type=&quot;file&quot;]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type=&quot;color&quot;] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: superellipse(1.5);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: superellipse(1.5);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: &quot;&quot;;
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type=&quot;radio&quot;] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type=&quot;radio&quot;]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: &quot;&quot;;
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed=&quot;true&quot;],
+  [aria-selected=&quot;true&quot;],
+  .is-selected
+) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed=&quot;true&quot;], [aria-selected=&quot;true&quot;], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget &gt; svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html&gt;body{padding:0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;style&gt;
+#drift-ui-showcase {
+  color-scheme: light dark;
+  --drift-bg: light-dark(#f3f1ed, #070912);
+  --drift-bg-soft: light-dark(#eae7e2, #0e1220);
+  --drift-surface: light-dark(#ffffff, #171c2b);
+  --drift-surface-2: light-dark(#f7f5f2, #202638);
+  --drift-line: light-dark(rgba(23,25,35,.10), rgba(246,245,242,.10));
+  --drift-text: light-dark(#171923, #f6f5f2);
+  --drift-subtle: light-dark(#626777, #b8bcc8);
+  --drift-pink: light-dark(#b74f6b, #f5a5b8);
+  --drift-pink-soft: light-dark(#f4d9e0, #402532);
+  --drift-sage: light-dark(#28765c, #84d1b0);
+  --drift-sage-soft: light-dark(#d9eee6, #19392f);
+  --drift-amber: light-dark(#89572e, #d7a56d);
+  --drift-amber-soft: light-dark(#f0e2d4, #3b2c20);
+  --drift-ice: light-dark(#3e5e9a, #b7cbef);
+  --drift-ice-soft: light-dark(#dee6f5, #212d44);
+  --drift-violet: light-dark(#6555b4, #a89bea);
+  --drift-frame: light-dark(#292b34, #030409);
+  width: 100%;
+  max-width: 736px;
+  margin: 0 auto;
+  color: var(--drift-text);
+  font-family: -apple-system, BlinkMacSystemFont, &quot;SF Pro Display&quot;, &quot;SF Pro Text&quot;, sans-serif;
+}
+#drift-ui-showcase * { box-sizing: border-box; }
+#drift-ui-showcase button, #drift-ui-showcase input, #drift-ui-showcase select { font: inherit; }
+#drift-ui-showcase .drift-viewer-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0 0 18px;
+}
+#drift-ui-showcase .drift-viewer-nav button {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--drift-subtle) 20%, transparent);
+  background: transparent;
+  color: var(--drift-subtle);
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-viewer-nav button[aria-pressed=&quot;true&quot;] {
+  background: var(--drift-text);
+  color: var(--drift-bg);
+  border-color: var(--drift-text);
+}
+#drift-ui-showcase .drift-stage { display: flex; justify-content: center; }
+#drift-ui-showcase .drift-phone {
+  width: min(393px, 100%);
+  min-height: 852px;
+  border: 7px solid var(--drift-frame);
+  border-radius: 48px;
+  background: var(--drift-bg);
+  box-shadow: 0 28px 70px light-dark(rgba(18,20,30,.18), rgba(0,0,0,.46));
+  overflow: hidden;
+  position: relative;
+}
+#drift-ui-showcase .drift-statusbar {
+  height: 40px;
+  padding: 12px 22px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+#drift-ui-showcase .drift-island {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 106px;
+  height: 29px;
+  border-radius: 18px;
+  background: #000;
+}
+#drift-ui-showcase .drift-status-icons { display: flex; gap: 5px; align-items: center; }
+#drift-ui-showcase .drift-status-icons i { width: 13px; height: 13px; }
+#drift-ui-showcase .drift-screen {
+  display: none;
+  min-height: 805px;
+  padding: 8px 18px 18px;
+  flex-direction: column;
+  position: relative;
+}
+#drift-ui-showcase .drift-screen.is-active { display: flex; }
+#drift-ui-showcase .drift-topbar {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#drift-ui-showcase .drift-topbar-title { font-size: 17px; font-weight: 650; }
+#drift-ui-showcase .drift-eyebrow { color: var(--drift-subtle); font-size: 13px; margin: 0 0 4px; }
+#drift-ui-showcase .drift-page-title { font-size: 31px; line-height: 1.05; font-weight: 700; letter-spacing: -.035em; margin: 0; }
+#drift-ui-showcase .drift-display-title { font-size: 34px; line-height: 1.02; font-weight: 700; letter-spacing: -.04em; margin: 0; }
+#drift-ui-showcase .drift-subtitle { color: var(--drift-subtle); font-size: 14px; line-height: 1.4; margin: 6px 0 0; }
+#drift-ui-showcase .drift-section-title { font-size: 17px; font-weight: 650; margin: 0; }
+#drift-ui-showcase .drift-section-head { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 12px; }
+#drift-ui-showcase .drift-link-button, #drift-ui-showcase .drift-text-button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--drift-pink);
+  min-height: 44px;
+  padding: 8px;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-icon-button {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid var(--drift-line);
+  background: var(--drift-surface);
+  color: var(--drift-text);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-icon-button i { width: 19px; height: 19px; }
+#drift-ui-showcase .drift-primary {
+  appearance: none;
+  border: 0;
+  border-radius: 18px;
+  min-height: 56px;
+  padding: 0 18px;
+  background: var(--drift-text);
+  color: var(--drift-bg);
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+}
+#drift-ui-showcase .drift-secondary {
+  appearance: none;
+  border: 1px solid var(--drift-line);
+  border-radius: 16px;
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--drift-surface);
+  color: var(--drift-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-orb-wrap { display: grid; place-items: center; position: relative; }
+#drift-ui-showcase .drift-orb {
+  width: 246px;
+  height: 246px;
+  border-radius: 50%;
+  position: relative;
+  background:
+    radial-gradient(circle at 39% 37%, color-mix(in srgb, var(--drift-pink) 76%, transparent) 0 3%, transparent 29%),
+    radial-gradient(circle at 69% 67%, color-mix(in srgb, var(--drift-sage) 66%, transparent) 0 4%, transparent 31%),
+    radial-gradient(circle at 34% 73%, color-mix(in srgb, var(--drift-amber) 56%, transparent) 0 4%, transparent 31%),
+    radial-gradient(circle, color-mix(in srgb, var(--drift-pink-soft) 88%, var(--drift-bg)) 0, color-mix(in srgb, var(--drift-sage-soft) 52%, var(--drift-bg)) 52%, var(--drift-bg) 72%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--drift-text) 9%, transparent),
+    0 0 80px color-mix(in srgb, var(--drift-pink) 22%, transparent),
+    0 0 120px color-mix(in srgb, var(--drift-sage) 16%, transparent);
+  animation: drift-breathe 13s ease-in-out infinite alternate;
+}
+#drift-ui-showcase .drift-orb::before, #drift-ui-showcase .drift-orb::after {
+  content: &quot;&quot;;
+  position: absolute;
+  border-radius: 50%;
+  inset: 20px;
+  border: 1px solid color-mix(in srgb, var(--drift-text) 16%, transparent);
+  transform: rotate(-12deg) scaleY(.84);
+}
+#drift-ui-showcase .drift-orb::after {
+  inset: 48px 22px;
+  transform: rotate(31deg) scaleY(.67);
+  border-color: color-mix(in srgb, var(--drift-pink) 34%, transparent);
+}
+#drift-ui-showcase .drift-orb.is-paused { animation-play-state: paused; filter: saturate(.55); transform: scale(.96); }
+#drift-ui-showcase .drift-orb.drift-orb-small { width: 104px; height: 104px; box-shadow: 0 0 48px color-mix(in srgb, var(--drift-pink) 18%, transparent); }
+#drift-ui-showcase .drift-orb.drift-orb-small::before { inset: 10px; }
+#drift-ui-showcase .drift-orb.drift-orb-small::after { inset: 25px 12px; }
+@keyframes drift-breathe { from { transform: scale(.985) rotate(-2deg); } to { transform: scale(1.025) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { #drift-ui-showcase .drift-orb { animation: none; } }
+#drift-ui-showcase .drift-play {
+  appearance: none;
+  width: 66px;
+  height: 66px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--drift-text);
+  color: var(--drift-bg);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--drift-frame) 26%, transparent);
+}
+#drift-ui-showcase .drift-play.drift-play-small { width: 44px; height: 44px; font-size: 15px; }
+#drift-ui-showcase .drift-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+#drift-ui-showcase .drift-action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--drift-subtle);
+  min-height: 58px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#drift-ui-showcase .drift-action i { width: 20px; height: 20px; color: var(--drift-text); }
+#drift-ui-showcase .drift-preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+#drift-ui-showcase .drift-preset {
+  min-height: 94px;
+  border: 1px solid var(--drift-line);
+  background: var(--drift-surface);
+  border-radius: 20px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: var(--drift-text);
+  text-align: left;
+}
+#drift-ui-showcase .drift-preset strong { font-size: 13px; }
+#drift-ui-showcase .drift-preset span { font-size: 11px; color: var(--drift-subtle); }
+#drift-ui-showcase .drift-dot { width: 20px; height: 20px; border-radius: 50%; display: block; }
+#drift-ui-showcase .drift-dot-pink { background: var(--drift-pink); }
+#drift-ui-showcase .drift-dot-sage { background: var(--drift-sage); }
+#drift-ui-showcase .drift-dot-amber { background: var(--drift-amber); }
+#drift-ui-showcase .drift-tabbar {
+  margin-top: auto;
+  min-height: 66px;
+  padding: 8px 18px 4px;
+  border-top: 1px solid var(--drift-line);
+  background: color-mix(in srgb, var(--drift-bg-soft) 94%, transparent);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 24px 24px 0 0;
+}
+#drift-ui-showcase .drift-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--drift-subtle);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 48px;
+  font-size: 10px;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-tab[aria-current=&quot;page&quot;] { color: var(--drift-text); }
+#drift-ui-showcase .drift-tab i { width: 19px; height: 19px; }
+#drift-ui-showcase .drift-segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--drift-bg-soft);
+  padding: 4px;
+  border-radius: 14px;
+  margin-top: 18px;
+}
+#drift-ui-showcase .drift-segment button {
+  appearance: none;
+  border: 0;
+  border-radius: 11px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--drift-subtle);
+  font-size: 13px;
+  cursor: pointer;
+}
+#drift-ui-showcase .drift-segment button[aria-pressed=&quot;true&quot;] { background: var(--drift-surface); color: var(--drift-text); box-shadow: 0 2px 8px color-mix(in srgb, var(--drift-frame) 10%, transparent); }
+#drift-ui-showcase .drift-color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+#drift-ui-showcase .drift-color-tile {
+  appearance: none;
+  border: 1px solid var(--drift-line);
+  border-radius: 22px;
+  min-height: 132px;
+  background: var(--drift-surface);
+  color: var(--drift-text);
+  padding: 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  position: relative;
+}
+#drift-ui-showcase .drift-color-tile.is-selected { box-shadow: inset 0 0 0 2px var(--drift-pink); }
+#drift-ui-showcase .drift-color-tile .drift-tile-top { display: flex; align-items: center; justify-content: space-between; }
+#drift-ui-showcase .drift-color-tile strong { font-size: 16px; }
+#drift-ui-showcase .drift-color-tile small { font-size: 11px; color: var(--drift-subtle); }
+#drift-ui-showcase .drift-spectrum { display: flex; height: 34px; align-items: flex-end; gap: 3px; }
+#drift-ui-showcase .drift-spectrum span { width: 4px; border-radius: 3px; background: currentColor; opacity: .72; }
+#drift-ui-showcase .drift-pink { color: var(--drift-pink); }
+#drift-ui-showcase .drift-sage { color: var(--drift-sage); }
+#drift-ui-showcase .drift-amber { color: var(--drift-amber); }
+#drift-ui-showcase .drift-ice { color: var(--drift-ice); }
+#drift-ui-showcase .drift-violet { color: var(--drift-violet); }
+#drift-ui-showcase .drift-pro-tag { font-size: 9px; letter-spacing: .08em; font-weight: 700; color: var(--drift-violet); }
+#drift-ui-showcase .drift-mini-player {
+  margin-top: auto;
+  border: 1px solid var(--drift-line);
+  background: var(--drift-surface);
+  border-radius: 20px;
+  min-height: 62px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: 42px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+}
+#drift-ui-showcase .drift-mini-orb { width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--drift-pink), transparent 48%), radial-gradient(circle at 70% 70%, var(--drift-sage), var(--drift-bg-soft) 62%); }
+#drift-ui-showcase .drift-mini-player strong { display: block; font-size: 13px; }
+#drift-ui-showcase .drift-mini-player span { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-studio-orb-row { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 18px; margin: 14px 0 18px; }
+#drift-ui-showcase .drift-master-value { font-size: 25px; font-weight: 700; display: block; }
+#drift-ui-showcase .drift-master-label { color: var(--drift-subtle); font-size: 12px; }
+#drift-ui-showcase .drift-layer {
+  background: var(--drift-surface);
+  border: 1px solid var(--drift-line);
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+#drift-ui-showcase .drift-layer-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 10px; }
+#drift-ui-showcase .drift-layer-icon { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--drift-pink-soft); color: var(--drift-pink); }
+#drift-ui-showcase .drift-layer-icon.drift-layer-sage { background: var(--drift-sage-soft); color: var(--drift-sage); }
+#drift-ui-showcase .drift-layer strong { display: block; font-size: 14px; }
+#drift-ui-showcase .drift-layer small { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-mute { appearance: none; border: 0; background: transparent; color: var(--drift-subtle); min-width: 36px; min-height: 36px; display: grid; place-items: center; cursor: pointer; }
+#drift-ui-showcase .drift-range-row { margin-top: 13px; }
+#drift-ui-showcase .drift-range-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 5px; color: var(--drift-subtle); }
+#drift-ui-showcase .drift-range-head output { color: var(--drift-text); font-variant-numeric: tabular-nums; }
+#drift-ui-showcase input[type=&quot;range&quot;] { width: 100%; accent-color: var(--drift-pink); }
+#drift-ui-showcase .drift-add-layer { width: 100%; min-height: 50px; border: 1px dashed color-mix(in srgb, var(--drift-subtle) 36%, transparent); border-radius: 18px; background: transparent; color: var(--drift-subtle); cursor: pointer; }
+#drift-ui-showcase .drift-studio-bottom { display: flex; justify-content: center; margin-top: auto; padding-top: 10px; }
+#drift-ui-showcase .drift-timer-backdrop { position: absolute; inset: 0; background: color-mix(in srgb, var(--drift-frame) 48%, transparent); display: flex; align-items: flex-end; }
+#drift-ui-showcase .drift-timer-sheet { width: 100%; background: var(--drift-bg-soft); border-radius: 30px 30px 0 0; padding: 10px 20px 22px; box-shadow: 0 -14px 44px color-mix(in srgb, var(--drift-frame) 28%, transparent); }
+#drift-ui-showcase .drift-handle { width: 38px; height: 5px; border-radius: 3px; background: var(--drift-line); margin: 0 auto 18px; }
+#drift-ui-showcase .drift-timer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 18px 0; }
+#drift-ui-showcase .drift-timer-choice { appearance: none; border: 1px solid var(--drift-line); background: var(--drift-surface); color: var(--drift-text); border-radius: 15px; min-height: 54px; cursor: pointer; }
+#drift-ui-showcase .drift-timer-choice[aria-pressed=&quot;true&quot;] { background: var(--drift-text); color: var(--drift-bg); border-color: var(--drift-text); }
+#drift-ui-showcase .drift-fade-row { display: flex; gap: 8px; margin: 10px 0 20px; }
+#drift-ui-showcase .drift-fade-row button { flex: 1; appearance: none; border: 1px solid var(--drift-line); color: var(--drift-subtle); background: transparent; border-radius: 12px; min-height: 38px; cursor: pointer; }
+#drift-ui-showcase .drift-fade-row button[aria-pressed=&quot;true&quot;] { color: var(--drift-text); background: var(--drift-surface); }
+#drift-ui-showcase .drift-scene-feature { background: var(--drift-surface); border: 1px solid var(--drift-line); border-radius: 24px; padding: 16px; display: grid; grid-template-columns: 1fr 74px; min-height: 126px; margin-top: 18px; }
+#drift-ui-showcase .drift-scene-feature .drift-mini-orb { width: 70px; height: 70px; align-self: center; }
+#drift-ui-showcase .drift-scene-feature small { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-scene-feature strong { font-size: 20px; display: block; margin: 6px 0; }
+#drift-ui-showcase .drift-scene-list { display: grid; gap: 9px; }
+#drift-ui-showcase .drift-scene-row { min-height: 66px; border-bottom: 1px solid var(--drift-line); display: grid; grid-template-columns: 42px 1fr 44px; align-items: center; gap: 10px; }
+#drift-ui-showcase .drift-scene-row strong { display: block; font-size: 14px; }
+#drift-ui-showcase .drift-scene-row span { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-paywall { text-align: center; }
+#drift-ui-showcase .drift-paywall-orb { margin: 8px auto 22px; }
+#drift-ui-showcase .drift-benefits { display: grid; gap: 11px; margin: 24px 0; text-align: left; }
+#drift-ui-showcase .drift-benefit { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 11px; }
+#drift-ui-showcase .drift-benefit-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 13px; background: var(--drift-surface); color: var(--drift-pink); }
+#drift-ui-showcase .drift-benefit strong { display: block; font-size: 14px; }
+#drift-ui-showcase .drift-benefit span { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-price { border: 1px solid var(--drift-line); border-radius: 20px; background: var(--drift-surface); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; text-align: left; }
+#drift-ui-showcase .drift-price strong { font-size: 18px; }
+#drift-ui-showcase .drift-price span { color: var(--drift-subtle); font-size: 11px; }
+#drift-ui-showcase .drift-price-value { font-size: 22px; font-weight: 700; }
+#drift-ui-showcase .drift-legal { display: flex; justify-content: center; gap: 12px; margin-top: 9px; }
+#drift-ui-showcase .drift-legal button { appearance: none; border: 0; background: transparent; color: var(--drift-subtle); font-size: 11px; min-height: 34px; cursor: pointer; }
+#drift-ui-showcase .drift-setting-group { margin-top: 19px; }
+#drift-ui-showcase .drift-setting-label { color: var(--drift-subtle); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 7px 10px; }
+#drift-ui-showcase .drift-settings-list { background: var(--drift-surface); border: 1px solid var(--drift-line); border-radius: 20px; overflow: hidden; }
+#drift-ui-showcase .drift-setting-row { min-height: 52px; padding: 0 13px; display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 9px; border-bottom: 1px solid var(--drift-line); font-size: 13px; }
+#drift-ui-showcase .drift-setting-row:last-child { border-bottom: 0; }
+#drift-ui-showcase .drift-setting-row i { color: var(--drift-subtle); width: 18px; height: 18px; }
+#drift-ui-showcase .drift-setting-value { color: var(--drift-subtle); font-size: 12px; display: flex; align-items: center; gap: 4px; }
+#drift-ui-showcase .drift-switch { appearance: none; width: 44px; height: 26px; border-radius: 14px; background: var(--drift-line); position: relative; cursor: pointer; }
+#drift-ui-showcase .drift-switch::after { content: &quot;&quot;; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--drift-surface); top: 2px; left: 2px; box-shadow: 0 1px 4px color-mix(in srgb, var(--drift-frame) 22%, transparent); transition: transform .2s ease; }
+#drift-ui-showcase .drift-switch:checked { background: var(--drift-sage); }
+#drift-ui-showcase .drift-switch:checked::after { transform: translateX(18px); }
+#drift-ui-showcase .drift-onboarding { text-align: center; }
+#drift-ui-showcase .drift-onboarding .drift-orb-wrap { margin: 28px 0 34px; }
+#drift-ui-showcase .drift-intent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0 20px; }
+#drift-ui-showcase .drift-intent {
+  appearance: none;
+  min-height: 100px;
+  border: 1px solid var(--drift-line);
+  border-radius: 20px;
+  background: var(--drift-surface);
+  color: var(--drift-text);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#drift-ui-showcase .drift-intent i { width: 23px; height: 23px; color: var(--drift-subtle); }
+#drift-ui-showcase .drift-intent[aria-pressed=&quot;true&quot;] { background: var(--drift-pink-soft); border-color: color-mix(in srgb, var(--drift-pink) 46%, transparent); }
+#drift-ui-showcase .drift-intent[aria-pressed=&quot;true&quot;] i { color: var(--drift-pink); }
+#drift-ui-showcase .drift-quiet-note { color: var(--drift-subtle); font-size: 11px; margin: 12px 0 0; }
+@media (max-width: 430px) {
+  #drift-ui-showcase .drift-phone { border-width: 4px; border-radius: 38px; }
+  #drift-ui-showcase .drift-screen { padding-left: 14px; padding-right: 14px; }
+  #drift-ui-showcase .drift-orb { width: 220px; height: 220px; }
+  #drift-ui-showcase .drift-preset-row { gap: 7px; }
+  #drift-ui-showcase .drift-preset { padding: 9px; }
+}
+&lt;/style&gt;
+
+&lt;div id=&quot;drift-ui-showcase&quot;&gt;
+  &lt;nav class=&quot;drift-viewer-nav&quot; aria-label=&quot;Design pages&quot;&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;onboarding&quot; aria-pressed=&quot;false&quot;&gt;Onboarding&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;listen&quot; aria-pressed=&quot;true&quot;&gt;Listen&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;sounds&quot; aria-pressed=&quot;false&quot;&gt;Sounds&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;studio&quot; aria-pressed=&quot;false&quot;&gt;Studio&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;timer&quot; aria-pressed=&quot;false&quot;&gt;Timer&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;saved&quot; aria-pressed=&quot;false&quot;&gt;Saved&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;paywall&quot; aria-pressed=&quot;false&quot;&gt;Drift Pro&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-show-screen=&quot;settings&quot; aria-pressed=&quot;false&quot;&gt;Settings&lt;/button&gt;
+  &lt;/nav&gt;
+
+  &lt;div class=&quot;drift-stage&quot;&gt;
+    &lt;div class=&quot;drift-phone&quot; aria-label=&quot;Drift iPhone app mockup&quot;&gt;
+      &lt;div class=&quot;drift-island&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;drift-statusbar&quot; aria-hidden=&quot;true&quot;&gt;
+        &lt;span&gt;9:41&lt;/span&gt;
+        &lt;span class=&quot;drift-status-icons&quot;&gt;&lt;i data-lucide=&quot;signal&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;wifi&quot;&gt;&lt;/i&gt;&lt;i data-lucide=&quot;battery-full&quot;&gt;&lt;/i&gt;&lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;section class=&quot;drift-screen drift-onboarding&quot; data-screen=&quot;onboarding&quot; aria-label=&quot;Onboarding screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;button class=&quot;drift-text-button&quot; type=&quot;button&quot; data-show-screen=&quot;listen&quot;&gt;Skip&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-orb-wrap&quot;&gt;&lt;div class=&quot;drift-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;p class=&quot;drift-eyebrow&quot;&gt;FIND YOUR QUIET&lt;/p&gt;
+        &lt;h1 class=&quot;drift-display-title&quot;&gt;What do you need&lt;br&gt;right now?&lt;/h1&gt;
+        &lt;p class=&quot;drift-subtitle&quot;&gt;Choose a feeling. You can change everything later.&lt;/p&gt;
+        &lt;div class=&quot;drift-intent-grid&quot; aria-label=&quot;Listening intention&quot;&gt;
+          &lt;button class=&quot;drift-intent&quot; type=&quot;button&quot; aria-pressed=&quot;true&quot;&gt;&lt;i data-lucide=&quot;moon&quot;&gt;&lt;/i&gt;&lt;span&gt;Sleep&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-intent&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot;&gt;&lt;i data-lucide=&quot;focus&quot;&gt;&lt;/i&gt;&lt;span&gt;Focus&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-intent&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot;&gt;&lt;i data-lucide=&quot;plane&quot;&gt;&lt;/i&gt;&lt;span&gt;Travel&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;drift-primary&quot; type=&quot;button&quot; data-show-screen=&quot;listen&quot;&gt;Continue with Pink Noise&lt;/button&gt;
+        &lt;p class=&quot;drift-quiet-note&quot;&gt;Offline · No account · No ads&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen is-active&quot; data-screen=&quot;listen&quot; aria-label=&quot;Listen screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;
+          &lt;div&gt;&lt;p class=&quot;drift-eyebrow&quot;&gt;Good evening&lt;/p&gt;&lt;h1 class=&quot;drift-page-title&quot;&gt;Pink Rain&lt;/h1&gt;&lt;/div&gt;
+          &lt;button class=&quot;drift-icon-button&quot; type=&quot;button&quot; aria-label=&quot;Open settings&quot; data-show-screen=&quot;settings&quot;&gt;&lt;i data-lucide=&quot;settings-2&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;drift-subtitle&quot;&gt;Pink noise + Soft rain · Generated offline&lt;/p&gt;
+        &lt;div class=&quot;drift-orb-wrap&quot; style=&quot;margin:32px 0 18px&quot;&gt;
+          &lt;div class=&quot;drift-orb&quot; data-main-orb aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div style=&quot;display:grid;place-items:center&quot;&gt;
+          &lt;button class=&quot;drift-play&quot; type=&quot;button&quot; data-play-toggle aria-label=&quot;Pause Pink Rain&quot;&gt;&lt;span data-play-symbol&gt;Ⅱ&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-actions&quot;&gt;
+          &lt;button class=&quot;drift-action&quot; type=&quot;button&quot; data-show-screen=&quot;timer&quot;&gt;&lt;i data-lucide=&quot;timer&quot;&gt;&lt;/i&gt;&lt;span&gt;60 min&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-action&quot; type=&quot;button&quot; data-show-screen=&quot;studio&quot;&gt;&lt;i data-lucide=&quot;sliders-horizontal&quot;&gt;&lt;/i&gt;&lt;span&gt;Studio&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-action&quot; type=&quot;button&quot;&gt;&lt;i data-lucide=&quot;airplay&quot;&gt;&lt;/i&gt;&lt;span&gt;AirPlay&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-section-head&quot;&gt;&lt;h2 class=&quot;drift-section-title&quot;&gt;For tonight&lt;/h2&gt;&lt;button class=&quot;drift-link-button&quot; type=&quot;button&quot; data-show-screen=&quot;saved&quot;&gt;See all&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-preset-row&quot;&gt;
+          &lt;button class=&quot;drift-preset&quot; type=&quot;button&quot;&gt;&lt;i data-lucide=&quot;waves&quot; class=&quot;drift-pink&quot;&gt;&lt;/i&gt;&lt;strong&gt;Deep Rest&lt;/strong&gt;&lt;span&gt;Brown · Rain&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-preset&quot; type=&quot;button&quot;&gt;&lt;i data-lucide=&quot;sparkles&quot; class=&quot;drift-sage&quot;&gt;&lt;/i&gt;&lt;strong&gt;Soft Focus&lt;/strong&gt;&lt;span&gt;Pink · Fan&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-preset&quot; type=&quot;button&quot;&gt;&lt;i data-lucide=&quot;train-front&quot; class=&quot;drift-ice&quot;&gt;&lt;/i&gt;&lt;strong&gt;Quiet Cabin&lt;/strong&gt;&lt;span&gt;Grey · Train&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;nav class=&quot;drift-tabbar&quot; aria-label=&quot;Main navigation&quot;&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; aria-current=&quot;page&quot; data-show-screen=&quot;listen&quot;&gt;&lt;i data-lucide=&quot;circle-play&quot;&gt;&lt;/i&gt;&lt;span&gt;Listen&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;sounds&quot;&gt;&lt;i data-lucide=&quot;audio-lines&quot;&gt;&lt;/i&gt;&lt;span&gt;Sounds&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;saved&quot;&gt;&lt;i data-lucide=&quot;bookmark&quot;&gt;&lt;/i&gt;&lt;span&gt;Saved&lt;/span&gt;&lt;/button&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen&quot; data-screen=&quot;sounds&quot; aria-label=&quot;Sounds library screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;h1 class=&quot;drift-page-title&quot;&gt;Sounds&lt;/h1&gt;&lt;button class=&quot;drift-icon-button&quot; type=&quot;button&quot; aria-label=&quot;Open settings&quot; data-show-screen=&quot;settings&quot;&gt;&lt;i data-lucide=&quot;settings-2&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+        &lt;p class=&quot;drift-subtitle&quot;&gt;A small library, shaped for how you want to feel.&lt;/p&gt;
+        &lt;div class=&quot;drift-segment&quot; aria-label=&quot;Sound categories&quot;&gt;
+          &lt;button type=&quot;button&quot; aria-pressed=&quot;true&quot;&gt;Noise colors&lt;/button&gt;&lt;button type=&quot;button&quot; aria-pressed=&quot;false&quot;&gt;Nature&lt;/button&gt;&lt;button type=&quot;button&quot; aria-pressed=&quot;false&quot;&gt;Places&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-color-grid&quot;&gt;
+          &lt;button class=&quot;drift-color-tile drift-ice&quot; type=&quot;button&quot; data-noise=&quot;White&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot&quot; style=&quot;background:var(--drift-ice)&quot;&gt;&lt;/span&gt;&lt;i data-lucide=&quot;play&quot;&gt;&lt;/i&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:24px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:26px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:25px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:27px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:24px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:26px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;White&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Bright &amp; even&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button class=&quot;drift-color-tile drift-pink is-selected&quot; type=&quot;button&quot; data-noise=&quot;Pink&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot drift-dot-pink&quot;&gt;&lt;/span&gt;&lt;i data-lucide=&quot;check&quot;&gt;&lt;/i&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:30px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:28px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:25px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:21px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:18px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:15px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;Pink&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Soft &amp; balanced&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button class=&quot;drift-color-tile drift-amber&quot; type=&quot;button&quot; data-noise=&quot;Brown&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot drift-dot-amber&quot;&gt;&lt;/span&gt;&lt;i data-lucide=&quot;play&quot;&gt;&lt;/i&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:33px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:29px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:23px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:17px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:12px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:8px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;Brown&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Deep &amp; steady&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button class=&quot;drift-color-tile drift-sage&quot; type=&quot;button&quot; data-noise=&quot;Green&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot drift-dot-sage&quot;&gt;&lt;/span&gt;&lt;span class=&quot;drift-pro-tag&quot;&gt;PRO&lt;/span&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:13px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:22px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:31px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:27px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:18px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:9px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;Green&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Natural &amp; centered&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button class=&quot;drift-color-tile drift-ice&quot; type=&quot;button&quot; data-noise=&quot;Grey&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot&quot; style=&quot;background:var(--drift-subtle)&quot;&gt;&lt;/span&gt;&lt;span class=&quot;drift-pro-tag&quot;&gt;PRO&lt;/span&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:17px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:23px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:28px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:27px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:22px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:18px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;Grey&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Perceptually even&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+          &lt;button class=&quot;drift-color-tile drift-violet&quot; type=&quot;button&quot; data-noise=&quot;Blue&quot;&gt;
+            &lt;span class=&quot;drift-tile-top&quot;&gt;&lt;span class=&quot;drift-dot&quot; style=&quot;background:var(--drift-violet)&quot;&gt;&lt;/span&gt;&lt;span class=&quot;drift-pro-tag&quot;&gt;PRO&lt;/span&gt;&lt;/span&gt;
+            &lt;span class=&quot;drift-spectrum&quot; aria-hidden=&quot;true&quot;&gt;&lt;span style=&quot;height:8px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:12px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:17px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:22px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:28px&quot;&gt;&lt;/span&gt;&lt;span style=&quot;height:33px&quot;&gt;&lt;/span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;strong&gt;Blue&lt;/strong&gt;&lt;br&gt;&lt;small&gt;Crisp &amp; airy&lt;/small&gt;&lt;/span&gt;
+          &lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-mini-player&quot;&gt;
+          &lt;div class=&quot;drift-mini-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;strong data-mini-title&gt;Pink Rain&lt;/strong&gt;&lt;span&gt;42 min remaining&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;drift-play drift-play-small&quot; type=&quot;button&quot; data-play-toggle aria-label=&quot;Pause&quot;&gt;&lt;span data-play-symbol&gt;Ⅱ&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;nav class=&quot;drift-tabbar&quot; aria-label=&quot;Main navigation&quot;&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;listen&quot;&gt;&lt;i data-lucide=&quot;circle-play&quot;&gt;&lt;/i&gt;&lt;span&gt;Listen&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; aria-current=&quot;page&quot; data-show-screen=&quot;sounds&quot;&gt;&lt;i data-lucide=&quot;audio-lines&quot;&gt;&lt;/i&gt;&lt;span&gt;Sounds&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;saved&quot;&gt;&lt;i data-lucide=&quot;bookmark&quot;&gt;&lt;/i&gt;&lt;span&gt;Saved&lt;/span&gt;&lt;/button&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen&quot; data-screen=&quot;studio&quot; aria-label=&quot;Mixer studio screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;button class=&quot;drift-text-button&quot; type=&quot;button&quot; data-show-screen=&quot;listen&quot;&gt;Cancel&lt;/button&gt;&lt;span class=&quot;drift-topbar-title&quot;&gt;Studio&lt;/span&gt;&lt;button class=&quot;drift-text-button&quot; type=&quot;button&quot; data-show-screen=&quot;saved&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-studio-orb-row&quot;&gt;
+          &lt;div class=&quot;drift-orb drift-orb-small&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;span class=&quot;drift-master-label&quot;&gt;MASTER VOLUME&lt;/span&gt;&lt;span class=&quot;drift-master-value&quot;&gt;−18 dB&lt;/span&gt;&lt;p class=&quot;drift-subtitle&quot;&gt;Pink Rain · 2 layers&lt;/p&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-layer&quot;&gt;
+          &lt;div class=&quot;drift-layer-head&quot;&gt;&lt;span class=&quot;drift-layer-icon&quot;&gt;&lt;i data-lucide=&quot;audio-waveform&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Pink Noise&lt;/strong&gt;&lt;small&gt;Soft &amp; balanced&lt;/small&gt;&lt;/span&gt;&lt;button class=&quot;drift-mute&quot; type=&quot;button&quot; aria-label=&quot;Mute Pink Noise&quot;&gt;&lt;i data-lucide=&quot;volume-2&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-range-row&quot;&gt;&lt;div class=&quot;drift-range-head&quot;&gt;&lt;span&gt;Tone&lt;/span&gt;&lt;output data-output-for=&quot;tone&quot;&gt;Balanced&lt;/output&gt;&lt;/div&gt;&lt;input id=&quot;tone&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;48&quot; aria-label=&quot;Pink noise tone&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-range-row&quot;&gt;&lt;div class=&quot;drift-range-head&quot;&gt;&lt;span&gt;Warmth&lt;/span&gt;&lt;output data-output-for=&quot;warmth&quot;&gt;62%&lt;/output&gt;&lt;/div&gt;&lt;input id=&quot;warmth&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;62&quot; aria-label=&quot;Pink noise warmth&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-range-row&quot;&gt;&lt;div class=&quot;drift-range-head&quot;&gt;&lt;span&gt;Width&lt;/span&gt;&lt;output data-output-for=&quot;width&quot;&gt;38%&lt;/output&gt;&lt;/div&gt;&lt;input id=&quot;width&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;38&quot; aria-label=&quot;Pink noise stereo width&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-layer&quot;&gt;
+          &lt;div class=&quot;drift-layer-head&quot;&gt;&lt;span class=&quot;drift-layer-icon drift-layer-sage&quot;&gt;&lt;i data-lucide=&quot;cloud-rain&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Soft Rain&lt;/strong&gt;&lt;small&gt;Environment · −26 dB&lt;/small&gt;&lt;/span&gt;&lt;button class=&quot;drift-mute&quot; type=&quot;button&quot; aria-label=&quot;Mute Soft Rain&quot;&gt;&lt;i data-lucide=&quot;volume-2&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-range-row&quot;&gt;&lt;div class=&quot;drift-range-head&quot;&gt;&lt;span&gt;Volume&lt;/span&gt;&lt;output&gt;34%&lt;/output&gt;&lt;/div&gt;&lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;34&quot; aria-label=&quot;Soft Rain volume&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;drift-add-layer&quot; type=&quot;button&quot; data-show-screen=&quot;paywall&quot;&gt;&lt;i data-lucide=&quot;plus&quot;&gt;&lt;/i&gt; Add third layer · Pro&lt;/button&gt;
+        &lt;div class=&quot;drift-studio-bottom&quot;&gt;&lt;button class=&quot;drift-play&quot; type=&quot;button&quot; data-play-toggle aria-label=&quot;Pause&quot;&gt;&lt;span data-play-symbol&gt;Ⅱ&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen&quot; data-screen=&quot;timer&quot; aria-label=&quot;Timer sheet screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;div&gt;&lt;p class=&quot;drift-eyebrow&quot;&gt;Good evening&lt;/p&gt;&lt;h1 class=&quot;drift-page-title&quot;&gt;Pink Rain&lt;/h1&gt;&lt;/div&gt;&lt;button class=&quot;drift-icon-button&quot; type=&quot;button&quot; aria-label=&quot;Close timer&quot; data-show-screen=&quot;listen&quot;&gt;&lt;i data-lucide=&quot;x&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-orb-wrap&quot; style=&quot;margin-top:42px;opacity:.7&quot;&gt;&lt;div class=&quot;drift-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-timer-backdrop&quot;&gt;
+          &lt;div class=&quot;drift-timer-sheet&quot;&gt;
+            &lt;div class=&quot;drift-handle&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+            &lt;h1 class=&quot;drift-page-title&quot;&gt;Fade into quiet&lt;/h1&gt;
+            &lt;p class=&quot;drift-subtitle&quot; data-timer-end&gt;Ends at 10:41 PM · fades for 5 minutes&lt;/p&gt;
+            &lt;div class=&quot;drift-timer-grid&quot; aria-label=&quot;Timer duration&quot;&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; data-minutes=&quot;20&quot;&gt;20 min&lt;/button&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; data-minutes=&quot;45&quot;&gt;45 min&lt;/button&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;true&quot; data-minutes=&quot;60&quot;&gt;60 min&lt;/button&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; data-minutes=&quot;90&quot;&gt;90 min&lt;/button&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; data-minutes=&quot;480&quot;&gt;All night&lt;/button&gt;
+              &lt;button class=&quot;drift-timer-choice&quot; type=&quot;button&quot; aria-pressed=&quot;false&quot; data-minutes=&quot;custom&quot;&gt;Custom&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;span class=&quot;drift-master-label&quot;&gt;FADE OUT&lt;/span&gt;
+            &lt;div class=&quot;drift-fade-row&quot; aria-label=&quot;Fade duration&quot;&gt;
+              &lt;button type=&quot;button&quot; aria-pressed=&quot;false&quot; data-fade=&quot;1&quot;&gt;1m&lt;/button&gt;&lt;button type=&quot;button&quot; aria-pressed=&quot;true&quot; data-fade=&quot;5&quot;&gt;5m&lt;/button&gt;&lt;button type=&quot;button&quot; aria-pressed=&quot;false&quot; data-fade=&quot;10&quot;&gt;10m&lt;/button&gt;&lt;button type=&quot;button&quot; aria-pressed=&quot;false&quot; data-fade=&quot;20&quot;&gt;20m&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;button class=&quot;drift-primary&quot; type=&quot;button&quot; data-start-timer&gt;Start 60 minute timer&lt;/button&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen&quot; data-screen=&quot;saved&quot; aria-label=&quot;Saved scenes screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;h1 class=&quot;drift-page-title&quot;&gt;Saved&lt;/h1&gt;&lt;button class=&quot;drift-text-button&quot; type=&quot;button&quot;&gt;Edit&lt;/button&gt;&lt;/div&gt;
+        &lt;p class=&quot;drift-subtitle&quot;&gt;Your quiet places, ready when you are.&lt;/p&gt;
+        &lt;div class=&quot;drift-scene-feature&quot;&gt;
+          &lt;div&gt;&lt;small&gt;RECENTLY PLAYED&lt;/small&gt;&lt;strong&gt;Pink Rain&lt;/strong&gt;&lt;small&gt;Pink Noise · Soft Rain&lt;br&gt;Played last night&lt;/small&gt;&lt;/div&gt;&lt;div class=&quot;drift-mini-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-section-head&quot;&gt;&lt;h2 class=&quot;drift-section-title&quot;&gt;Your scenes&lt;/h2&gt;&lt;span class=&quot;drift-subtitle&quot; style=&quot;margin:0&quot;&gt;1 of 1 free&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-scene-list&quot;&gt;
+          &lt;div class=&quot;drift-scene-row&quot;&gt;&lt;span class=&quot;drift-layer-icon&quot;&gt;&lt;i data-lucide=&quot;moon&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Deep Rest&lt;/strong&gt;&lt;span&gt;Brown · Distant Rain · −20 dB&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;drift-mute&quot; type=&quot;button&quot; aria-label=&quot;Play Deep Rest&quot;&gt;&lt;i data-lucide=&quot;play&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-scene-row&quot;&gt;&lt;span class=&quot;drift-layer-icon drift-layer-sage&quot;&gt;&lt;i data-lucide=&quot;focus&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Soft Focus&lt;/strong&gt;&lt;span&gt;Pink · Box Fan · −16 dB&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;drift-mute&quot; type=&quot;button&quot; aria-label=&quot;Play Soft Focus&quot;&gt;&lt;i data-lucide=&quot;play&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-scene-row&quot;&gt;&lt;span class=&quot;drift-layer-icon&quot; style=&quot;background:var(--drift-ice-soft);color:var(--drift-ice)&quot;&gt;&lt;i data-lucide=&quot;train-front&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Quiet Cabin&lt;/strong&gt;&lt;span&gt;Grey · Night Train · −22 dB&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;drift-mute&quot; type=&quot;button&quot; aria-label=&quot;Play Quiet Cabin&quot;&gt;&lt;i data-lucide=&quot;play&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;drift-secondary&quot; type=&quot;button&quot; style=&quot;margin-top:18px&quot; data-show-screen=&quot;paywall&quot;&gt;Unlock unlimited scenes&lt;/button&gt;
+        &lt;div class=&quot;drift-mini-player&quot;&gt;
+          &lt;div class=&quot;drift-mini-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;strong&gt;Pink Rain&lt;/strong&gt;&lt;span&gt;42 min remaining&lt;/span&gt;&lt;/div&gt;&lt;button class=&quot;drift-play drift-play-small&quot; type=&quot;button&quot; data-play-toggle aria-label=&quot;Pause&quot;&gt;&lt;span data-play-symbol&gt;Ⅱ&lt;/span&gt;&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;nav class=&quot;drift-tabbar&quot; aria-label=&quot;Main navigation&quot;&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;listen&quot;&gt;&lt;i data-lucide=&quot;circle-play&quot;&gt;&lt;/i&gt;&lt;span&gt;Listen&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; data-show-screen=&quot;sounds&quot;&gt;&lt;i data-lucide=&quot;audio-lines&quot;&gt;&lt;/i&gt;&lt;span&gt;Sounds&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-tab&quot; type=&quot;button&quot; aria-current=&quot;page&quot; data-show-screen=&quot;saved&quot;&gt;&lt;i data-lucide=&quot;bookmark&quot;&gt;&lt;/i&gt;&lt;span&gt;Saved&lt;/span&gt;&lt;/button&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen drift-paywall&quot; data-screen=&quot;paywall&quot; aria-label=&quot;Drift Pro paywall screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;button class=&quot;drift-icon-button&quot; type=&quot;button&quot; aria-label=&quot;Close Drift Pro&quot; data-show-screen=&quot;sounds&quot;&gt;&lt;i data-lucide=&quot;x&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;span class=&quot;drift-pro-tag&quot;&gt;DRIFT PRO&lt;/span&gt;&lt;span style=&quot;width:44px&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-orb drift-orb-small drift-paywall-orb&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;
+        &lt;h1 class=&quot;drift-display-title&quot;&gt;Keep it simple.&lt;br&gt;Keep it yours.&lt;/h1&gt;
+        &lt;p class=&quot;drift-subtitle&quot;&gt;More control, still private. Pay once and keep every Pro feature.&lt;/p&gt;
+        &lt;div class=&quot;drift-benefits&quot;&gt;
+          &lt;div class=&quot;drift-benefit&quot;&gt;&lt;span class=&quot;drift-benefit-icon&quot;&gt;&lt;i data-lucide=&quot;audio-waveform&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;All noise colors&lt;/strong&gt;&lt;span&gt;Green, Grey, Blue and future generators&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-benefit&quot;&gt;&lt;span class=&quot;drift-benefit-icon&quot;&gt;&lt;i data-lucide=&quot;sliders-horizontal&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Three-layer Studio&lt;/strong&gt;&lt;span&gt;Shape tone, warmth and stereo width&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-benefit&quot;&gt;&lt;span class=&quot;drift-benefit-icon&quot;&gt;&lt;i data-lucide=&quot;bookmark&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Unlimited scenes&lt;/strong&gt;&lt;span&gt;Save a quiet place for every moment&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;drift-benefit&quot;&gt;&lt;span class=&quot;drift-benefit-icon&quot;&gt;&lt;i data-lucide=&quot;wand-sparkles&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;div&gt;&lt;strong&gt;Shortcuts&lt;/strong&gt;&lt;span&gt;Start any scene from Siri or Automations&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;drift-price&quot;&gt;&lt;div&gt;&lt;strong&gt;Drift Pro&lt;/strong&gt;&lt;br&gt;&lt;span&gt;One-time purchase · No subscription&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;drift-price-value&quot;&gt;$6.99&lt;/div&gt;&lt;/div&gt;
+        &lt;button class=&quot;drift-primary&quot; type=&quot;button&quot; data-purchase&gt;Unlock Drift Pro&lt;/button&gt;
+        &lt;div class=&quot;drift-legal&quot;&gt;&lt;button type=&quot;button&quot;&gt;Restore&lt;/button&gt;&lt;button type=&quot;button&quot;&gt;Privacy&lt;/button&gt;&lt;button type=&quot;button&quot;&gt;Terms&lt;/button&gt;&lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;drift-screen&quot; data-screen=&quot;settings&quot; aria-label=&quot;Settings screen&quot;&gt;
+        &lt;div class=&quot;drift-topbar&quot;&gt;&lt;h1 class=&quot;drift-page-title&quot;&gt;Settings&lt;/h1&gt;&lt;button class=&quot;drift-icon-button&quot; type=&quot;button&quot; aria-label=&quot;Close settings&quot; data-show-screen=&quot;listen&quot;&gt;&lt;i data-lucide=&quot;x&quot;&gt;&lt;/i&gt;&lt;/button&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-setting-group&quot;&gt;&lt;p class=&quot;drift-setting-label&quot;&gt;Playback&lt;/p&gt;&lt;div class=&quot;drift-settings-list&quot;&gt;
+          &lt;label class=&quot;drift-setting-row&quot;&gt;&lt;i data-lucide=&quot;audio-lines&quot;&gt;&lt;/i&gt;&lt;span&gt;Mix with other audio&lt;/span&gt;&lt;input class=&quot;drift-switch&quot; type=&quot;checkbox&quot; checked aria-label=&quot;Mix with other audio&quot;&gt;&lt;/label&gt;
+          &lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; style=&quot;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;headphones&quot;&gt;&lt;/i&gt;&lt;span&gt;Headphones disconnected&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;Pause &lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;
+          &lt;label class=&quot;drift-setting-row&quot;&gt;&lt;i data-lucide=&quot;rotate-ccw&quot;&gt;&lt;/i&gt;&lt;span&gt;Resume after interruption&lt;/span&gt;&lt;input class=&quot;drift-switch&quot; type=&quot;checkbox&quot; checked aria-label=&quot;Resume after interruption&quot;&gt;&lt;/label&gt;
+        &lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-setting-group&quot;&gt;&lt;p class=&quot;drift-setting-label&quot;&gt;Experience&lt;/p&gt;&lt;div class=&quot;drift-settings-list&quot;&gt;
+          &lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; style=&quot;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;sun-moon&quot;&gt;&lt;/i&gt;&lt;span&gt;Appearance&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;System &lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;
+          &lt;label class=&quot;drift-setting-row&quot;&gt;&lt;i data-lucide=&quot;vibrate&quot;&gt;&lt;/i&gt;&lt;span&gt;Haptics&lt;/span&gt;&lt;input class=&quot;drift-switch&quot; type=&quot;checkbox&quot; checked aria-label=&quot;Haptics&quot;&gt;&lt;/label&gt;
+          &lt;label class=&quot;drift-setting-row&quot;&gt;&lt;i data-lucide=&quot;shield-check&quot;&gt;&lt;/i&gt;&lt;span&gt;Volume reminder&lt;/span&gt;&lt;input class=&quot;drift-switch&quot; type=&quot;checkbox&quot; checked aria-label=&quot;Volume reminder&quot;&gt;&lt;/label&gt;
+        &lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-setting-group&quot;&gt;&lt;p class=&quot;drift-setting-label&quot;&gt;Drift Pro&lt;/p&gt;&lt;div class=&quot;drift-settings-list&quot;&gt;&lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; data-show-screen=&quot;paywall&quot; style=&quot;width:100%;border:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;sparkles&quot;&gt;&lt;/i&gt;&lt;span&gt;Unlock every color&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;$6.99 &lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;drift-setting-group&quot;&gt;&lt;p class=&quot;drift-setting-label&quot;&gt;About&lt;/p&gt;&lt;div class=&quot;drift-settings-list&quot;&gt;
+          &lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; style=&quot;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;file-audio&quot;&gt;&lt;/i&gt;&lt;span&gt;Audio licenses&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;&lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; style=&quot;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;lock-keyhole&quot;&gt;&lt;/i&gt;&lt;span&gt;Privacy&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;&lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;
+          &lt;button class=&quot;drift-setting-row&quot; type=&quot;button&quot; style=&quot;width:100%;border-left:0;border-right:0;border-top:0;background:transparent;color:inherit;text-align:left&quot;&gt;&lt;i data-lucide=&quot;message-circle&quot;&gt;&lt;/i&gt;&lt;span&gt;Support&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;&lt;i data-lucide=&quot;chevron-right&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;/button&gt;
+          &lt;div class=&quot;drift-setting-row&quot;&gt;&lt;i data-lucide=&quot;info&quot;&gt;&lt;/i&gt;&lt;span&gt;Version&lt;/span&gt;&lt;span class=&quot;drift-setting-value&quot;&gt;1.0 (1)&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;&lt;/div&gt;
+        &lt;p class=&quot;drift-quiet-note&quot; style=&quot;text-align:center;margin-top:auto&quot;&gt;Generated on your device · Nothing to sync&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;p class=&quot;sr-only&quot; aria-live=&quot;polite&quot; data-screen-status&gt;Listen design shown&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+(() =&gt; {
+  const root = document.getElementById(&#x27;drift-ui-showcase&#x27;);
+  if (!root) return;
+  const screens = [...root.querySelectorAll(&#x27;[data-screen]&#x27;)];
+  const viewerButtons = [...root.querySelectorAll(&#x27;.drift-viewer-nav [data-show-screen]&#x27;)];
+  const status = root.querySelector(&#x27;[data-screen-status]&#x27;);
+  let isPlaying = true;
+
+  const showScreen = (name) =&gt; {
+    screens.forEach(screen =&gt; screen.classList.toggle(&#x27;is-active&#x27;, screen.dataset.screen === name));
+    viewerButtons.forEach(button =&gt; button.setAttribute(&#x27;aria-pressed&#x27;, String(button.dataset.showScreen === name)));
+    root.querySelectorAll(&#x27;.drift-tab&#x27;).forEach(tab =&gt; {
+      if (tab.dataset.showScreen === name) tab.setAttribute(&#x27;aria-current&#x27;, &#x27;page&#x27;);
+      else tab.removeAttribute(&#x27;aria-current&#x27;);
+    });
+    if (status) status.textContent = `${name} design shown`;
+  };
+
+  root.querySelectorAll(&#x27;[data-show-screen]&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; showScreen(button.dataset.showScreen));
+  });
+
+  root.querySelectorAll(&#x27;[data-play-toggle]&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+      isPlaying = !isPlaying;
+      root.querySelectorAll(&#x27;[data-play-symbol]&#x27;).forEach(symbol =&gt; { symbol.textContent = isPlaying ? &#x27;Ⅱ&#x27; : &#x27;▶&#x27;; });
+      root.querySelectorAll(&#x27;[data-play-toggle]&#x27;).forEach(control =&gt; control.setAttribute(&#x27;aria-label&#x27;, isPlaying ? &#x27;Pause&#x27; : &#x27;Play&#x27;));
+      root.querySelectorAll(&#x27;.drift-orb&#x27;).forEach(orb =&gt; orb.classList.toggle(&#x27;is-paused&#x27;, !isPlaying));
+    });
+  });
+
+  root.querySelectorAll(&#x27;.drift-intent&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+      root.querySelectorAll(&#x27;.drift-intent&#x27;).forEach(item =&gt; item.setAttribute(&#x27;aria-pressed&#x27;, &#x27;false&#x27;));
+      button.setAttribute(&#x27;aria-pressed&#x27;, &#x27;true&#x27;);
+    });
+  });
+
+  root.querySelectorAll(&#x27;.drift-segment button&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+      root.querySelectorAll(&#x27;.drift-segment button&#x27;).forEach(item =&gt; item.setAttribute(&#x27;aria-pressed&#x27;, &#x27;false&#x27;));
+      button.setAttribute(&#x27;aria-pressed&#x27;, &#x27;true&#x27;);
+    });
+  });
+
+  root.querySelectorAll(&#x27;[data-noise]&#x27;).forEach(tile =&gt; {
+    tile.addEventListener(&#x27;click&#x27;, () =&gt; {
+      root.querySelectorAll(&#x27;[data-noise]&#x27;).forEach(item =&gt; item.classList.remove(&#x27;is-selected&#x27;));
+      tile.classList.add(&#x27;is-selected&#x27;);
+      const miniTitle = root.querySelector(&#x27;[data-mini-title]&#x27;);
+      if (miniTitle) miniTitle.textContent = `${tile.dataset.noise} Noise`;
+    });
+  });
+
+  const toneLabel = value =&gt; value &lt; 38 ? &#x27;Deep&#x27; : value &gt; 62 ? &#x27;Bright&#x27; : &#x27;Balanced&#x27;;
+  root.querySelectorAll(&#x27;input[type=&quot;range&quot;]&#x27;).forEach(input =&gt; {
+    input.addEventListener(&#x27;input&#x27;, () =&gt; {
+      const output = root.querySelector(`[data-output-for=&quot;${input.id}&quot;]`);
+      if (!output) return;
+      output.textContent = input.id === &#x27;tone&#x27; ? toneLabel(Number(input.value)) : `${input.value}%`;
+    });
+  });
+
+  let selectedMinutes = 60;
+  let selectedFade = 5;
+  const timerEnd = root.querySelector(&#x27;[data-timer-end]&#x27;);
+  const startTimer = root.querySelector(&#x27;[data-start-timer]&#x27;);
+  const updateTimerCopy = () =&gt; {
+    if (!timerEnd || !startTimer) return;
+    const label = selectedMinutes === &#x27;custom&#x27; ? &#x27;Custom end time&#x27; : selectedMinutes === 480 ? &#x27;Plays all night&#x27; : `Ends in ${selectedMinutes} minutes`;
+    timerEnd.textContent = `${label} · fades for ${selectedFade} minutes`;
+    startTimer.textContent = selectedMinutes === &#x27;custom&#x27; ? &#x27;Choose end time&#x27; : selectedMinutes === 480 ? &#x27;Start all-night timer&#x27; : `Start ${selectedMinutes} minute timer`;
+  };
+  root.querySelectorAll(&#x27;[data-minutes]&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+      root.querySelectorAll(&#x27;[data-minutes]&#x27;).forEach(item =&gt; item.setAttribute(&#x27;aria-pressed&#x27;, &#x27;false&#x27;));
+      button.setAttribute(&#x27;aria-pressed&#x27;, &#x27;true&#x27;);
+      selectedMinutes = button.dataset.minutes === &#x27;custom&#x27; ? &#x27;custom&#x27; : Number(button.dataset.minutes);
+      updateTimerCopy();
+    });
+  });
+  root.querySelectorAll(&#x27;[data-fade]&#x27;).forEach(button =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+      root.querySelectorAll(&#x27;[data-fade]&#x27;).forEach(item =&gt; item.setAttribute(&#x27;aria-pressed&#x27;, &#x27;false&#x27;));
+      button.setAttribute(&#x27;aria-pressed&#x27;, &#x27;true&#x27;);
+      selectedFade = Number(button.dataset.fade);
+      updateTimerCopy();
+    });
+  });
+  if (startTimer) startTimer.addEventListener(&#x27;click&#x27;, () =&gt; { startTimer.textContent = &#x27;Timer started ✓&#x27;; });
+
+  const purchase = root.querySelector(&#x27;[data-purchase]&#x27;);
+  if (purchase) purchase.addEventListener(&#x27;click&#x27;, () =&gt; { purchase.textContent = &#x27;Drift Pro unlocked ✓&#x27;; purchase.disabled = true; });
+
+  const requestedScreen = new URLSearchParams(window.location.search).get(&#x27;screen&#x27;);
+  if (requestedScreen &amp;&amp; screens.some(screen =&gt; screen.dataset.screen === requestedScreen)) showScreen(requestedScreen);
+})();
+&lt;/script&gt;
+
+&lt;script src=&quot;https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set([&quot;top&quot;, &quot;right&quot;, &quot;bottom&quot;, &quot;left&quot;]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+
+  const getTrigger = (target) =&gt;
+    target?.nodeType === Node.ELEMENT_NODE
+      ? target.closest(&quot;[data-tooltip]&quot;)
+      : null;
+  const containsTarget = (trigger, target) =&gt;
+    target?.nodeType != null &amp;&amp; trigger.contains(target);
+  const getContent = (trigger) =&gt;
+    trigger.getAttribute(&quot;data-tooltip&quot;)?.trim() ?? &quot;&quot;;
+  const getPlacement = (trigger) =&gt; {
+    const placement = trigger.getAttribute(&quot;data-tooltip-placement&quot;);
+    return tooltipPlacements.has(placement) ? placement : &quot;top&quot;;
+  };
+  const getTooltip = () =&gt; {
+    if (tooltip == null) {
+      tooltip = document.createElement(&quot;div&quot;);
+      tooltip.id = tooltipId;
+      tooltip.className = &quot;tooltip&quot;;
+      tooltip.setAttribute(&quot;role&quot;, &quot;tooltip&quot;);
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) =&gt; {
+    const ids = new Set(
+      (trigger.getAttribute(&quot;aria-describedby&quot;) ?? &quot;&quot;)
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute(&quot;aria-describedby&quot;);
+    } else {
+      trigger.setAttribute(&quot;aria-describedby&quot;, [...ids].join(&quot; &quot;));
+    }
+  };
+  const clearOpenTimeout = () =&gt; {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) =&gt; {
+    clearOpenTimeout();
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) =&gt; {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-width&quot;,
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-height&quot;,
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: &quot;fixed&quot;,
+    })
+      .then(({ x, y }) =&gt; {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = &quot;visible&quot;;
+      })
+      .catch(() =&gt; {
+        if (activeTrigger === trigger &amp;&amp; request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) =&gt; {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = &quot;hidden&quot;;
+    floating.style.transform = &quot;translate(0, 0)&quot;;
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () =&gt; {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) =&gt; {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() &lt; skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() =&gt; {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) =&gt; {
+    if (event.pointerType === &quot;touch&quot;) {
+      return;
+    }
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handleLeave = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (trigger?.matches(&quot;:focus-visible&quot;)) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) =&gt; {
+    if (event.key === &quot;Escape&quot;) {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) =&gt; {
+    const trigger = getTrigger(event.target);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const destroy = () =&gt; {
+    closeTooltip(false);
+    document.removeEventListener(&quot;pointerover&quot;, handlePointerOpen);
+    document.removeEventListener(&quot;pointerout&quot;, handleLeave);
+    document.removeEventListener(&quot;focusin&quot;, handleFocusIn);
+    document.removeEventListener(&quot;focusout&quot;, handleLeave);
+    document.removeEventListener(&quot;keydown&quot;, handleKeyDown);
+    document.removeEventListener(&quot;contextmenu&quot;, handleContextMenu);
+    tooltip = null;
+  };
+
+  document.addEventListener(&quot;pointerover&quot;, handlePointerOpen);
+  document.addEventListener(&quot;pointerout&quot;, handleLeave);
+  document.addEventListener(&quot;focusin&quot;, handleFocusIn);
+  document.addEventListener(&quot;focusout&quot;, handleLeave);
+  document.addEventListener(&quot;keydown&quot;, handleKeyDown);
+  document.addEventListener(&quot;contextmenu&quot;, handleContextMenu);
+  window.addEventListener(&quot;pagehide&quot;, destroy, { once: true });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-lucide&quot; async src=&quot;https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  const initialize = () =&gt; {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById(&quot;codex-visualization-lucide&quot;)
+    ?.addEventListener(&quot;load&quot;, initialize, { once: true });
+})();
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</body>
+</html>

@@ -1,0 +1,399 @@
+import XCTest
+
+final class DriftNoiseUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testOnboardingCanLaunchFromACompletedInstallation() {
+        let app = launch(arguments: ["-driftForceOnboarding"])
+        XCTAssertTrue(element("onboarding.screen", in: app).waitForExistence(timeout: 4))
+    }
+
+    func testOnboardingPreviewStartsWithoutAudioError() {
+        let app = launch(arguments: ["-driftForceOnboarding"])
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 4))
+
+        app.buttons["Continue"].tap()
+
+        XCTAssertTrue(app.buttons["Start listening"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Retry"].waitForExistence(timeout: 2))
+
+        app.buttons["Start listening"].tap()
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Retry"].exists)
+    }
+
+    func testMainTabsRemainReachable() {
+        let app = launch(arguments: ["-driftSkipOnboarding", "-driftAppearance", "light"])
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+
+        let listenTab = app.buttons["tab.listen"]
+        let soundsTab = app.buttons["tab.sounds"]
+        let playback = element("playback.toggle", in: app)
+        let savedTab = app.buttons["tab.saved"]
+        let settingsTab = app.buttons["tab.settings"]
+        XCTAssertTrue(settingsTab.exists)
+        XCTAssertLessThan(listenTab.frame.midX, soundsTab.frame.midX)
+        XCTAssertLessThan(soundsTab.frame.midX, playback.frame.midX)
+        XCTAssertLessThan(playback.frame.midX, savedTab.frame.midX)
+        XCTAssertLessThan(savedTab.frame.midX, settingsTab.frame.midX)
+        XCTAssertEqual(listenTab.frame.midY, soundsTab.frame.midY, accuracy: 1)
+        XCTAssertEqual(soundsTab.frame.midY, savedTab.frame.midY, accuracy: 1)
+        XCTAssertEqual(savedTab.frame.midY, settingsTab.frame.midY, accuracy: 1)
+        XCTAssertEqual(playback.frame.midX, app.windows.firstMatch.frame.midX, accuracy: 2)
+        XCTAssertGreaterThan(playback.frame.minY, app.windows.firstMatch.frame.height * 0.82)
+        XCTAssertEqual(app.buttons.matching(identifier: "playback.toggle").count, 1)
+        XCTAssertEqual(playback.staticTexts.count, 0)
+        let navigationAttachment = XCTAttachment(screenshot: app.screenshot())
+        navigationAttachment.name = "home-centered-playback-navigation"
+        navigationAttachment.lifetime = .keepAlways
+        add(navigationAttachment)
+
+        soundsTab.tap()
+        XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 2))
+
+        savedTab.tap()
+        XCTAssertTrue(element("saved.screen", in: app).waitForExistence(timeout: 2))
+
+        settingsTab.tap()
+        XCTAssertTrue(element("settings.screen", in: app).waitForExistence(timeout: 2))
+
+        listenTab.tap()
+        XCTAssertTrue(element("playback.toggle", in: app).exists)
+    }
+
+    func testSavedScenesSupportSwipeAndLongPressDeletion() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftSeedSavedScenes",
+            "-driftScreen", "saved"
+        ])
+        XCTAssertTrue(element("saved.screen", in: app).waitForExistence(timeout: 4))
+
+        let rows = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "saved.scene.")
+        )
+        XCTAssertEqual(rows.count, 2)
+
+        let pinkTitle = app.staticTexts["UI Test Pink"]
+        let rainTitle = app.staticTexts["UI Test Rain"]
+        XCTAssertTrue(pinkTitle.exists)
+        XCTAssertTrue(rainTitle.exists)
+        let firstTitle = pinkTitle.frame.minY < rainTitle.frame.minY ? pinkTitle : rainTitle
+        let titleMinXBeforeSwipe = firstTitle.frame.minX
+
+        rows.firstMatch.swipeLeft()
+        XCTAssertEqual(firstTitle.frame.minX, titleMinXBeforeSwipe, accuracy: 1)
+        let swipeAttachment = XCTAttachment(screenshot: app.screenshot())
+        swipeAttachment.name = "saved-scene-swiped-left"
+        swipeAttachment.lifetime = .keepAlways
+        add(swipeAttachment)
+        let deleteButtons = app.buttons.matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "saved.delete.")
+        )
+        let revealedDelete = deleteButtons.allElementsBoundByIndex.first(where: \.isHittable)
+        XCTAssertNotNil(revealedDelete)
+        revealedDelete?.tap()
+        XCTAssertEqual(rows.count, 1)
+
+        rows.firstMatch.press(forDuration: 1.0)
+        guard let menuDelete = app.buttons.matching(identifier: "Delete").allElementsBoundByIndex.last else {
+            return XCTFail("Long-press menu did not expose Delete")
+        }
+        XCTAssertTrue(menuDelete.waitForExistence(timeout: 2))
+        menuDelete.tap()
+        let emptyTitle = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "save your first scene")
+        ).firstMatch
+        XCTAssertTrue(emptyTitle.waitForExistence(timeout: 3))
+    }
+
+    func testDuplicateAmbientSavedSceneCanPlayAndSurviveRelaunch() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftResetMix",
+            "-driftSeedDuplicateAmbientScene",
+            "-driftScreen", "saved"
+        ])
+        let duplicateScene = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "UI Test Duplicate Rain")
+        ).firstMatch
+        XCTAssertTrue(duplicateScene.waitForExistence(timeout: 4))
+        duplicateScene.tap()
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+        app.terminate()
+
+        let relaunched = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftScreen", "saved"
+        ])
+        XCTAssertTrue(element("saved.screen", in: relaunched).waitForExistence(timeout: 4))
+        relaunched.terminate()
+
+        let cleanup = launch(arguments: ["-driftSkipOnboarding", "-driftResetMix"])
+        XCTAssertTrue(element("listen.screen", in: cleanup).waitForExistence(timeout: 4))
+    }
+
+    func testListenQuickActionsAreAlignedAndMiniPlayerIsGone() {
+        let app = launch(arguments: ["-driftSkipOnboarding"])
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+
+        let timer = element("listen.timer", in: app)
+        let studio = element("listen.studio", in: app)
+        let airPlay = element("listen.airplay", in: app)
+        XCTAssertTrue(timer.exists)
+        XCTAssertTrue(studio.exists)
+        XCTAssertTrue(airPlay.exists)
+        XCTAssertEqual(timer.frame.minY, studio.frame.minY, accuracy: 1)
+        XCTAssertEqual(studio.frame.minY, airPlay.frame.minY, accuracy: 1)
+        XCTAssertEqual(timer.frame.height, studio.frame.height, accuracy: 1)
+        XCTAssertEqual(studio.frame.height, airPlay.frame.height, accuracy: 1)
+    }
+
+    func testSoundCardsAndLanguageSettingAreReachable() {
+        let sounds = launch(arguments: ["-driftSkipOnboarding", "-driftScreen", "sounds"])
+        XCTAssertTrue(element("sound.noise.pink", in: sounds).waitForExistence(timeout: 4))
+        XCTAssertTrue(element("sound.noise.green", in: sounds).exists)
+        sounds.terminate()
+
+        let settings = launch(arguments: ["-driftSkipOnboarding", "-driftSheet", "settings"])
+        let language = element("settings.language", in: settings)
+        XCTAssertTrue(language.waitForExistence(timeout: 4))
+        language.tap()
+        XCTAssertTrue(settings.buttons["Simplified Chinese"].waitForExistence(timeout: 2))
+        settings.buttons["Simplified Chinese"].tap()
+        XCTAssertTrue(settings.staticTexts["语言"].waitForExistence(timeout: 8))
+    }
+
+    func testSoundCategoriesCanBeChangedWithHorizontalSwipes() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftResetMix",
+            "-driftScreen", "sounds"
+        ])
+        let sounds = element("sounds.screen", in: app)
+        XCTAssertTrue(element("sound.noise.pink", in: app).waitForExistence(timeout: 4))
+
+        sounds.swipeLeft()
+        XCTAssertTrue(app.buttons["sound.ambient.rain"].waitForExistence(timeout: 3))
+
+        sounds.swipeLeft()
+        XCTAssertTrue(app.buttons["sound.ambient.fan"].waitForExistence(timeout: 3))
+        let placesAttachment = XCTAttachment(screenshot: app.screenshot())
+        placesAttachment.name = "sounds-swipe-places"
+        placesAttachment.lifetime = .keepAlways
+        add(placesAttachment)
+
+        sounds.swipeRight()
+        XCTAssertTrue(app.buttons["sound.ambient.rain"].waitForExistence(timeout: 3))
+    }
+
+    func testSwitchingFromChineseToEnglishLocalizesPrimaryScreens() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftLanguage", "zh-Hans",
+            "-driftSheet", "settings"
+        ])
+        XCTAssertTrue(app.staticTexts["语言"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["播放"].exists)
+
+        element("settings.language", in: app).tap()
+        XCTAssertTrue(app.buttons["英语"].waitForExistence(timeout: 2))
+        app.buttons["英语"].tap()
+
+        XCTAssertTrue(app.staticTexts["Language"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Experience"].exists)
+        for _ in 0..<3 where !app.staticTexts["Audio & Privacy"].exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.staticTexts["Audio & Privacy"].exists)
+        XCTAssertTrue(app.buttons["Restore Purchases"].exists)
+        for _ in 0..<3 where !app.staticTexts["Playback"].exists {
+            app.swipeDown()
+        }
+        XCTAssertTrue(app.staticTexts["Playback"].waitForExistence(timeout: 3))
+
+        app.buttons["Done"].tap()
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 3))
+        app.buttons["tab.sounds"].tap()
+        XCTAssertTrue(app.staticTexts["Sounds"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Noise Colors"].exists)
+        XCTAssertTrue(app.buttons["Nature"].exists)
+        XCTAssertTrue(app.buttons["Places"].exists)
+        let pink = app.buttons["sound.noise.pink"]
+        XCTAssertTrue(pink.waitForExistence(timeout: 3))
+        XCTAssertTrue(pink.label.contains("Pink Noise"), pink.label)
+        XCTAssertTrue(pink.label.contains("Soft & balanced"), pink.label)
+    }
+
+    func testAmbientSceneCardsAndSettingsRowsAreAligned() {
+        let sounds = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftScreen", "sounds",
+            "-driftSoundsNature"
+        ])
+        let rain = sounds.buttons["sound.ambient.rain"]
+        let thunder = sounds.buttons["sound.ambient.thunder"]
+        XCTAssertTrue(rain.waitForExistence(timeout: 4))
+        XCTAssertTrue(thunder.exists)
+        XCTAssertEqual(rain.frame.minX, thunder.frame.minX, accuracy: 1)
+        XCTAssertEqual(rain.frame.width, thunder.frame.width, accuracy: 1)
+        XCTAssertEqual(rain.frame.height, thunder.frame.height, accuracy: 2)
+        XCTAssertGreaterThan(rain.frame.height, 140)
+        XCTAssertLessThan(rain.frame.height, 210)
+        thunder.tap()
+        XCTAssertEqual(thunder.value as? String, "Playing")
+        XCTAssertEqual(rain.value as? String, "Not selected")
+        sounds.terminate()
+
+        let settings = launch(arguments: ["-driftSkipOnboarding", "-driftSheet", "settings"])
+        XCTAssertTrue(element("settings.screen", in: settings).waitForExistence(timeout: 4))
+        let privacyTitle = settings.staticTexts["Privacy"]
+        let privacyDetail = settings.staticTexts["No account, analytics, ads, microphone access, or cloud sync."]
+        let safetyTitle = settings.staticTexts["Listening Safety"]
+        let safetyDetail = settings.staticTexts["Drift is not a medical product. Keep the volume comfortable and pause if you feel discomfort."]
+        for _ in 0..<4 where !privacyTitle.exists {
+            settings.swipeUp()
+        }
+        XCTAssertTrue(privacyTitle.exists)
+        XCTAssertTrue(privacyDetail.exists)
+        XCTAssertTrue(safetyTitle.exists)
+        XCTAssertTrue(safetyDetail.exists)
+        XCTAssertEqual(privacyTitle.frame.minX, privacyDetail.frame.minX, accuracy: 1)
+        XCTAssertEqual(safetyTitle.frame.minX, safetyDetail.frame.minX, accuracy: 1)
+        let restoreText = settings.staticTexts["Restore Purchases"]
+        XCTAssertTrue(restoreText.exists)
+        XCTAssertGreaterThan(restoreText.frame.midX, settings.windows.firstMatch.frame.midX)
+    }
+
+    func testPhotographicAmbientCardsRenderInLightAndDarkAppearance() {
+        let light = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftScreen", "sounds",
+            "-driftSoundsNature",
+            "-driftAppearance", "light",
+            "-AppleInterfaceStyle", "Light"
+        ])
+        XCTAssertTrue(light.buttons["sound.ambient.rain"].waitForExistence(timeout: 4))
+        let lightAttachment = XCTAttachment(screenshot: light.screenshot())
+        lightAttachment.name = "ambient-nature-light"
+        lightAttachment.lifetime = .keepAlways
+        add(lightAttachment)
+        light.terminate()
+
+        let dark = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftScreen", "sounds",
+            "-driftSoundsPlaces",
+            "-driftAppearance", "dark",
+            "-AppleInterfaceStyle", "Dark"
+        ])
+        XCTAssertTrue(dark.buttons["sound.ambient.fan"].waitForExistence(timeout: 4))
+        let darkAttachment = XCTAttachment(screenshot: dark.screenshot())
+        darkAttachment.name = "ambient-places-dark"
+        darkAttachment.lifetime = .keepAlways
+        add(darkAttachment)
+    }
+
+    func testEverySheetLaunches() {
+        for sheet in ["studio", "timer", "paywall", "settings"] {
+            let app = launch(arguments: [
+                "-driftSkipOnboarding",
+                "-driftProUnlocked",
+                "-driftSheet", sheet
+            ])
+            XCTAssertTrue(
+                element("\(sheet).screen", in: app).waitForExistence(timeout: 4),
+                "\(sheet) did not appear"
+            )
+            app.terminate()
+        }
+    }
+
+    func testTimerOpensAtFullHeightWithPrimaryActionReachable() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftSheet", "timer"
+        ])
+        let timer = element("timer.screen", in: app)
+        XCTAssertTrue(timer.waitForExistence(timeout: 4))
+        XCTAssertLessThan(timer.frame.minY, app.windows.firstMatch.frame.height * 0.25)
+
+        let start = app.buttons["timer.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 2))
+        XCTAssertTrue(start.isHittable)
+
+        app.buttons["End time"].tap()
+        let endTime = element("timer.endTime", in: app)
+        XCTAssertTrue(endTime.waitForExistence(timeout: 2))
+        let endTimeAttachment = XCTAttachment(screenshot: app.screenshot())
+        endTimeAttachment.name = "timer-end-time"
+        endTimeAttachment.lifetime = .keepAlways
+        add(endTimeAttachment)
+
+        app.buttons["Duration"].tap()
+        app.buttons["Custom"].tap()
+        let customMinutes = app.sliders["timer.customMinutes"]
+        XCTAssertTrue(customMinutes.waitForExistence(timeout: 2))
+        customMinutes.adjust(toNormalizedSliderPosition: 0)
+        XCTAssertTrue((customMinutes.value as? String)?.contains("1 min") == true)
+        let customDurationAttachment = XCTAttachment(screenshot: app.screenshot())
+        customDurationAttachment.name = "timer-custom-one-minute"
+        customDurationAttachment.lifetime = .keepAlways
+        add(customDurationAttachment)
+    }
+
+    func testLockedNoiseStartsAndStopsPreviewWithoutShowingPaywall() {
+        let app = launch(arguments: ["-driftSkipOnboarding", "-driftScreen", "sounds"])
+        XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 4))
+        let green = app.buttons["sound.noise.green"]
+        green.tap()
+        XCTAssertEqual(green.value as? String, "Previewing")
+        XCTAssertFalse(element("paywall.screen", in: app).exists)
+        green.tap()
+        XCTAssertEqual(green.value as? String, "Not selected")
+    }
+
+    func testAmbientPreviewDoesNotLeaveRainVisuallySelected() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftResetMix",
+            "-driftScreen", "sounds",
+            "-driftSoundsNature"
+        ])
+        XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 4))
+        let rain = app.buttons["sound.ambient.rain"]
+        let thunder = app.buttons["sound.ambient.thunder"]
+        XCTAssertTrue(rain.waitForExistence(timeout: 3))
+        XCTAssertTrue(thunder.exists)
+        XCTAssertEqual(rain.value as? String, "Selected")
+
+        thunder.tap()
+        XCTAssertEqual(thunder.value as? String, "Previewing")
+        XCTAssertEqual(rain.value as? String, "Not selected")
+        XCTAssertFalse(element("paywall.screen", in: app).exists)
+
+        thunder.tap()
+        XCTAssertEqual(rain.value as? String, "Selected")
+    }
+
+    private func launch(arguments: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments + [
+            "-driftLanguage", "en",
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US"
+        ]
+        app.launch()
+        return app
+    }
+
+    private func element(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)[identifier]
+    }
+}

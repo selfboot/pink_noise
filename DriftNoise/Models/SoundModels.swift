@@ -1,0 +1,576 @@
+import Foundation
+import SwiftUI
+
+enum NoiseKind: String, CaseIterable, Codable, Identifiable, Hashable {
+    case white
+    case pink
+    case brown
+    case green
+    case grey
+    case blue
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .white: AppLocalization.string("White")
+        case .pink: AppLocalization.string("Pink")
+        case .brown: AppLocalization.string("Brown")
+        case .green: AppLocalization.string("Green")
+        case .grey: AppLocalization.string("Grey")
+        case .blue: AppLocalization.string("Blue")
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case .white: AppLocalization.string("White Noise")
+        case .pink: AppLocalization.string("Pink Noise")
+        case .brown: AppLocalization.string("Brown Noise")
+        case .green: AppLocalization.string("Green Noise")
+        case .grey: AppLocalization.string("Grey Noise")
+        case .blue: AppLocalization.string("Blue Noise")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .white: AppLocalization.string("Bright & even")
+        case .pink: AppLocalization.string("Soft & balanced")
+        case .brown: AppLocalization.string("Deep & steady")
+        case .green: AppLocalization.string("Natural & centered")
+        case .grey: AppLocalization.string("Perceptually even")
+        case .blue: AppLocalization.string("Crisp & airy")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .white: "waveform.path"
+        case .pink: "waveform"
+        case .brown: "water.waves"
+        case .green: "leaf.fill"
+        case .grey: "circle.grid.cross"
+        case .blue: "wind"
+        }
+    }
+
+    var isPro: Bool { ![.white, .pink, .brown].contains(self) }
+
+    /// Listening defaults are intentionally different for every color. The
+    /// renderer still produces the canonical spectrum; these values keep the
+    /// shared tone controls from making adjacent colors sound alike on phones.
+    var mixVolume: Double {
+        switch self {
+        case .white: 0.56
+        case .pink: 0.68
+        case .brown: 0.76
+        case .green: 0.70
+        case .grey: 0.62
+        case .blue: 0.50
+        }
+    }
+
+    var defaultTone: Double {
+        switch self {
+        case .white: 0.72
+        case .pink: 0.52
+        case .brown: 0.24
+        case .green: 0.40
+        case .grey: 0.58
+        case .blue: 0.84
+        }
+    }
+
+    var defaultWarmth: Double {
+        switch self {
+        case .white: 0.12
+        case .pink: 0.34
+        case .brown: 0.72
+        case .green: 0.42
+        case .grey: 0.22
+        case .blue: 0.06
+        }
+    }
+
+    var defaultWidth: Double {
+        switch self {
+        case .brown: 0.28
+        case .green: 0.44
+        case .pink, .grey: 0.50
+        case .white: 0.58
+        case .blue: 0.66
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .white: Color(red: 0.72, green: 0.81, blue: 0.94)
+        case .pink: Color(red: 0.96, green: 0.65, blue: 0.72)
+        case .brown: Color(red: 0.84, green: 0.64, blue: 0.42)
+        case .green: Color(red: 0.52, green: 0.82, blue: 0.69)
+        case .grey: Color(red: 0.70, green: 0.73, blue: 0.80)
+        case .blue: Color(red: 0.63, green: 0.57, blue: 0.90)
+        }
+    }
+
+}
+
+enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
+    case rain
+    case thunder
+    case ocean
+    case wind
+    case fan
+    case train
+    case cabin
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .rain: AppLocalization.string("Soft Rain")
+        case .thunder: AppLocalization.string("Distant Thunder")
+        case .ocean: AppLocalization.string("Ocean Low Tide")
+        case .wind: AppLocalization.string("Night Wind")
+        case .fan: AppLocalization.string("Box Fan")
+        case .train: AppLocalization.string("Night Train")
+        case .cabin: AppLocalization.string("Quiet Cabin")
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .rain: AppLocalization.string("Fine, steady rainfall")
+        case .thunder: AppLocalization.string("Distant low rumbles")
+        case .ocean: AppLocalization.string("Slow rolling surf")
+        case .wind: AppLocalization.string("Soft moving air")
+        case .fan: AppLocalization.string("Even mechanical hum")
+        case .train: AppLocalization.string("Low rhythmic motion")
+        case .cabin: AppLocalization.string("Steady travel hush")
+        }
+    }
+
+    var group: AmbientGroup {
+        switch self {
+        case .rain, .thunder, .ocean, .wind: .nature
+        case .fan, .train, .cabin: .places
+        }
+    }
+
+    var isPro: Bool { self != .rain }
+
+    var symbol: String {
+        switch self {
+        case .rain: "cloud.rain.fill"
+        case .thunder: "cloud.bolt.rain.fill"
+        case .ocean: "water.waves"
+        case .wind: "wind"
+        case .fan: "fan.fill"
+        case .train: "tram.fill"
+        case .cabin: "airplane"
+        }
+    }
+
+    var audioAssetName: String { rawValue }
+
+    var recordingAttribution: String {
+        switch self {
+        case .rain: "BonnyOrbit · Light rain on street"
+        case .thunder: "richwise · Distant Thunder"
+        case .ocean: "Noted451 · Atlantic Ocean Waves"
+        case .wind: "NomadApe · Wind through trees"
+        case .fan: "ffdm · box_fan"
+        case .train: "Throndronis · Train interior"
+        case .cabin: "Kinoton · Airbus A320 interior ambience"
+        }
+    }
+
+    var recordingSourceURL: URL {
+        let path: String
+        switch self {
+        case .rain: path = "BonnyOrbit/sounds/380651"
+        case .thunder: path = "richwise/sounds/361401"
+        case .ocean: path = "Noted451/sounds/531015"
+        case .wind: path = "NomadApe/sounds/444921"
+        case .fan: path = "ffdm/sounds/824852"
+        case .train: path = "Throndronis/sounds/799526"
+        case .cabin: path = "Kinoton/sounds/438972"
+        }
+        return URL(string: "https://freesound.org/people/\(path)/")!
+    }
+
+    var sceneAssetName: String {
+        switch self {
+        case .rain: "AmbientRainPhoto"
+        case .thunder: "AmbientThunderPhoto"
+        case .ocean: "AmbientOceanPhoto"
+        case .wind: "AmbientWindPhoto"
+        case .fan: "AmbientFanPhoto"
+        case .train: "AmbientTrainPhoto"
+        case .cabin: "AmbientCabinPhoto"
+        }
+    }
+
+    var mixVolume: Double {
+        switch self {
+        case .rain: 0.45
+        case .thunder: 0.61
+        case .ocean: 0.46
+        case .wind: 0.48
+        case .fan: 0.38
+        case .train: 0.32
+        case .cabin: 0.46
+        }
+    }
+
+    var previewVolume: Double { min(0.72, mixVolume * 1.35) }
+
+    var defaultTone: Double {
+        switch self {
+        case .rain: 0.58
+        case .thunder: 0.24
+        case .ocean: 0.34
+        case .wind: 0.44
+        case .fan: 0.42
+        case .train: 0.30
+        case .cabin: 0.36
+        }
+    }
+
+    var defaultWarmth: Double {
+        switch self {
+        case .rain: 0.40
+        case .thunder: 0.76
+        case .ocean: 0.66
+        case .wind: 0.50
+        case .fan: 0.58
+        case .train: 0.72
+        case .cabin: 0.68
+        }
+    }
+
+    var accentColor: Color {
+        switch self {
+        case .rain: Color(red: 0.42, green: 0.72, blue: 0.94)
+        case .thunder: Color(red: 0.72, green: 0.66, blue: 1.00)
+        case .ocean: Color(red: 0.28, green: 0.78, blue: 0.82)
+        case .wind: Color(red: 0.68, green: 0.82, blue: 0.88)
+        case .fan: Color(red: 0.84, green: 0.69, blue: 0.52)
+        case .train: Color(red: 0.94, green: 0.60, blue: 0.36)
+        case .cabin: Color(red: 0.66, green: 0.74, blue: 0.98)
+        }
+    }
+
+    var sceneColors: [Color] {
+        switch self {
+        case .rain:
+            [Color(red: 0.16, green: 0.27, blue: 0.39), Color(red: 0.35, green: 0.53, blue: 0.64)]
+        case .thunder:
+            [Color(red: 0.08, green: 0.09, blue: 0.20), Color(red: 0.24, green: 0.22, blue: 0.42)]
+        case .ocean:
+            [Color(red: 0.06, green: 0.35, blue: 0.47), Color(red: 0.24, green: 0.69, blue: 0.68)]
+        case .wind:
+            [Color(red: 0.28, green: 0.40, blue: 0.48), Color(red: 0.60, green: 0.72, blue: 0.75)]
+        case .fan:
+            [Color(red: 0.31, green: 0.27, blue: 0.25), Color(red: 0.64, green: 0.51, blue: 0.39)]
+        case .train:
+            [Color(red: 0.12, green: 0.13, blue: 0.20), Color(red: 0.48, green: 0.27, blue: 0.20)]
+        case .cabin:
+            [Color(red: 0.20, green: 0.30, blue: 0.52), Color(red: 0.65, green: 0.51, blue: 0.68)]
+        }
+    }
+}
+
+enum AmbientGroup: String, CaseIterable, Identifiable {
+    case nature
+    case places
+
+    var id: String { rawValue }
+}
+
+enum SoundSource: Codable, Hashable {
+    case noise(NoiseKind)
+    case ambient(AmbientKind)
+    case unavailable(String)
+
+    var title: String {
+        switch self {
+        case .noise(let kind): kind.displayName
+        case .ambient(let kind): kind.name
+        case .unavailable: AppLocalization.string("Unavailable sound")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .noise(let kind): kind.symbol
+        case .ambient(let kind): kind.symbol
+        case .unavailable: "exclamationmark.triangle"
+        }
+    }
+
+    var isPro: Bool {
+        switch self {
+        case .noise(let kind): kind.isPro
+        case .ambient(let kind): kind.isPro
+        case .unavailable: false
+        }
+    }
+
+    var sourceIdentifier: String {
+        switch self {
+        case .noise(let kind): "noise.\(kind.rawValue)"
+        case .ambient(let kind): "ambient.\(kind.rawValue)"
+        case .unavailable(let identifier): identifier
+        }
+    }
+
+    var isUnavailable: Bool {
+        if case .unavailable = self { return true }
+        return false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case kind
+        case id
+    }
+
+    private enum SourceKind: String, Codable {
+        case noise
+        case ambient
+        case unavailable
+    }
+
+    private enum LegacySource: Codable {
+        case noise(NoiseKind)
+        case ambient(AmbientKind)
+    }
+
+    init(from decoder: Decoder) throws {
+        if let container = try? decoder.container(keyedBy: CodingKeys.self),
+           container.contains(.kind) {
+            let kind = try container.decode(SourceKind.self, forKey: .kind)
+            let identifier = try container.decode(String.self, forKey: .id)
+            switch kind {
+            case .noise:
+                self = NoiseKind(rawValue: identifier).map(Self.noise)
+                    ?? .unavailable("noise.\(identifier)")
+            case .ambient:
+                self = AmbientKind(rawValue: identifier).map(Self.ambient)
+                    ?? .unavailable("ambient.\(identifier)")
+            case .unavailable:
+                self = .unavailable(identifier)
+            }
+            return
+        }
+
+        switch try LegacySource(from: decoder) {
+        case .noise(let kind): self = .noise(kind)
+        case .ambient(let kind): self = .ambient(kind)
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .noise(let kind):
+            try container.encode(SourceKind.noise, forKey: .kind)
+            try container.encode(kind.rawValue, forKey: .id)
+        case .ambient(let kind):
+            try container.encode(SourceKind.ambient, forKey: .kind)
+            try container.encode(kind.rawValue, forKey: .id)
+        case .unavailable(let identifier):
+            try container.encode(SourceKind.unavailable, forKey: .kind)
+            try container.encode(identifier, forKey: .id)
+        }
+    }
+}
+
+struct SoundLayer: Identifiable, Codable, Hashable {
+    var id: UUID
+    var source: SoundSource
+    var volume: Double
+    var tone: Double
+    var warmth: Double
+    var width: Double
+    var isMuted: Bool
+
+    init(
+        id: UUID = UUID(),
+        source: SoundSource,
+        volume: Double = 0.72,
+        tone: Double = 0.5,
+        warmth: Double = 0.5,
+        width: Double = 0.5,
+        isMuted: Bool = false
+    ) {
+        self.id = id
+        self.source = source
+        self.volume = volume
+        self.tone = tone
+        self.warmth = warmth
+        self.width = width
+        self.isMuted = isMuted
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, source, volume, tone, warmth, width, isMuted
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        source = try container.decode(SoundSource.self, forKey: .source)
+        volume = try container.decode(Double.self, forKey: .volume)
+        tone = try container.decode(Double.self, forKey: .tone)
+        warmth = try container.decode(Double.self, forKey: .warmth)
+        width = try container.decode(Double.self, forKey: .width)
+        isMuted = try container.decodeIfPresent(Bool.self, forKey: .isMuted) ?? false
+    }
+}
+
+enum SoundSceneSafety {
+    static func normalizedLayers(_ layers: [SoundLayer]) -> [SoundLayer] {
+        var usedIDs = Set<UUID>()
+        return layers.prefix(3).map { original in
+            var layer = original
+            if !usedIDs.insert(layer.id).inserted {
+                repeat { layer.id = UUID() } while !usedIDs.insert(layer.id).inserted
+            }
+            layer.volume = normalized(layer.volume, fallback: 0.2, range: 0...1)
+            layer.tone = normalized(layer.tone, fallback: 0.5, range: 0...1)
+            layer.warmth = normalized(layer.warmth, fallback: 0.5, range: 0...1)
+            layer.width = normalized(layer.width, fallback: 0.5, range: 0...1)
+            return layer
+        }
+    }
+
+    static func normalizedMasterVolume(_ value: Double) -> Double {
+        normalized(value, fallback: 0.78, range: 0.2...1)
+    }
+
+    private static func normalized(
+        _ value: Double,
+        fallback: Double,
+        range: ClosedRange<Double>
+    ) -> Double {
+        guard value.isFinite else { return fallback }
+        return min(range.upperBound, max(range.lowerBound, value))
+    }
+}
+
+struct SoundSceneSnapshot: Identifiable, Codable, Hashable {
+    var id: UUID
+    var name: String
+    var layers: [SoundLayer]
+    var masterVolume: Double = 0.78
+    var updatedAt: Date
+
+    var requiresPro: Bool {
+        layers.count > 2 || layers.contains { $0.source.isPro }
+    }
+}
+
+enum DriftTab: Hashable {
+    case listen
+    case sounds
+    case saved
+    case settings
+}
+
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: AppLocalization.string("System")
+        case .light: AppLocalization.string("Light")
+        case .dark: AppLocalization.string("Dark")
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case english = "en"
+    case simplifiedChinese = "zh-Hans"
+
+    var id: String { rawValue }
+
+    var locale: Locale {
+        switch self {
+        case .system: .autoupdatingCurrent
+        case .english: Locale(identifier: "en")
+        case .simplifiedChinese: Locale(identifier: "zh-Hans")
+        }
+    }
+
+    var bundleLocalization: String? {
+        switch self {
+        case .system: nil
+        case .english: "en"
+        case .simplifiedChinese: "zh-Hans"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .system: AppLocalization.string("System")
+        case .english: AppLocalization.string("English")
+        case .simplifiedChinese: AppLocalization.string("Simplified Chinese")
+        }
+    }
+}
+
+enum AppLocalization {
+    static func string(_ key: String) -> String {
+        let rawValue = UserDefaults.standard.string(forKey: "drift.language") ?? AppLanguage.system.rawValue
+        let language = AppLanguage(rawValue: rawValue) ?? .system
+
+        guard let localization = language.bundleLocalization else {
+            return Bundle.main.localizedString(forKey: key, value: key, table: nil)
+        }
+        guard let path = Bundle.main.path(forResource: localization, ofType: "lproj"),
+              let bundle = Bundle(path: path) else {
+            assertionFailure("Missing \(localization).lproj in the application bundle")
+            return key
+        }
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+}
+
+enum ListeningIntent: String, CaseIterable, Identifiable, Hashable {
+    case sleep
+    case focus
+    case travel
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .sleep: AppLocalization.string("Sleep")
+        case .focus: AppLocalization.string("Focus")
+        case .travel: AppLocalization.string("Travel")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .sleep: "moon.stars"
+        case .focus: "scope"
+        case .travel: "airplane"
+        }
+    }
+}

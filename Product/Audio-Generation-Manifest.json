@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 3,
+  "generatedAt": "2026-08-25",
+  "policy": {
+    "noiseColors": "app-owned procedural DSP code",
+    "ambientPlayback": "bundled CC0 field recordings with procedural fallback",
+    "bundledAudioLicense": "CC0 1.0 Universal",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "outputSampleRate": 48000
+  },
+  "generators": [
+    { "id": "white", "family": "noise", "implementationVersion": 1 },
+    { "id": "pink", "family": "noise", "implementationVersion": 1 },
+    { "id": "brown", "family": "noise", "implementationVersion": 1 },
+    { "id": "green", "family": "noise", "implementationVersion": 1 },
+    { "id": "grey", "family": "noise", "implementationVersion": 1 },
+    { "id": "blue", "family": "noise", "implementationVersion": 1 }
+  ],
+  "recordedAssets": [
+    {
+      "id": "rain",
+      "file": "DriftNoise/AudioSamples/rain.m4a",
+      "sourceTitle": "Light rain on street.wav",
+      "sourceAuthor": "BonnyOrbit",
+      "sourceURL": "https://freesound.org/people/BonnyOrbit/sounds/380651/",
+      "sourceDurationSeconds": 105,
+      "bundledDurationSeconds": 105,
+      "processing": "48 kHz stereo AAC; 35 Hz high-pass; -25 LUFS normalization",
+      "sourcePreviewSHA256": "a3e5a5d97218fca7d5de69702d43da2650329031fc7ce65afb54ca0af03e6f8c",
+      "processedSHA256": "bc9e8079f401202493013990058bceabe6ba23529ffcfb69cf255b93f86e07ac",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "thunder",
+      "file": "DriftNoise/AudioSamples/thunder.m4a",
+      "sourceTitle": "Distant Thunder",
+      "sourceAuthor": "richwise",
+      "sourceURL": "https://freesound.org/people/richwise/sounds/361401/",
+      "sourceDurationSeconds": 427.341,
+      "bundledDurationSeconds": 125,
+      "processing": "curated 200–325 s excerpt; 48 kHz stereo AAC; 25 Hz high-pass; 100/300 Hz hum reduction; -26 LUFS normalization",
+      "sourcePreviewSHA256": "0cedf785d24a736e4e8c7a8025d1cccf98b614f5f4c0ecb3128fb1c95fcd945c",
+      "processedSHA256": "f3c393494481536ae4f86875bca957e52723abdf9f45c39cd41ca2b914226ed6",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ocean",
+      "file": "DriftNoise/AudioSamples/ocean.m4a",
+      "sourceTitle": "Atlantic Ocean Waves",
+      "sourceAuthor": "Noted451",
+      "sourceURL": "https://freesound.org/people/Noted451/sounds/531015/",
+      "sourcePreviewSHA256": "e8d86b3255af21600ab35254b2f362fe2a52bc5e9aaa9fbbea3d56d19aaab078",
+      "processedSHA256": "e41d22106fbeea38a76436f708325a2b6b71f7b54b50efa5a1cc1f159459d7e0",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "wind",
+      "file": "DriftNoise/AudioSamples/wind.m4a",
+      "sourceTitle": "Wind through trees (loop)",
+      "sourceAuthor": "NomadApe",
+      "sourceURL": "https://freesound.org/people/NomadApe/sounds/444921/",
+      "sourcePreviewSHA256": "a577d030cb9e506ecb637e1332249faa30584221e0cdeff863268517531372cc",
+      "processedSHA256": "37c0d12f0f501f496951a27fc237f21beffafaa9ab910f66ba1a165e1a59464b",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "fan",
+      "file": "DriftNoise/AudioSamples/fan.m4a",
+      "sourceTitle": "box_fan",
+      "sourceAuthor": "ffdm",
+      "sourceURL": "https://freesound.org/people/ffdm/sounds/824852/",
+      "sourcePreviewSHA256": "81d762a382973e02aef36024ef3444acef94e83e534bbb4dbc78716c5a2c5a79",
+      "processedSHA256": "376cadb4131b72ae19ce8eb79592a9147707e1ceb91089c551ec301bcecf8b35",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "train",
+      "file": "DriftNoise/AudioSamples/train.m4a",
+      "sourceTitle": "Train interior",
+      "sourceAuthor": "Throndronis",
+      "sourceURL": "https://freesound.org/people/Throndronis/sounds/799526/",
+      "sourcePreviewSHA256": "e2f2588783985920c7d42e3bb34f7e50f706edb5f3ae4e75a55061b24dde2362",
+      "processedSHA256": "39466d28f2cea0df7cd768dd78cb5cbd7ad3a2fc03261fe817e5901da481efdd",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "cabin",
+      "file": "DriftNoise/AudioSamples/cabin.m4a",
+      "sourceTitle": "Airbus A320 interior ambience",
+      "sourceAuthor": "Kinoton",
+      "sourceURL": "https://freesound.org/people/Kinoton/sounds/438972/",
+      "sourcePreviewSHA256": "77966337fe2f20120f608df0293b9b887ee5597c63163b8bd123681acc17e022",
+      "processedSHA256": "28d0de39167dc7eeefcce0289c38d5790a712a6b4c119c376ef67e09d13b0c5e",
+      "license": "CC0-1.0"
+    }
+  ]
+}

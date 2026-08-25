@@ -1,0 +1,821 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04F219389D47ADEA3477DFC4 /* rain.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 5F39DAE1DBABF284336D2CF1 /* rain.m4a */; };
+		120C97CB7A52D93667F47791 /* AudioEngineController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6150F3E107AA1B7368E670 /* AudioEngineController.swift */; };
+		255DE122F2344682625A2C72 /* AirPlayRouteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFEFD4AE5CCA12B95B81F28 /* AirPlayRouteButton.swift */; };
+		3C11E0430E9659F1FDC65BC1 /* AmbientSceneArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472696D837B386DE6896C9FB /* AmbientSceneArtwork.swift */; };
+		3C4E994F1E4FD8A11B7460CE /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395D8E93B176BCBA69217726 /* PaywallView.swift */; };
+		4479DFC15AD30A77AC5EC5C6 /* DriftNoiseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE0651C558D727CD1E17651 /* DriftNoiseUITests.swift */; };
+		5C0DB300481BA02FEAF54C14 /* SavedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E589205F15E3394CDD2038 /* SavedView.swift */; };
+		61C893AECEAD3ABD4330CA62 /* SoundsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A6D6ADEA88D6F3EF6A803B /* SoundsView.swift */; };
+		6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26034FB65C20FEAE9958627 /* OnboardingView.swift */; };
+		7110313B1247ACAF46BE4C1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F7BDBCC4A0A4B90A07F22174 /* PrivacyInfo.xcprivacy */; };
+		75A71CEE2117B01CA1B5B9FF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B67A9E503E8F868D5FF617 /* SettingsView.swift */; };
+		76B433F88732A917BFBB9755 /* DriftTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D483A6E3A2175BD74ED3B6C /* DriftTheme.swift */; };
+		7BB4ABC39B166E18320EA81B /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = BF78B8E36CB503A73D69164E /* RevenueCat */; };
+		8529E823576417A209684E6A /* StudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A9CF276541B3C8E4E557129 /* StudioView.swift */; };
+		85322E07E7A7AF82A4EEC400 /* fan.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F5C100F6FE95D75574265A48 /* fan.m4a */; };
+		8585A6DF283F00BBC22737BA /* SleepTimerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6085DB36F35334E57F06C4CF /* SleepTimerController.swift */; };
+		89FD733F77E19ABE61473FAD /* wind.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 739A5488C8AF2F8808E05C57 /* wind.m4a */; };
+		98EC6126AA6DBE2B772C5180 /* SceneRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 501C15C5D60E7718C74BF41A /* SceneRecord.swift */; };
+		AB69DA91CDB1BD6A0801F7A6 /* NoiseRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */; };
+		B21651B42CEAFEFE23F86F3F /* ocean.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1A14BA38768E653AA67AF5CB /* ocean.m4a */; };
+		B68347D302A035DDBFA500BF /* train.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B2599BCA3C9B970D9D1059E6 /* train.m4a */; };
+		B9E918843DEA954A549C28D8 /* SoundModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCE043E7E59FADA62828F66 /* SoundModels.swift */; };
+		BC30B01E6826FDECF158276C /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E00B4842F2F65DFF8BA5F43 /* PurchaseManager.swift */; };
+		BDCB8E2D4DD6F709CE95AFA2 /* DriftShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA77C96881A02A5C5D52BE69 /* DriftShortcuts.swift */; };
+		C2FE5CCCC200659F98B2E83D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B938FA1DBB5E5286FC9BE8E6 /* Assets.xcassets */; };
+		C417FC3D212599D2A9825D32 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2308F5F1BDEB1BDC45C96F8D /* RootView.swift */; };
+		C99396B33BD3136C3D084BF6 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C638459C66737395EC5FD8 /* AppModel.swift */; };
+		CA521E0C124F555D1D5DE3F5 /* DriftControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7084A201D2EEDC7F16A50F3A /* DriftControls.swift */; };
+		CBE312CF2DB2A947E183A9C9 /* ListenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2081EB503F48ECBCB60B2B /* ListenView.swift */; };
+		CD422CFA2463A00E631CF994 /* PlaybackControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */; };
+		CE2383B77B63CAD8DEC773DE /* TimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E329BCA0C8168F8EBEB381 /* TimerView.swift */; };
+		D03841B713A9EA065E1F5986 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6024EA7B3BE544DF05408EF /* DiagnosticLog.swift */; };
+		D3747D3A523CFFBAE49883C0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9D92EEC50BF0197C96A66E65 /* Localizable.strings */; };
+		D6E706979AC153F86EFE1F73 /* cabin.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3EFD6C60F86C4ABC613619D7 /* cabin.m4a */; };
+		DF9BD60C2EE9AD34A1E442A5 /* FrequencyOrb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */; };
+		E2BDF399496FB005D21CD3B3 /* NoiseTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */; };
+		E47E47A734DD25E97987BD92 /* DriftNoiseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5705A0ECC5FF94BC9822DB /* DriftNoiseTests.swift */; };
+		EF7D172E5196FC713DF4FED6 /* DriftNoiseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D25FAB1DBA9E6BDF26D39F12 /* DriftNoiseApp.swift */; };
+		F73A7B22D231EE67C138E827 /* thunder.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 2C26D08E655E45F23BFC056B /* thunder.m4a */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1726ECC19789779ED1E10AEF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 020277E108C5FD563B4A0150 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5249911CF36D8CED342260E6;
+			remoteInfo = DriftNoise;
+		};
+		4269664422ED964D12A9527A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 020277E108C5FD563B4A0150 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5249911CF36D8CED342260E6;
+			remoteInfo = DriftNoise;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0D77C6FD1BD8E47BA2B0069A /* DriftNoise.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DriftNoise.entitlements; sourceTree = "<group>"; };
+		13C638459C66737395EC5FD8 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		1A14BA38768E653AA67AF5CB /* ocean.m4a */ = {isa = PBXFileReference; path = ocean.m4a; sourceTree = "<group>"; };
+		2308F5F1BDEB1BDC45C96F8D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		2C26D08E655E45F23BFC056B /* thunder.m4a */ = {isa = PBXFileReference; path = thunder.m4a; sourceTree = "<group>"; };
+		2E5705A0ECC5FF94BC9822DB /* DriftNoiseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftNoiseTests.swift; sourceTree = "<group>"; };
+		34E329BCA0C8168F8EBEB381 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerView.swift; sourceTree = "<group>"; };
+		395D8E93B176BCBA69217726 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		3D6150F3E107AA1B7368E670 /* AudioEngineController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEngineController.swift; sourceTree = "<group>"; };
+		3EE0651C558D727CD1E17651 /* DriftNoiseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftNoiseUITests.swift; sourceTree = "<group>"; };
+		3EFD6C60F86C4ABC613619D7 /* cabin.m4a */ = {isa = PBXFileReference; path = cabin.m4a; sourceTree = "<group>"; };
+		4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequencyOrb.swift; sourceTree = "<group>"; };
+		472696D837B386DE6896C9FB /* AmbientSceneArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientSceneArtwork.swift; sourceTree = "<group>"; };
+		4DD79AE84674BC63BEF491C8 /* DriftNoiseTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DriftNoiseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		501C15C5D60E7718C74BF41A /* SceneRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneRecord.swift; sourceTree = "<group>"; };
+		5F39DAE1DBABF284336D2CF1 /* rain.m4a */ = {isa = PBXFileReference; path = rain.m4a; sourceTree = "<group>"; };
+		6085DB36F35334E57F06C4CF /* SleepTimerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimerController.swift; sourceTree = "<group>"; };
+		6A766B6C907B3BFA9FB44044 /* DriftNoiseUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DriftNoiseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6E00B4842F2F65DFF8BA5F43 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
+		7084A201D2EEDC7F16A50F3A /* DriftControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftControls.swift; sourceTree = "<group>"; };
+		739A5488C8AF2F8808E05C57 /* wind.m4a */ = {isa = PBXFileReference; path = wind.m4a; sourceTree = "<group>"; };
+		7D483A6E3A2175BD74ED3B6C /* DriftTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftTheme.swift; sourceTree = "<group>"; };
+		81E589205F15E3394CDD2038 /* SavedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedView.swift; sourceTree = "<group>"; };
+		9A9CF276541B3C8E4E557129 /* StudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioView.swift; sourceTree = "<group>"; };
+		B2599BCA3C9B970D9D1059E6 /* train.m4a */ = {isa = PBXFileReference; path = train.m4a; sourceTree = "<group>"; };
+		B2C550BC83C2DE56E74B82AB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B6024EA7B3BE544DF05408EF /* DiagnosticLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLog.swift; sourceTree = "<group>"; };
+		B938FA1DBB5E5286FC9BE8E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B9A6D6ADEA88D6F3EF6A803B /* SoundsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundsView.swift; sourceTree = "<group>"; };
+		BA21508810969EB1F21F429E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		BDFEFD4AE5CCA12B95B81F28 /* AirPlayRouteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayRouteButton.swift; sourceTree = "<group>"; };
+		BF2081EB503F48ECBCB60B2B /* ListenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListenView.swift; sourceTree = "<group>"; };
+		CA77C96881A02A5C5D52BE69 /* DriftShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftShortcuts.swift; sourceTree = "<group>"; };
+		D25FAB1DBA9E6BDF26D39F12 /* DriftNoiseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftNoiseApp.swift; sourceTree = "<group>"; };
+		D341224C2434E28E6DA81046 /* DriftNoise.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DriftNoise.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTile.swift; sourceTree = "<group>"; };
+		DBCE043E7E59FADA62828F66 /* SoundModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundModels.swift; sourceTree = "<group>"; };
+		E4A5959063193B00DA475D5E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackControls.swift; sourceTree = "<group>"; };
+		F26034FB65C20FEAE9958627 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		F5C100F6FE95D75574265A48 /* fan.m4a */ = {isa = PBXFileReference; path = fan.m4a; sourceTree = "<group>"; };
+		F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseRenderer.swift; sourceTree = "<group>"; };
+		F6B67A9E503E8F868D5FF617 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F7BDBCC4A0A4B90A07F22174 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2195F8462E65B272EE3F2E41 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7BB4ABC39B166E18320EA81B /* RevenueCat in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		02D6EA4F717AB9D36144A5A4 /* Purchases */ = {
+			isa = PBXGroup;
+			children = (
+				6E00B4842F2F65DFF8BA5F43 /* PurchaseManager.swift */,
+			);
+			path = Purchases;
+			sourceTree = "<group>";
+		};
+		1FA743DD738E9D505D4B7B3C /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				7D483A6E3A2175BD74ED3B6C /* DriftTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		3788300713BE67C440962F04 /* DriftNoiseUITests */ = {
+			isa = PBXGroup;
+			children = (
+				3EE0651C558D727CD1E17651 /* DriftNoiseUITests.swift */,
+			);
+			path = DriftNoiseUITests;
+			sourceTree = "<group>";
+		};
+		3A85EB165E2E1AE868E8D269 /* Shortcuts */ = {
+			isa = PBXGroup;
+			children = (
+				CA77C96881A02A5C5D52BE69 /* DriftShortcuts.swift */,
+			);
+			path = Shortcuts;
+			sourceTree = "<group>";
+		};
+		4561AB4D5180AE439D86CE20 /* DriftNoiseTests */ = {
+			isa = PBXGroup;
+			children = (
+				2E5705A0ECC5FF94BC9822DB /* DriftNoiseTests.swift */,
+			);
+			path = DriftNoiseTests;
+			sourceTree = "<group>";
+		};
+		4D39CB0F98905635FE78AF50 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				501C15C5D60E7718C74BF41A /* SceneRecord.swift */,
+				DBCE043E7E59FADA62828F66 /* SoundModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		548EC2D24384005FAED6CE49 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				BDFEFD4AE5CCA12B95B81F28 /* AirPlayRouteButton.swift */,
+				472696D837B386DE6896C9FB /* AmbientSceneArtwork.swift */,
+				7084A201D2EEDC7F16A50F3A /* DriftControls.swift */,
+				4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */,
+				D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */,
+				EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		55B3BBFF2098930C4ABD531A /* Diagnostics */ = {
+			isa = PBXGroup;
+			children = (
+				B6024EA7B3BE544DF05408EF /* DiagnosticLog.swift */,
+			);
+			path = Diagnostics;
+			sourceTree = "<group>";
+		};
+		5B5EBCE03EF083BD3652D1E0 = {
+			isa = PBXGroup;
+			children = (
+				B154C284EC48429B520DA401 /* DriftNoise */,
+				4561AB4D5180AE439D86CE20 /* DriftNoiseTests */,
+				3788300713BE67C440962F04 /* DriftNoiseUITests */,
+				FE78334826579BE6C9703360 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AF3C7ABC2BB1087EB8C08ED4 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				13C638459C66737395EC5FD8 /* AppModel.swift */,
+				D25FAB1DBA9E6BDF26D39F12 /* DriftNoiseApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B022B3CA24747BFC90FD1129 /* AudioSamples */ = {
+			isa = PBXGroup;
+			children = (
+				3EFD6C60F86C4ABC613619D7 /* cabin.m4a */,
+				F5C100F6FE95D75574265A48 /* fan.m4a */,
+				1A14BA38768E653AA67AF5CB /* ocean.m4a */,
+				5F39DAE1DBABF284336D2CF1 /* rain.m4a */,
+				2C26D08E655E45F23BFC056B /* thunder.m4a */,
+				B2599BCA3C9B970D9D1059E6 /* train.m4a */,
+				739A5488C8AF2F8808E05C57 /* wind.m4a */,
+			);
+			path = AudioSamples;
+			sourceTree = "<group>";
+		};
+		B154C284EC48429B520DA401 /* DriftNoise */ = {
+			isa = PBXGroup;
+			children = (
+				AF3C7ABC2BB1087EB8C08ED4 /* App */,
+				EA705825821A5CFF0F780CE1 /* Audio */,
+				B022B3CA24747BFC90FD1129 /* AudioSamples */,
+				548EC2D24384005FAED6CE49 /* Components */,
+				55B3BBFF2098930C4ABD531A /* Diagnostics */,
+				9D92EEC50BF0197C96A66E65 /* Localizable.strings */,
+				4D39CB0F98905635FE78AF50 /* Models */,
+				02D6EA4F717AB9D36144A5A4 /* Purchases */,
+				3A85EB165E2E1AE868E8D269 /* Shortcuts */,
+				1FA743DD738E9D505D4B7B3C /* Theme */,
+				DDFFAF377EE15EC44702D3C0 /* Views */,
+				B938FA1DBB5E5286FC9BE8E6 /* Assets.xcassets */,
+				0D77C6FD1BD8E47BA2B0069A /* DriftNoise.entitlements */,
+				B2C550BC83C2DE56E74B82AB /* Info.plist */,
+				F7BDBCC4A0A4B90A07F22174 /* PrivacyInfo.xcprivacy */,
+			);
+			path = DriftNoise;
+			sourceTree = "<group>";
+		};
+		DDFFAF377EE15EC44702D3C0 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				BF2081EB503F48ECBCB60B2B /* ListenView.swift */,
+				F26034FB65C20FEAE9958627 /* OnboardingView.swift */,
+				395D8E93B176BCBA69217726 /* PaywallView.swift */,
+				2308F5F1BDEB1BDC45C96F8D /* RootView.swift */,
+				81E589205F15E3394CDD2038 /* SavedView.swift */,
+				F6B67A9E503E8F868D5FF617 /* SettingsView.swift */,
+				B9A6D6ADEA88D6F3EF6A803B /* SoundsView.swift */,
+				9A9CF276541B3C8E4E557129 /* StudioView.swift */,
+				34E329BCA0C8168F8EBEB381 /* TimerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		EA705825821A5CFF0F780CE1 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				3D6150F3E107AA1B7368E670 /* AudioEngineController.swift */,
+				F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */,
+				6085DB36F35334E57F06C4CF /* SleepTimerController.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		FE78334826579BE6C9703360 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D341224C2434E28E6DA81046 /* DriftNoise.app */,
+				4DD79AE84674BC63BEF491C8 /* DriftNoiseTests.xctest */,
+				6A766B6C907B3BFA9FB44044 /* DriftNoiseUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5249911CF36D8CED342260E6 /* DriftNoise */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BD35E057E018150247C7B5C1 /* Build configuration list for PBXNativeTarget "DriftNoise" */;
+			buildPhases = (
+				D3C65871393809FBEFE52089 /* Validate audio provenance */,
+				2FEBFECF63F6D39B11C5202E /* Sources */,
+				546927D227409CE97CFABCE4 /* Resources */,
+				2195F8462E65B272EE3F2E41 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DriftNoise;
+			packageProductDependencies = (
+				BF78B8E36CB503A73D69164E /* RevenueCat */,
+			);
+			productName = DriftNoise;
+			productReference = D341224C2434E28E6DA81046 /* DriftNoise.app */;
+			productType = "com.apple.product-type.application";
+		};
+		6D3FC0C812547414AD4F6A24 /* DriftNoiseUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84C7C35C821336D8A079D978 /* Build configuration list for PBXNativeTarget "DriftNoiseUITests" */;
+			buildPhases = (
+				471AD6684CC3FFA816B717C4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				48078B4F0CD1741139E4FB52 /* PBXTargetDependency */,
+			);
+			name = DriftNoiseUITests;
+			packageProductDependencies = (
+			);
+			productName = DriftNoiseUITests;
+			productReference = 6A766B6C907B3BFA9FB44044 /* DriftNoiseUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AD7099D74099D7442A6BBD79 /* DriftNoiseTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 61EA30186E295BBC99AC0D2B /* Build configuration list for PBXNativeTarget "DriftNoiseTests" */;
+			buildPhases = (
+				9353E91D8EB2D808AC3B88B2 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D766922E1617C4D291EFE212 /* PBXTargetDependency */,
+			);
+			name = DriftNoiseTests;
+			packageProductDependencies = (
+			);
+			productName = DriftNoiseTests;
+			productReference = 4DD79AE84674BC63BEF491C8 /* DriftNoiseTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		020277E108C5FD563B4A0150 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					5249911CF36D8CED342260E6 = {
+						DevelopmentTeam = 4Z5Z5TE9EX;
+						ProvisioningStyle = Automatic;
+					};
+					6D3FC0C812547414AD4F6A24 = {
+						DevelopmentTeam = 4Z5Z5TE9EX;
+						TestTargetID = 5249911CF36D8CED342260E6;
+					};
+					AD7099D74099D7442A6BBD79 = {
+						DevelopmentTeam = 4Z5Z5TE9EX;
+					};
+				};
+			};
+			buildConfigurationList = 53F92B1D0998E5E412F5D46E /* Build configuration list for PBXProject "DriftNoise" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				"zh-Hans",
+			);
+			mainGroup = 5B5EBCE03EF083BD3652D1E0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A674191A4D6F7959E9FB63D7 /* XCRemoteSwiftPackageReference "purchases-ios" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FE78334826579BE6C9703360 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5249911CF36D8CED342260E6 /* DriftNoise */,
+				AD7099D74099D7442A6BBD79 /* DriftNoiseTests */,
+				6D3FC0C812547414AD4F6A24 /* DriftNoiseUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		546927D227409CE97CFABCE4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C2FE5CCCC200659F98B2E83D /* Assets.xcassets in Resources */,
+				D3747D3A523CFFBAE49883C0 /* Localizable.strings in Resources */,
+				7110313B1247ACAF46BE4C1E /* PrivacyInfo.xcprivacy in Resources */,
+				D6E706979AC153F86EFE1F73 /* cabin.m4a in Resources */,
+				85322E07E7A7AF82A4EEC400 /* fan.m4a in Resources */,
+				B21651B42CEAFEFE23F86F3F /* ocean.m4a in Resources */,
+				04F219389D47ADEA3477DFC4 /* rain.m4a in Resources */,
+				F73A7B22D231EE67C138E827 /* thunder.m4a in Resources */,
+				B68347D302A035DDBFA500BF /* train.m4a in Resources */,
+				89FD733F77E19ABE61473FAD /* wind.m4a in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		D3C65871393809FBEFE52089 /* Validate audio provenance */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Product/Audio-Generation-Manifest.json",
+				"$(SRCROOT)/DriftNoise",
+			);
+			name = "Validate audio provenance";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "#!/bin/sh\n\nset -eu\n\nproject_root=${SRCROOT:-$(pwd)}\nmanifest=\"$project_root/Product/Audio-Generation-Manifest.json\"\naudio_root=\"$project_root/DriftNoise/AudioSamples\"\n\nif [ ! -f \"$manifest\" ]; then\n  echo \"error: Missing audio provenance manifest: $manifest\"\n  exit 1\nfi\n\n/usr/bin/plutil -convert xml1 -o /dev/null \"$manifest\"\n\nfor generator in white pink brown green grey blue; do\n  if ! /usr/bin/grep -q \"\\\"$generator\\\"\" \"$manifest\"; then\n    echo \"error: Audio manifest is missing procedural generator '$generator'\"\n    exit 1\n  fi\ndone\n\nexpected_files=\"rain.m4a thunder.m4a ocean.m4a wind.m4a fan.m4a train.m4a cabin.m4a\"\nfor filename in $expected_files; do\n  path=\"$audio_root/$filename\"\n  if [ ! -f \"$path\" ]; then\n    echo \"error: Missing registered ambient audio: $path\"\n    exit 1\n  fi\n  digest=$(/usr/bin/shasum -a 256 \"$path\" | /usr/bin/awk '{print $1}')\n  if ! /usr/bin/grep -q \"$digest\" \"$manifest\"; then\n    echo \"error: Ambient audio hash is not registered or changed: $filename ($digest)\"\n    exit 1\n  fi\ndone\n\naudio_count=$(/usr/bin/find \"$project_root/DriftNoise\" -type f \\( \\\n  -iname '*.wav' -o -iname '*.caf' -o -iname '*.aif' -o -iname '*.aiff' \\\n  -o -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.aac' \\\n\\) -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')\n\nif [ \"$audio_count\" -ne 7 ]; then\n  echo \"error: Expected exactly 7 registered ambient files; found $audio_count\"\n  exit 1\nfi\n\necho \"Validated 6 procedural generators and 7 hash-registered CC0 ambient recordings.\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2FEBFECF63F6D39B11C5202E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				255DE122F2344682625A2C72 /* AirPlayRouteButton.swift in Sources */,
+				3C11E0430E9659F1FDC65BC1 /* AmbientSceneArtwork.swift in Sources */,
+				C99396B33BD3136C3D084BF6 /* AppModel.swift in Sources */,
+				120C97CB7A52D93667F47791 /* AudioEngineController.swift in Sources */,
+				D03841B713A9EA065E1F5986 /* DiagnosticLog.swift in Sources */,
+				CA521E0C124F555D1D5DE3F5 /* DriftControls.swift in Sources */,
+				EF7D172E5196FC713DF4FED6 /* DriftNoiseApp.swift in Sources */,
+				BDCB8E2D4DD6F709CE95AFA2 /* DriftShortcuts.swift in Sources */,
+				76B433F88732A917BFBB9755 /* DriftTheme.swift in Sources */,
+				DF9BD60C2EE9AD34A1E442A5 /* FrequencyOrb.swift in Sources */,
+				CBE312CF2DB2A947E183A9C9 /* ListenView.swift in Sources */,
+				AB69DA91CDB1BD6A0801F7A6 /* NoiseRenderer.swift in Sources */,
+				E2BDF399496FB005D21CD3B3 /* NoiseTile.swift in Sources */,
+				6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */,
+				3C4E994F1E4FD8A11B7460CE /* PaywallView.swift in Sources */,
+				CD422CFA2463A00E631CF994 /* PlaybackControls.swift in Sources */,
+				BC30B01E6826FDECF158276C /* PurchaseManager.swift in Sources */,
+				C417FC3D212599D2A9825D32 /* RootView.swift in Sources */,
+				5C0DB300481BA02FEAF54C14 /* SavedView.swift in Sources */,
+				98EC6126AA6DBE2B772C5180 /* SceneRecord.swift in Sources */,
+				75A71CEE2117B01CA1B5B9FF /* SettingsView.swift in Sources */,
+				8585A6DF283F00BBC22737BA /* SleepTimerController.swift in Sources */,
+				B9E918843DEA954A549C28D8 /* SoundModels.swift in Sources */,
+				61C893AECEAD3ABD4330CA62 /* SoundsView.swift in Sources */,
+				8529E823576417A209684E6A /* StudioView.swift in Sources */,
+				CE2383B77B63CAD8DEC773DE /* TimerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		471AD6684CC3FFA816B717C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4479DFC15AD30A77AC5EC5C6 /* DriftNoiseUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9353E91D8EB2D808AC3B88B2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E47E47A734DD25E97987BD92 /* DriftNoiseTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		48078B4F0CD1741139E4FB52 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5249911CF36D8CED342260E6 /* DriftNoise */;
+			targetProxy = 1726ECC19789779ED1E10AEF /* PBXContainerItemProxy */;
+		};
+		D766922E1617C4D291EFE212 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5249911CF36D8CED342260E6 /* DriftNoise */;
+			targetProxy = 4269664422ED964D12A9527A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		9D92EEC50BF0197C96A66E65 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E4A5959063193B00DA475D5E /* en */,
+				BA21508810969EB1F21F429E /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		242651D3CA9D93E0CDFC18CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DriftNoise;
+			};
+			name = Debug;
+		};
+		6E54755CBEC82A53A1594B26 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 13;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REVENUECAT_API_KEY = appl_AmdxyuQdjzkosHMlUiDTNhWmkuN;
+				REVENUECAT_ENTITLEMENT_ID = drift_pro;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		7A8A2EA6E806CDF684F969FF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = DriftNoise;
+			};
+			name = Release;
+		};
+		7E38378A3CD463DF7D18D0CA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DriftNoise.app/DriftNoise";
+			};
+			name = Release;
+		};
+		82256EBA6AE3E729EDF4904E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DriftNoise/DriftNoise.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = DriftNoise/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BEA73FA903CB75809F1485A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DriftNoise.app/DriftNoise";
+			};
+			name = Debug;
+		};
+		E05E279DFE0C68944E2B6484 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 13;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REVENUECAT_API_KEY = appl_AmdxyuQdjzkosHMlUiDTNhWmkuN;
+				REVENUECAT_ENTITLEMENT_ID = drift_pro;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FF3E2FB6117F2C7AFDCD2668 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = DriftNoise/DriftNoise.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				INFOPLIST_FILE = DriftNoise/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		53F92B1D0998E5E412F5D46E /* Build configuration list for PBXProject "DriftNoise" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E05E279DFE0C68944E2B6484 /* Debug */,
+				6E54755CBEC82A53A1594B26 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		61EA30186E295BBC99AC0D2B /* Build configuration list for PBXNativeTarget "DriftNoiseTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BEA73FA903CB75809F1485A6 /* Debug */,
+				7E38378A3CD463DF7D18D0CA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		84C7C35C821336D8A079D978 /* Build configuration list for PBXNativeTarget "DriftNoiseUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				242651D3CA9D93E0CDFC18CB /* Debug */,
+				7A8A2EA6E806CDF684F969FF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BD35E057E018150247C7B5C1 /* Build configuration list for PBXNativeTarget "DriftNoise" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82256EBA6AE3E729EDF4904E /* Debug */,
+				FF3E2FB6117F2C7AFDCD2668 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A674191A4D6F7959E9FB63D7 /* XCRemoteSwiftPackageReference "purchases-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.50.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BF78B8E36CB503A73D69164E /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A674191A4D6F7959E9FB63D7 /* XCRemoteSwiftPackageReference "purchases-ios" */;
+			productName = RevenueCat;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 020277E108C5FD563B4A0150 /* Project object */;
+}
