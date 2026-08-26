@@ -2,16 +2,21 @@
 
 ## Required owner configuration
 
-- [ ] Confirm the final bundle identifier (current default: `com.daemonzhao.driftnoise`).
-- [ ] Create the App Store Connect app record.
-- [ ] Create one non-consumable lifetime product.
-- [ ] Create a RevenueCat project connected to that App Store Connect app.
-- [ ] Create entitlement `Drift Pro`.
-- [ ] Attach the lifetime product to the entitlement and current offering.
-- [ ] Set `REVENUECAT_API_KEY` to Drift's public `appl_…` SDK key.
+- [x] Confirm the final bundle identifier: `com.daemonzhao.driftnoise`.
+- [x] Create the App Store Connect app record (`6804721972`).
+- [x] Create the non-consumable lifetime product (`com.daemonzhao.driftnoise.pro.lifetime`).
+- [x] Create and connect the RevenueCat project.
+- [x] Create entitlement `Drift Pro`.
+- [x] Attach the lifetime product to the entitlement and current offering.
+- [x] Configure Drift's public RevenueCat SDK key.
 - [x] Replace placeholder privacy and support links with the public repository policy and issue tracker.
-- [ ] Select the Apple Development Team and validate signing.
-- [ ] Review and paste `Product/App-Store-Metadata.md` and `Product/App-Review-Notes.md` into App Store Connect.
+- [x] Select Apple Development Team `4Z5Z5TE9EX` and validate signing.
+- [x] Upload localized metadata, review notes and screenshots to App Store Connect.
+- [x] Attach processed build 16 to App Store version 1.0.
+- [x] Configure the app as free in 175 territories with manual release after approval.
+- [x] Publish App Privacy: Purchase History; App Functionality + Analytics; not linked; no tracking.
+- [x] Use Lifestyle / Music categories; the app has no medical-device features and does not trigger the regulated medical-device declaration.
+- [x] Submit version 1.0 and the first lifetime in-app purchase together for review (`WAITING_FOR_REVIEW`, 2026-08-26).
 
 ## Sandbox acceptance
 
@@ -35,7 +40,7 @@
 
 ## Completed local release gates
 
-- [x] 64 automated tests pass with zero failures and zero skips.
+- [x] 56 automated tests pass with zero failures and zero skips.
 - [x] Release simulator build succeeds.
 - [x] Generic iOS Device Release build succeeds for arm64 with code signing disabled.
 - [x] Sixty-second fixed-seed Welch/FFT spectral audit passes.

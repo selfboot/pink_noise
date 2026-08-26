@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "appName": "Drift",
+  "themeId": "dark-bold",
+  "connectedCanvas": false,
+  "locales": [
+    "en-US",
+    "zh-Hans"
+  ],
+  "locale": "en-US",
+  "device": "ipad",
+  "orientation": "portrait",
+  "appIcon": "/app-icon.png",
+  "slidesByDevice": {
+    "iphone": [
+      {
+        "id": "iphone-listen",
+        "layout": "hero",
+        "label": {
+          "en-US": "SLEEP · FOCUS · CALM",
+          "zh-Hans": "睡眠 · 专注 · 放松"
+        },
+        "headline": {
+          "en-US": "Sleep, focus,\nor simply breathe.",
+          "zh-Hans": "睡眠、专注\n或只是放松"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/01-listen.png"
+      },
+      {
+        "id": "iphone-colors",
+        "layout": "device-bottom",
+        "label": {
+          "en-US": "SIX NOISE COLORS",
+          "zh-Hans": "六种颜色噪音"
+        },
+        "headline": {
+          "en-US": "White to blue.\nFind your frequency.",
+          "zh-Hans": "从白到蓝\n找到你的频率"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/02-colors.png"
+      },
+      {
+        "id": "iphone-nature",
+        "layout": "device-top",
+        "label": {
+          "en-US": "IMMERSIVE NATURE",
+          "zh-Hans": "沉浸自然声"
+        },
+        "headline": {
+          "en-US": "Real rain.\nLong, natural recordings.",
+          "zh-Hans": "真实雨声\n长时间自然实录"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/03-nature.png",
+        "inverted": true
+      },
+      {
+        "id": "iphone-places",
+        "layout": "device-bottom",
+        "label": {
+          "en-US": "DISTINCT PLACES",
+          "zh-Hans": "真实场所声"
+        },
+        "headline": {
+          "en-US": "Train, cabin, fan.\nEach place feels real.",
+          "zh-Hans": "火车、机舱、风扇\n场景各有真实质感"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/04-places.png"
+      },
+      {
+        "id": "iphone-studio",
+        "layout": "device-top",
+        "label": {
+          "en-US": "YOUR OWN MIX",
+          "zh-Hans": "你的专属混音"
+        },
+        "headline": {
+          "en-US": "Mix two sounds.\nMake it yours.",
+          "zh-Hans": "双声自由混音\n调出你的声音"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/05-studio.png",
+        "inverted": true
+      },
+      {
+        "id": "iphone-timer",
+        "layout": "device-bottom",
+        "label": {
+          "en-US": "GENTLE TIMER",
+          "zh-Hans": "柔和定时"
+        },
+        "headline": {
+          "en-US": "Fade gently.\nOr stop at a time.",
+          "zh-Hans": "柔和淡出\n也可指定截止时间"
+        },
+        "screenshot": "/screenshots/apple/iphone/{locale}/06-timer.png"
+      }
+    ],
+    "android": [],
+    "ipad": [
+      {
+        "id": "ipad-listen",
+        "layout": "hero",
+        "label": {
+          "en-US": "DRIFT FOR IPAD",
+          "zh-Hans": "DRIFT IPAD 版"
+        },
+        "headline": {
+          "en-US": "Calm, across\nthe whole room.",
+          "zh-Hans": "让整个空间\n安静下来"
+        },
+        "screenshot": "/screenshots/apple/ipad/{locale}/01-listen.png"
+      }
+    ],
+    "android-7": [],
+    "android-10": [],
+    "feature-graphic": []
+  }
+}

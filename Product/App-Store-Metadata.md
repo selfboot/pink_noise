@@ -1,21 +1,39 @@
-# Drift App Store metadata draft
+# Drift App Store metadata
+
+The files under `fastlane/metadata` are the source of truth. This page records the
+ASO strategy and the live App Store Connect values for version 1.0.
 
 ## English
 
-- Name: `Drift: Pink Noise & Focus`
-- Subtitle: `Brown, Green & Fan Sounds`
-- Promotional line: `No ads. No account. Plays all night.`
-- Keywords: `box,deep,thunderstorm,nature,ambient,calm,study,offline,machine`
+- Name: `Pink Noise: Sleep & Focus`
+- Subtitle: `Brown, White & Fan Sounds`
+- Promotional text: `Find your calm with six noise colors, immersive nature recordings, custom mixes, gentle timers, and offline background playback.`
+- Keywords: `green,rain,ocean,ambient,calm,study,offline,relax,thunder,airplane,train,machine,timer,deep,reading`
 
-Drift creates Pink, Brown, White, Green, Grey and Blue noise directly on your iPhone. Blend local rain, ocean, fan and travel textures, shape the tone, save a quiet scene and let a gentle timer fade it out. Core sounds work offline with no account and no ads. Drift Pro is an optional one-time purchase—never a subscription.
+The name and subtitle intentionally cover the strongest relevant queries without
+repeating them in the keyword field: pink noise, brown noise, fan sounds, sleep
+sounds and focus. The keyword field then expands coverage to white/green noise,
+rain, ocean, ambient, study, offline, thunder, airplane, train and timer searches.
 
 ## 简体中文
 
-- 名称：`Drift 声音色谱`
-- 副标题：`粉红、棕色与风扇噪音`
-- 首图文案：`无广告 · 无需账号 · 整夜播放`
+- 名称：`白噪音：粉红噪音与助眠`
+- 副标题：`棕噪音、雨声与专注`
+- 推广文本：`六种颜色噪音、沉浸自然实录、双声混音和柔和定时；离线播放，不需要账号，也没有广告。`
+- 关键词：`睡眠,放松,海浪,风扇,自然声,环境音,学习,离线,冥想,噪音机,睡觉,平静,雷雨,飞机,火车,入睡,工作,海洋,咖啡馆,机舱`
 
-Drift 在 iPhone 上实时生成粉红、棕色、白色、绿色、灰色和蓝色噪音。你可以混合雨声、海浪、风扇和旅途环境声，调整听感、保存场景，并用渐弱定时器自然结束播放。核心声音完全离线，无需账号，没有广告。Drift 专业版为可选的一次性买断，不提供订阅。
+名称和副标题优先覆盖“白噪音、粉红噪音、棕噪音、助眠、专注”，关键词字段补充睡眠、雨声、海浪、风扇、自然声、环境音、学习、离线、冥想、雷雨、飞机和火车等长尾搜索。
+
+## Store configuration
+
+- Primary category: Lifestyle
+- Secondary category: Music
+- App price: Free, USA base territory
+- Availability: 175 territories; automatically include new territories
+- Release: Manual after approval
+- Pro product: `com.daemonzhao.driftnoise.pro.lifetime`, non-consumable one-time purchase
+- Localizations: English (U.S.) and Simplified Chinese
+- Screenshots per locale: six 6.7-inch iPhone screenshots and one 13-inch iPad screenshot
 
 ## Claims to avoid
 

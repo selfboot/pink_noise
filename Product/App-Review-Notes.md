@@ -12,15 +12,15 @@ White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-ow
 
 Drift Pro is one non-consumable, one-time purchase delivered through RevenueCat and Apple's StoreKit. There is no subscription or free-trial countdown. Marked Pro sounds can be previewed for 30 seconds without changing or saving the active mix. The paywall appears when the user tries to add a Pro sound in Studio, add a third layer, change an advanced parameter, use a custom fade, create additional scenes, or run a Shortcut. Restore Purchases is available from both the paywall and Settings.
 
-Before review, replace these placeholders:
-
-- RevenueCat public SDK key and current lifetime Offering.
-- App Store Connect non-consumable product.
-- Privacy-policy URL and support email.
-
 ## Privacy
 
-Drift has no account, advertising, analytics, microphone access, HealthKit access or cloud sync. Mixes and preferences stay on the device. A user can explicitly export up to 200 local technical diagnostic events; diagnostics exclude scene names and other user-entered text.
+Drift has no account, advertising, behavioral analytics, microphone access, HealthKit access or cloud sync. Mixes and preferences stay on the device. RevenueCat receives an anonymous app-scoped identifier and purchase history only to deliver and analyze the one-time purchase; it is not linked to the user's identity and is not used for tracking. A user can explicitly export up to 200 local technical diagnostic events; diagnostics exclude scene names and other user-entered text.
+
+## Regulatory status
+
+Drift is a relaxation and focus sound player. It does not diagnose, prevent,
+monitor or treat a disease or physiological condition, does not access health
+data and is not a regulated medical device.
 
 ## Suggested review path
 

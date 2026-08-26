@@ -12,3 +12,5 @@ Configuration/Secrets.xcconfig
 .env
 .env.*
 .swiftpm/
+fastlane/report.xml
+fastlane/metadata/review_information/
