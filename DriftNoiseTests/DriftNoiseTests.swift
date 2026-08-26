@@ -64,7 +64,12 @@ final class DriftNoiseTests: XCTestCase {
             )
             let file = try AVAudioFile(forReading: url)
             let duration = Double(file.length) / file.processingFormat.sampleRate
-            XCTAssertGreaterThanOrEqual(duration, 55, "\(kind.rawValue) is only \(duration)s")
+            let minimumDuration = kind.group == .places ? 120.0 : 55.0
+            XCTAssertGreaterThanOrEqual(
+                duration,
+                minimumDuration,
+                "\(kind.rawValue) is only \(duration)s"
+            )
         }
     }
 
@@ -419,6 +424,7 @@ final class DriftNoiseTests: XCTestCase {
         })
 
         XCTContext.runActivity(named: "Places spectral profiles \(profiles)") { _ in }
+        XCTContext.runActivity(named: "Places temporal roughness \(roughnessValues)") { _ in }
         for (index, first) in places.enumerated() {
             for second in places.dropFirst(index + 1) {
                 let spectralDistance = sqrt(zip(profiles[first]!, profiles[second]!).reduce(Float.zero) {
@@ -429,13 +435,55 @@ final class DriftNoiseTests: XCTestCase {
                     1,
                     "\(first.rawValue) and \(second.rawValue) had the same tonal balance: \(profiles)"
                 )
-                XCTAssertGreaterThan(
-                    abs(roughnessValues[first]! - roughnessValues[second]!),
-                    0.04,
-                    "\(first.rawValue) and \(second.rawValue) had the same temporal texture: \(roughnessValues)"
-                )
             }
         }
+    }
+
+    func testPlaceScenesExposeRecognizableSemanticCues() {
+        let samples = Dictionary(uniqueKeysWithValues: [AmbientKind.fan, .train, .cabin].map { kind in
+            let renderer = NoiseRenderer()
+            let layer = SoundLayer(
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000042")!,
+                source: .ambient(kind),
+                volume: kind.mixVolume,
+                tone: kind.defaultTone,
+                warmth: kind.defaultWarmth,
+                width: 0.74
+            )
+            renderer.prepareAmbientSamples(for: [layer])
+            renderer.update(layers: [layer], masterGain: 1)
+            return (kind, render(renderer: renderer, frameCount: 48_000 * 12))
+        })
+
+        let fanHarmonics = samples.mapValues {
+            harmonicProminence($0, frequencies: [114.8, 172.2, 229.6])
+        }
+        let trainRhythm = samples.mapValues {
+            envelopePulseProminence($0, frequency: 1.65)
+        }
+        let cabinEngine = samples.mapValues {
+            harmonicProminence($0, frequencies: [91.2, 94.1, 182.4, 188.2])
+        }
+
+        XCTContext.runActivity(named: "Fan harmonics \(fanHarmonics)") { _ in }
+        XCTContext.runActivity(named: "Train rail rhythm \(trainRhythm)") { _ in }
+        XCTContext.runActivity(named: "Cabin engine pair \(cabinEngine)") { _ in }
+
+        XCTAssertGreaterThan(
+            fanHarmonics[.fan] ?? -.infinity,
+            max(fanHarmonics[.train] ?? 0, fanHarmonics[.cabin] ?? 0) + 0.5,
+            "The fan needs audible blade/motor harmonics: \(fanHarmonics)"
+        )
+        XCTAssertGreaterThan(
+            trainRhythm[.train] ?? -.infinity,
+            max(trainRhythm[.fan] ?? 0, trainRhythm[.cabin] ?? 0) + 0.5,
+            "The train needs an audible rail-joint rhythm: \(trainRhythm)"
+        )
+        XCTAssertGreaterThan(
+            cabinEngine[.cabin] ?? -.infinity,
+            max(cabinEngine[.fan] ?? 0, cabinEngine[.train] ?? 0) + 0.5,
+            "The cabin needs its close engine-frequency pair: \(cabinEngine)"
+        )
     }
 
     func testSixtySecondWelchSpectralOrdering() {
@@ -626,6 +674,18 @@ final class DriftNoiseTests: XCTestCase {
             AmbientLoopPolicy.wrappedFrame(1_000.75, frameCount: 1_000, crossfadeFrames: 120),
             120.75,
             accuracy: 0.0001
+        )
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .fan), 2.0)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .train), 1.25)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .cabin), 2.5)
+        XCTAssertEqual(
+            AmbientLoopPolicy.crossfadeFrames(for: .cabin, sampleRate: 48_000, frameCount: 480_000),
+            120_000
+        )
+        XCTAssertEqual(
+            AmbientLoopPolicy.crossfadeFrames(for: .fan, sampleRate: 48_000, frameCount: 100),
+            25,
+            "Short/corrupt assets must cap the overlap at one quarter"
         )
     }
 
@@ -1003,6 +1063,48 @@ final class DriftNoiseTests: XCTestCase {
             next - previous
         }
         return rms(differences) / max(rms(samples), 0.000_001)
+    }
+
+    private func harmonicProminence(_ samples: [Float], frequencies: [Float]) -> Float {
+        let signal = frequencies.map { goertzelPower(samples, frequency: $0, sampleRate: 48_000) }
+            .reduce(0, +) / Float(max(frequencies.count, 1))
+        let referenceFrequencies = frequencies.flatMap { [$0 - 7, $0 + 7] }
+        let reference = referenceFrequencies.map {
+            goertzelPower(samples, frequency: $0, sampleRate: 48_000)
+        }.reduce(0, +) / Float(max(referenceFrequencies.count, 1))
+        return 10 * log10(max(signal, 1e-20) / max(reference, 1e-20))
+    }
+
+    private func envelopePulseProminence(_ samples: [Float], frequency: Float) -> Float {
+        let windowSize = 480
+        let envelope = stride(from: 0, to: samples.count - windowSize, by: windowSize).map { start in
+            rms(Array(samples[start..<(start + windowSize)]))
+        }
+        let meanEnvelope = mean(envelope)
+        let centered = envelope.map { $0 - meanEnvelope }
+        let signal = goertzelPower(centered, frequency: frequency, sampleRate: 100)
+        let reference = [frequency - 0.35, frequency + 0.35].map {
+            goertzelPower(centered, frequency: $0, sampleRate: 100)
+        }.reduce(0, +) * 0.5
+        return 10 * log10(max(signal, 1e-20) / max(reference, 1e-20))
+    }
+
+    private func goertzelPower(
+        _ samples: [Float],
+        frequency: Float,
+        sampleRate: Float
+    ) -> Float {
+        guard !samples.isEmpty, frequency > 0, frequency < sampleRate * 0.5 else { return 0 }
+        let coefficient = 2 * cos(2 * Float.pi * frequency / sampleRate)
+        var previous: Float = 0
+        var previous2: Float = 0
+        for sample in samples {
+            let current = sample + coefficient * previous - previous2
+            previous2 = previous
+            previous = current
+        }
+        return max(previous2 * previous2 + previous * previous - coefficient * previous * previous2, 0)
+            / Float(samples.count * samples.count)
     }
 
     private func spectralBandProfile(_ samples: [Float], sampleRate: Float = 48_000) -> [Float] {

@@ -180,9 +180,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: "richwise · Distant Thunder"
         case .ocean: "Noted451 · Atlantic Ocean Waves"
         case .wind: "NomadApe · Wind through trees"
-        case .fan: "ffdm · box_fan"
-        case .train: "Throndronis · Train interior"
-        case .cabin: "Kinoton · Airbus A320 interior ambience"
+        case .fan: "cwca · Fans in a Room"
+        case .train: "Mixigodo · Train ride (inside the car)"
+        case .cabin: "FillSoko · Airbus A330-300 cabin"
         }
     }
 
@@ -193,9 +193,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: path = "richwise/sounds/361401"
         case .ocean: path = "Noted451/sounds/531015"
         case .wind: path = "NomadApe/sounds/444921"
-        case .fan: path = "ffdm/sounds/824852"
-        case .train: path = "Throndronis/sounds/799526"
-        case .cabin: path = "Kinoton/sounds/438972"
+        case .fan: path = "cwca/sounds/671284"
+        case .train: path = "Mixigodo/sounds/509145"
+        case .cabin: path = "FillSoko/sounds/456092"
         }
         return URL(string: "https://freesound.org/people/\(path)/")!
     }

@@ -299,6 +299,8 @@ private struct RuntimeLayer {
     private var allPassState2: Float = 0
     private var recordedLowPassLeft: Float = 0
     private var recordedLowPassRight: Float = 0
+    private var recordedMidPassLeft: Float = 0
+    private var recordedMidPassRight: Float = 0
     private var ambientSample: AmbientSample?
     private var ambientFrame: Double = 0
     private var phase: Float = 0
@@ -307,6 +309,8 @@ private struct RuntimeLayer {
     private var rainEnvelope: Float = 0
     private var eventEnvelope: Float = 0
     private var eventEnvelope2: Float = 0
+    private var railSecondaryEnvelope: Float = 0
+    private var railSecondaryCountdown = 0
 
     init(
         command: DriftAudioLayerCommand,
@@ -364,18 +368,33 @@ private struct RuntimeLayer {
         width += (targetWidth - width) * shapeStep
 
         if case .ambient(let kind) = source, let ambientSample {
-            let recorded = nextRecordedSample(ambientSample, outputSampleRate: sampleRate)
+            let recorded = nextRecordedSample(
+                ambientSample,
+                outputSampleRate: sampleRate,
+                kind: kind
+            )
             let recordedLowStep = 1 - exp(-2 * Float.pi * 280 / max(sampleRate, 8_000))
+            let recordedMidStep = 1 - exp(-2 * Float.pi * 2_200 / max(sampleRate, 8_000))
             recordedLowPassLeft += (recorded.left - recordedLowPassLeft) * recordedLowStep
             recordedLowPassRight += (recorded.right - recordedLowPassRight) * recordedLowStep
-            let shapedLeft = shapeRecorded(recorded.left, lowPass: recordedLowPassLeft)
-            let shapedRight = shapeRecorded(recorded.right, lowPass: recordedLowPassRight)
+            recordedMidPassLeft += (recorded.left - recordedMidPassLeft) * recordedMidStep
+            recordedMidPassRight += (recorded.right - recordedMidPassRight) * recordedMidStep
+            let shapedLeft = shapeRecorded(
+                recorded.left,
+                lowPass: recordedLowPassLeft,
+                midPass: recordedMidPassLeft,
+                kind: kind
+            )
+            let shapedRight = shapeRecorded(
+                recorded.right,
+                lowPass: recordedLowPassRight,
+                midPass: recordedMidPassRight,
+                kind: kind
+            )
 
-            // Fan, train and aircraft interiors are all dominated by steady
-            // low-frequency air and machinery in field recordings. Preserve
-            // the recording as the bed, then add a quiet deterministic scene
-            // signature so the three Places remain recognizable on phone
-            // speakers and underneath a user-created mix.
+            // Long field recordings provide the identity of Places. A very
+            // quiet procedural signature only reinforces small-speaker cues;
+            // it must never replace or homogenize the real scene.
             let blend = recordedPlaceBlend(for: kind)
             let signature = blend.signature > 0
                 ? nextAmbient(kind, sampleRate: sampleRate) * blend.signature
@@ -407,24 +426,53 @@ private struct RuntimeLayer {
         return second
     }
 
-    private func shapeRecorded(_ raw: Float, lowPass: Float) -> Float {
-        let high = raw - lowPass
-        let toneShaped = lowPass * (1.18 - tone * 0.38) + high * (0.62 + tone * 0.62)
-        return toneShaped + lowPass * warmth * 0.20
+    private func shapeRecorded(
+        _ raw: Float,
+        lowPass: Float,
+        midPass: Float,
+        kind: AmbientKind
+    ) -> Float {
+        let low = lowPass
+        let middle = midPass - lowPass
+        let high = raw - midPass
+
+        // Places need different playback voicing, not just three recordings
+        // passed through the same noise-colour filter. These broad, gentle
+        // bands preserve the field recording while keeping each semantic cue
+        // audible on an iPhone speaker.
+        switch kind {
+        case .fan:
+            return low * (1.18 + warmth * 0.18)
+                + middle * (0.68 + tone * 0.30)
+                + high * (0.16 + tone * 0.22)
+        case .train:
+            return low * (0.94 + warmth * 0.16)
+                + middle * (0.92 + tone * 0.34)
+                + high * (0.46 + tone * 0.42)
+        case .cabin:
+            return low * (1.02 + warmth * 0.16)
+                + middle * (0.60 + tone * 0.24)
+                + high * (0.70 + tone * 0.48)
+        case .rain, .thunder, .ocean, .wind:
+            let upper = middle + high
+            let toneShaped = low * (1.18 - tone * 0.38) + upper * (0.62 + tone * 0.62)
+            return toneShaped + low * warmth * 0.20
+        }
     }
 
     private func recordedPlaceBlend(for kind: AmbientKind) -> (recording: Float, signature: Float) {
         switch kind {
-        case .fan: (0.95, 0.14)
-        case .train: (0.98, 0.05)
-        case .cabin: (0.95, 0.13)
+        case .fan: (0.98, 0.10)
+        case .train: (1.04, 0.10)
+        case .cabin: (0.98, 0.10)
         case .rain, .thunder, .ocean, .wind: (1, 0)
         }
     }
 
     private mutating func nextRecordedSample(
         _ sample: AmbientSample,
-        outputSampleRate: Float
+        outputSampleRate: Float,
+        kind: AmbientKind
     ) -> StereoSample {
         let count = sample.frameCount
         guard count > 1 else { return StereoSample(left: 0, right: 0) }
@@ -436,7 +484,11 @@ private struct RuntimeLayer {
         var left = sample.value(channel: sample.left, at: index, next: nextIndex, fraction: fraction)
         var right = sample.value(channel: sample.right, at: index, next: nextIndex, fraction: fraction)
 
-        let crossfadeFrames = min(max(Int(sample.sampleRate * 0.55), 1), count / 4)
+        let crossfadeFrames = AmbientLoopPolicy.crossfadeFrames(
+            for: kind,
+            sampleRate: sample.sampleRate,
+            frameCount: count
+        )
         if index >= count - crossfadeFrames {
             let headIndex = index - (count - crossfadeFrames)
             let headNext = min(headIndex + 1, crossfadeFrames - 1)
@@ -601,9 +653,9 @@ private struct RuntimeLayer {
             // Upper blade harmonics keep the fan recognizable on small
             // speakers that reproduce little of the 57 Hz fundamental.
             let hum = sin(phase * .pi * 2) * 0.055
-                + sin(phase * .pi * 4) * 0.038
-                + sin(phase * .pi * 6) * 0.024
-                + sin(phase * .pi * 8) * 0.012
+                + sin(phase * .pi * 4) * 0.050
+                + sin(phase * .pi * 6) * 0.032
+                + sin(phase * .pi * 8) * 0.018
             let airflow = sourceLowPass * 0.57 + (sourceMidPass - sourceLowPass) * 0.22
             return (airflow + hum) * bladeWobble
         case .train:
@@ -614,6 +666,11 @@ private struct RuntimeLayer {
                 phase -= 1
                 eventEnvelope = 1
                 eventEnvelope2 = 1
+                railSecondaryCountdown = max(Int(sampleRate * 0.115), 1)
+            }
+            if railSecondaryCountdown > 0 {
+                railSecondaryCountdown -= 1
+                if railSecondaryCountdown == 0 { railSecondaryEnvelope = 0.78 }
             }
             phase2 += 730 / sampleRate
             if phase2 >= 1 { phase2 -= 1 }
@@ -621,12 +678,14 @@ private struct RuntimeLayer {
             if phase3 >= 1 { phase3 -= 1 }
             eventEnvelope *= 0.9965
             eventEnvelope2 *= 0.99955
+            railSecondaryEnvelope *= 0.9962
             let carriage = brown * 1.24
                 + sourceLowPass * 0.68
                 + sin(phase3 * .pi * 2) * 0.020
                 + sin(phase3 * .pi * 4) * 0.013
-            let railJoint = white2 * eventEnvelope * 0.38
-                + sin(phase2 * .pi * 2) * eventEnvelope2 * 0.085
+            let axleClicks = eventEnvelope + railSecondaryEnvelope
+            let railJoint = white2 * axleClicks * 0.92
+                + sin(phase2 * .pi * 2) * (eventEnvelope2 + railSecondaryEnvelope * 0.45) * 0.18
             return carriage + railJoint
         case .cabin:
             sourceLowPass = sourceLowPass * 0.992 + white * 0.008
@@ -640,11 +699,13 @@ private struct RuntimeLayer {
             let pressureDrift = 0.94 + 0.06 * sin(phase3 * .pi * 2)
             // Closely spaced engine tones create the slow beating heard in a
             // pressurized cabin; harmonics carry that identity on iPhone.
-            let engine = sin(phase * .pi * 2) * 0.024
-                + sin(phase2 * .pi * 2) * 0.020
-                + sin(phase * .pi * 4) * 0.012
-                + sin(phase2 * .pi * 4) * 0.010
-            let ventilation = sourceLowPass * 2.05 + (sourceMidPass - sourceLowPass) * 0.16 + white2 * 0.018
+            let engine = sin(phase * .pi * 2) * 0.040
+                + sin(phase2 * .pi * 2) * 0.034
+                + sin(phase * .pi * 4) * 0.020
+                + sin(phase2 * .pi * 4) * 0.017
+            let ventilation = sourceLowPass * 2.18
+                + (sourceMidPass - sourceLowPass) * 0.22
+                + white2 * 0.026
             return (ventilation + engine) * pressureDrift
         }
     }
@@ -659,6 +720,23 @@ private struct RuntimeLayer {
 }
 
 enum AmbientLoopPolicy {
+    static func crossfadeSeconds(for kind: AmbientKind) -> Double {
+        switch kind {
+        case .fan: 2.0
+        case .train: 1.25
+        case .cabin: 2.5
+        case .rain, .thunder, .ocean, .wind: 0.55
+        }
+    }
+
+    static func crossfadeFrames(
+        for kind: AmbientKind,
+        sampleRate: Double,
+        frameCount: Int
+    ) -> Int {
+        min(max(Int(sampleRate * crossfadeSeconds(for: kind)), 1), max(frameCount / 4, 1))
+    }
+
     static func overlapGains(progress: Float) -> (tail: Float, head: Float) {
         let clamped = max(0, min(progress, 1))
         return (cos(clamped * .pi / 2), sin(clamped * .pi / 2))
