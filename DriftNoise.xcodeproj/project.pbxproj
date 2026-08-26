@@ -18,6 +18,7 @@
 		6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26034FB65C20FEAE9958627 /* OnboardingView.swift */; };
 		6A4B1D9836062125CC8A75D3 /* AudioRenderCommandQueue.c in Sources */ = {isa = PBXBuildFile; fileRef = 5E9BEBA7091B9A950EF2040D /* AudioRenderCommandQueue.c */; };
 		7110313B1247ACAF46BE4C1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F7BDBCC4A0A4B90A07F22174 /* PrivacyInfo.xcprivacy */; };
+		7591AC96E7DFAEE7CE7C7B56 /* DriftControlsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */; };
 		75A71CEE2117B01CA1B5B9FF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B67A9E503E8F868D5FF617 /* SettingsView.swift */; };
 		76B433F88732A917BFBB9755 /* DriftTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D483A6E3A2175BD74ED3B6C /* DriftTheme.swift */; };
 		7BB4ABC39B166E18320EA81B /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = BF78B8E36CB503A73D69164E /* RevenueCat */; };
@@ -44,9 +45,11 @@
 		D6E706979AC153F86EFE1F73 /* cabin.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3EFD6C60F86C4ABC613619D7 /* cabin.m4a */; };
 		DF9BD60C2EE9AD34A1E442A5 /* FrequencyOrb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */; };
 		E2BDF399496FB005D21CD3B3 /* NoiseTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */; };
+		E350F820FB37342677CE27D6 /* DriftControlsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1521E799D116FB38C3064837 /* DriftControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		E47E47A734DD25E97987BD92 /* DriftNoiseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E5705A0ECC5FF94BC9822DB /* DriftNoiseTests.swift */; };
 		EF7D172E5196FC713DF4FED6 /* DriftNoiseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D25FAB1DBA9E6BDF26D39F12 /* DriftNoiseApp.swift */; };
 		F73A7B22D231EE67C138E827 /* thunder.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 2C26D08E655E45F23BFC056B /* thunder.m4a */; };
+		FE3552397F7576108D04BC3B /* PlaybackModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2458202B8FA16CE1FC955B /* PlaybackModels.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,13 +67,37 @@
 			remoteGlobalIDString = 5249911CF36D8CED342260E6;
 			remoteInfo = DriftNoise;
 		};
+		DD8F2FE752772C6620863B0E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 020277E108C5FD563B4A0150 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FBC89B34F6018BA126E4DE3B;
+			remoteInfo = DriftControlsExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BD71792EA2DFD8D7D4EFD8C5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E350F820FB37342677CE27D6 /* DriftControlsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0D77C6FD1BD8E47BA2B0069A /* DriftNoise.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DriftNoise.entitlements; sourceTree = "<group>"; };
 		13C638459C66737395EC5FD8 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		1521E799D116FB38C3064837 /* DriftControlsExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DriftControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A14BA38768E653AA67AF5CB /* ocean.m4a */ = {isa = PBXFileReference; path = ocean.m4a; sourceTree = "<group>"; };
+		1E2458202B8FA16CE1FC955B /* PlaybackModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackModels.swift; sourceTree = "<group>"; };
 		2308F5F1BDEB1BDC45C96F8D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		2A9C978585B651D8E646A566 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		2C26D08E655E45F23BFC056B /* thunder.m4a */ = {isa = PBXFileReference; path = thunder.m4a; sourceTree = "<group>"; };
 		2E5705A0ECC5FF94BC9822DB /* DriftNoiseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftNoiseTests.swift; sourceTree = "<group>"; };
 		34E329BCA0C8168F8EBEB381 /* TimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerView.swift; sourceTree = "<group>"; };
@@ -107,6 +134,7 @@
 		D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTile.swift; sourceTree = "<group>"; };
 		DBCE043E7E59FADA62828F66 /* SoundModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundModels.swift; sourceTree = "<group>"; };
 		DC16175040CEF07344C8DEF5 /* DriftNoise-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "DriftNoise-Bridging-Header.h"; sourceTree = "<group>"; };
+		E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftControlsBundle.swift; sourceTree = "<group>"; };
 		E4A5959063193B00DA475D5E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackControls.swift; sourceTree = "<group>"; };
 		F26034FB65C20FEAE9958627 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -160,6 +188,15 @@
 			path = Shortcuts;
 			sourceTree = "<group>";
 		};
+		44E41691D50B1B3FC287E674 /* DriftControlsExtension */ = {
+			isa = PBXGroup;
+			children = (
+				E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */,
+				2A9C978585B651D8E646A566 /* Info.plist */,
+			);
+			path = DriftControlsExtension;
+			sourceTree = "<group>";
+		};
 		4561AB4D5180AE439D86CE20 /* DriftNoiseTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -201,6 +238,7 @@
 		5B5EBCE03EF083BD3652D1E0 = {
 			isa = PBXGroup;
 			children = (
+				44E41691D50B1B3FC287E674 /* DriftControlsExtension */,
 				B154C284EC48429B520DA401 /* DriftNoise */,
 				4561AB4D5180AE439D86CE20 /* DriftNoiseTests */,
 				3788300713BE67C440962F04 /* DriftNoiseUITests */,
@@ -277,6 +315,7 @@
 				5E9BEBA7091B9A950EF2040D /* AudioRenderCommandQueue.c */,
 				5FF9F5954BCCEB23ECBF9AC7 /* AudioRenderCommandQueue.h */,
 				F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */,
+				1E2458202B8FA16CE1FC955B /* PlaybackModels.swift */,
 				6085DB36F35334E57F06C4CF /* SleepTimerController.swift */,
 			);
 			path = Audio;
@@ -285,6 +324,7 @@
 		FE78334826579BE6C9703360 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				1521E799D116FB38C3064837 /* DriftControlsExtension.appex */,
 				D341224C2434E28E6DA81046 /* DriftNoise.app */,
 				4DD79AE84674BC63BEF491C8 /* DriftNoiseTests.xctest */,
 				6A766B6C907B3BFA9FB44044 /* DriftNoiseUITests.xctest */,
@@ -303,10 +343,12 @@
 				2FEBFECF63F6D39B11C5202E /* Sources */,
 				546927D227409CE97CFABCE4 /* Resources */,
 				2195F8462E65B272EE3F2E41 /* Frameworks */,
+				BD71792EA2DFD8D7D4EFD8C5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				467012C2B9F19F76F0072F4D /* PBXTargetDependency */,
 			);
 			name = DriftNoise;
 			packageProductDependencies = (
@@ -352,6 +394,23 @@
 			productReference = 4DD79AE84674BC63BEF491C8 /* DriftNoiseTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		FBC89B34F6018BA126E4DE3B /* DriftControlsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 055B3AC077C1DB308153B29C /* Build configuration list for PBXNativeTarget "DriftControlsExtension" */;
+			buildPhases = (
+				124E3E16A76F6D71186B9204 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DriftControlsExtension;
+			packageProductDependencies = (
+			);
+			productName = DriftControlsExtension;
+			productReference = 1521E799D116FB38C3064837 /* DriftControlsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -371,6 +430,10 @@
 					};
 					AD7099D74099D7442A6BBD79 = {
 						DevelopmentTeam = 4Z5Z5TE9EX;
+					};
+					FBC89B34F6018BA126E4DE3B = {
+						DevelopmentTeam = 4Z5Z5TE9EX;
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -393,6 +456,7 @@
 			projectRoot = "";
 			targets = (
 				5249911CF36D8CED342260E6 /* DriftNoise */,
+				FBC89B34F6018BA126E4DE3B /* DriftControlsExtension */,
 				AD7099D74099D7442A6BBD79 /* DriftNoiseTests */,
 				6D3FC0C812547414AD4F6A24 /* DriftNoiseUITests */,
 			);
@@ -444,6 +508,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		124E3E16A76F6D71186B9204 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7591AC96E7DFAEE7CE7C7B56 /* DriftControlsBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		2FEBFECF63F6D39B11C5202E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -465,6 +537,7 @@
 				6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */,
 				3C4E994F1E4FD8A11B7460CE /* PaywallView.swift in Sources */,
 				CD422CFA2463A00E631CF994 /* PlaybackControls.swift in Sources */,
+				FE3552397F7576108D04BC3B /* PlaybackModels.swift in Sources */,
 				BC30B01E6826FDECF158276C /* PurchaseManager.swift in Sources */,
 				C417FC3D212599D2A9825D32 /* RootView.swift in Sources */,
 				5C0DB300481BA02FEAF54C14 /* SavedView.swift in Sources */,
@@ -497,6 +570,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		467012C2B9F19F76F0072F4D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FBC89B34F6018BA126E4DE3B /* DriftControlsExtension */;
+			targetProxy = DD8F2FE752772C6620863B0E /* PBXContainerItemProxy */;
+		};
 		48078B4F0CD1741139E4FB52 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5249911CF36D8CED342260E6 /* DriftNoise */;
@@ -539,6 +617,25 @@
 			};
 			name = Debug;
 		};
+		3193C2FA612B52155F49D6F3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = DriftControlsExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.controls;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		6E54755CBEC82A53A1594B26 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -573,7 +670,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 19;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -588,7 +685,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -709,7 +806,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 19;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -730,7 +827,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -743,6 +840,25 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = targeted;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F9557A586B510BD787D48A49 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				INFOPLIST_FILE = DriftControlsExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.daemonzhao.driftnoise.controls;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "";
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -770,6 +886,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		055B3AC077C1DB308153B29C /* Build configuration list for PBXNativeTarget "DriftControlsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9557A586B510BD787D48A49 /* Debug */,
+				3193C2FA612B52155F49D6F3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		53F92B1D0998E5E412F5D46E /* Build configuration list for PBXProject "DriftNoise" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

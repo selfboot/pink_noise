@@ -151,6 +151,29 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertEqual(studio.frame.height, airPlay.frame.height, accuracy: 1)
     }
 
+    func testProSoundCharacterControlsAreReachableAndKeepStudioStable() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftSheet", "studio"
+        ])
+
+        let deep = app.buttons["studio.character.deep"]
+        let natural = app.buttons["studio.character.natural"]
+        let clear = app.buttons["studio.character.clear"]
+        XCTAssertTrue(deep.waitForExistence(timeout: 4))
+        XCTAssertTrue(natural.exists)
+        XCTAssertTrue(clear.exists)
+
+        deep.tap()
+        clear.tap()
+        natural.tap()
+
+        XCTAssertTrue(deep.exists)
+        XCTAssertTrue(app.buttons["Save"].exists)
+        XCTAssertTrue(app.buttons["Cancel"].exists)
+    }
+
     func testSoundCardsAndLanguageSettingAreReachable() {
         let sounds = launch(arguments: ["-driftSkipOnboarding", "-driftScreen", "sounds"])
         XCTAssertTrue(element("sound.noise.pink", in: sounds).waitForExistence(timeout: 4))

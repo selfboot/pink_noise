@@ -1,0 +1,149 @@
+import Foundation
+
+enum PlaybackHealthEvent: String, Codable, Equatable {
+    case ready
+    case playing
+    case userPaused
+    case userStopped
+    case interrupted
+    case resumedAfterInterruption
+    case pausedForRouteChange
+    case recoveringConfiguration
+    case recoveringMediaServices
+    case recoveringForeground
+    case recoverySucceeded
+    case failed
+
+    var title: String {
+        switch self {
+        case .ready: AppLocalization.string("Ready")
+        case .playing: AppLocalization.string("Playing normally")
+        case .userPaused: AppLocalization.string("Paused by you")
+        case .userStopped: AppLocalization.string("Stopped by you")
+        case .interrupted: AppLocalization.string("Paused for an interruption")
+        case .resumedAfterInterruption: AppLocalization.string("Resuming after interruption")
+        case .pausedForRouteChange: AppLocalization.string("Paused after audio device disconnected")
+        case .recoveringConfiguration: AppLocalization.string("Recovering after route change")
+        case .recoveringMediaServices: AppLocalization.string("Recovering audio services")
+        case .recoveringForeground: AppLocalization.string("Checking playback")
+        case .recoverySucceeded: AppLocalization.string("Playback recovered")
+        case .failed: AppLocalization.string("Playback needs attention")
+        }
+    }
+}
+
+struct PlaybackHealthSnapshot: Equatable {
+    var lastEvent: PlaybackHealthEvent = .ready
+    var recoveryCount = 0
+    var failureCount = 0
+    var lastSuccessfulStart: Date?
+}
+
+enum PlaybackRecoveryPolicy {
+    static func shouldResumeAfterInterruption(
+        wasPlayingBeforeInterruption: Bool,
+        userStillWantsPlayback: Bool,
+        resumeEnabled: Bool,
+        systemShouldResume: Bool
+    ) -> Bool {
+        wasPlayingBeforeInterruption
+            && userStillWantsPlayback
+            && resumeEnabled
+            && systemShouldResume
+    }
+}
+
+struct NowPlayingPresentation: Equatable {
+    let title: String
+    let sourceSummary: String
+    let timerSummary: String?
+    let artworkSource: SoundSource
+    let queueCount: Int
+    let queueIndex: Int?
+
+    // Drift renders local, repeatable audio. It is continuous, but it is not a
+    // live broadcast. Marking it as live causes iOS to retire the Now Playing
+    // item aggressively when the user pauses it.
+    var isLiveStream: Bool { false }
+
+    static func make(
+        sceneTitle: String,
+        layers: [SoundLayer],
+        timerSummary: String?,
+        queueCount: Int,
+        queueIndex: Int?
+    ) -> NowPlayingPresentation? {
+        let audible = layers.filter { !$0.isMuted && !$0.source.isUnavailable }
+        guard let artworkSource = audible.compactMap({ layer -> SoundSource? in
+            if case .ambient = layer.source { return layer.source }
+            return nil
+        }).first ?? audible.first?.source else { return nil }
+
+        return NowPlayingPresentation(
+            title: sceneTitle,
+            sourceSummary: audible.prefix(3).map(\.source.title).joined(separator: " · "),
+            timerSummary: timerSummary,
+            artworkSource: artworkSource,
+            queueCount: max(0, queueCount),
+            queueIndex: queueIndex.flatMap { index in
+                guard queueCount > 0 else { return nil }
+                return min(max(index, 0), queueCount - 1)
+            }
+        )
+    }
+}
+
+enum SoundCharacterPreset: String, CaseIterable, Identifiable {
+    case deep
+    case natural
+    case clear
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .deep: AppLocalization.string("Deep")
+        case .natural: AppLocalization.string("Natural")
+        case .clear: AppLocalization.string("Clear")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .deep: "waveform.path.ecg.rectangle"
+        case .natural: "leaf"
+        case .clear: "sparkles"
+        }
+    }
+
+    func apply(to layers: [SoundLayer]) -> [SoundLayer] {
+        layers.map { layer in
+            var result = layer
+            let natural = Self.naturalToneAndWarmth(for: layer.source)
+            switch self {
+            case .deep:
+                result.tone = Self.clamp(natural.tone - 0.18)
+                result.warmth = Self.clamp(natural.warmth + 0.18)
+            case .natural:
+                result.tone = natural.tone
+                result.warmth = natural.warmth
+            case .clear:
+                result.tone = Self.clamp(natural.tone + 0.18)
+                result.warmth = Self.clamp(natural.warmth - 0.14)
+            }
+            return result
+        }
+    }
+
+    private static func naturalToneAndWarmth(for source: SoundSource) -> (tone: Double, warmth: Double) {
+        switch source {
+        case .noise(let kind): (kind.defaultTone, kind.defaultWarmth)
+        case .ambient(let kind): (kind.defaultTone, kind.defaultWarmth)
+        case .unavailable: (0.5, 0.5)
+        }
+    }
+
+    private static func clamp(_ value: Double) -> Double {
+        min(max(value, 0), 1)
+    }
+}

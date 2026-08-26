@@ -34,7 +34,13 @@ struct SettingsView: View {
                     }
                     Slider(value: $audio.masterVolume, in: 0.2...1)
                         .accessibilityLabel(AppLocalization.string("Master volume"))
-                } header: { Text(AppLocalization.string("Playback")) }
+                } header: {
+                    Text(AppLocalization.string("Playback"))
+                } footer: {
+                    Text(AppLocalization.string(
+                        "Keep Mix with Other Audio off for reliable Lock Screen and Control Center playback controls."
+                    ))
+                }
 
                 Section {
                     Picker(selection: Binding(
@@ -145,6 +151,13 @@ struct SettingsView: View {
                 } header: { Text(AppLocalization.string("About")) }
 
                 Section {
+                    SettingsDetailRow(
+                        symbol: model.audio.playbackHealth.failureCount == 0
+                            ? "checkmark.shield" : "exclamationmark.triangle",
+                        title: "Playback status",
+                        detail: playbackHealthDetail,
+                        identifier: "settings.playbackHealth"
+                    )
                     ShareLink(
                         item: DiagnosticsExport(contents: DiagnosticLog.shared.exportText),
                         preview: SharePreview("Drift Diagnostics")
@@ -191,6 +204,28 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+
+    private var playbackHealthDetail: String {
+        let health = model.audio.playbackHealth
+        var parts = [health.lastEvent.title]
+        parts.append(String(
+            format: AppLocalization.string("%d automatic recoveries"),
+            health.recoveryCount
+        ))
+        if health.failureCount > 0 {
+            parts.append(String(
+                format: AppLocalization.string("%d start failures"),
+                health.failureCount
+            ))
+        }
+        if let date = health.lastSuccessfulStart {
+            parts.append(String(
+                format: AppLocalization.string("Last started %@"),
+                date.formatted(date: .abbreviated, time: .shortened)
+            ))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func settingsLabel(_ title: String, symbol: String) -> some View {

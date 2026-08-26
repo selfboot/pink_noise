@@ -48,6 +48,51 @@ struct StudioView: View {
                     .accessibilityLabel("Master volume")
                     .accessibilityValue("\(Int(model.audio.masterVolume * 100)) percent")
 
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            Text(AppLocalization.string("SOUND CHARACTER"))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if !purchases.isPro {
+                                Label("PRO", systemImage: "lock.fill")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(DriftTheme.violet)
+                            }
+                        }
+                        HStack(spacing: 8) {
+                            ForEach(SoundCharacterPreset.allCases) { preset in
+                                Button {
+                                    guard purchases.isPro else {
+                                        presentPaywallAfterDismiss()
+                                        return
+                                    }
+                                    model.applySoundCharacter(preset)
+                                    layers = model.layers
+                                } label: {
+                                    VStack(spacing: 5) {
+                                        Image(systemName: preset.symbol)
+                                            .font(.system(size: 15, weight: .semibold))
+                                        Text(preset.title)
+                                            .font(.caption2.weight(.semibold))
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 52)
+                                    .background(
+                                        DriftTheme.secondarySurface,
+                                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    )
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .stroke(DriftTheme.hairline)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("studio.character.\(preset.rawValue)")
+                            }
+                        }
+                    }
+
                     ForEach($layers) { $layer in
                         LayerEditorCard(
                             layer: $layer,

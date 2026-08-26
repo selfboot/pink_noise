@@ -122,8 +122,7 @@ final class AppModel {
             default: break
             }
         }
-        audio.setLayers(layers)
-        audio.setSceneTitle(currentTitle)
+        audio.setScene(title: currentTitle, layers: layers)
         audio.configureSceneNavigation(
             previous: { [weak self] in self?.playRemoteScene(offset: -1) },
             next: { [weak self] in self?.playRemoteScene(offset: 1) }
@@ -138,12 +137,16 @@ final class AppModel {
         _ = sleepTimer.restoreIfNeeded { [weak self] progress in
             guard let self else { return }
             audio.setRuntimeGain(progress)
-            audio.setTimerRemainingText(sleepTimer.remainingText)
+            audio.setTimerPresentation(
+                remainingText: sleepTimer.remainingText,
+                endDate: sleepTimer.endDate,
+                fadeMinutes: sleepTimer.fadeMinutes
+            )
         } onFinish: { [weak self] in
             guard let self else { return }
             audio.pause()
             audio.resetRuntimeGain()
-            audio.setTimerRemainingText(nil)
+            audio.setTimerPresentation(remainingText: nil)
             DiagnosticLog.shared.record("timer.ended_after_restore")
         }
         if arguments.contains("-driftAutoPlay")
@@ -435,6 +438,7 @@ final class AppModel {
         updateLayers(snapshot.layers)
         audio.masterVolume = SoundSceneSafety.normalizedMasterVolume(snapshot.masterVolume)
         audio.setSceneTitle(snapshot.name)
+        syncRemoteSceneQueue()
         selectedTab = .listen
         audio.play()
         toastMessage = String(
@@ -482,6 +486,7 @@ final class AppModel {
         activeSceneName = name
         persistActiveSceneIdentity()
         audio.setSceneTitle(name)
+        syncRemoteSceneQueue()
     }
 
     func sceneWasDeleted(id: UUID) {
@@ -490,6 +495,7 @@ final class AppModel {
         activeSceneName = nil
         persistActiveSceneIdentity()
         audio.setSceneTitle(currentTitle)
+        syncRemoteSceneQueue()
     }
 
     func applyPreset(_ preset: ListeningPreset) {
@@ -500,6 +506,17 @@ final class AppModel {
         layers = preset.layers
         if case .noise(let kind) = layers[0].source { selectedNoise = kind }
         syncAudio(playIfNeeded: false)
+    }
+
+    func applySoundCharacter(_ preset: SoundCharacterPreset) {
+        stopPreview()
+        layers = SoundSceneSafety.normalizedLayers(preset.apply(to: layers))
+        syncAudio(playIfNeeded: false)
+        toastMessage = String(
+            format: AppLocalization.string("Sound character: %@"),
+            preset.title
+        )
+        notifySuccess()
     }
 
     func previewLockedSource(_ source: SoundSource, durationSeconds: Double = 30) {
@@ -532,10 +549,10 @@ final class AppModel {
         } else {
             previewLayer = SoundLayer(source: source, volume: 0.56, tone: 0.5, warmth: 0.5, width: 0.62)
         }
-        audio.setLayers([
-            previewLayer
-        ])
-        audio.setSceneTitle(String(format: AppLocalization.string("%@ preview"), source.title))
+        audio.setScene(
+            title: String(format: AppLocalization.string("%@ preview"), source.title),
+            layers: [previewLayer]
+        )
         audio.play()
 
         let duration = max(0.1, durationSeconds)
@@ -565,7 +582,7 @@ final class AppModel {
 
     func updateRemoteScenes(_ snapshots: [SoundSceneSnapshot]) {
         remoteScenes = snapshots
-        audio.setSceneNavigationEnabled(snapshots.count >= 2)
+        syncRemoteSceneQueue()
     }
 
     func handlePendingShortcut(
@@ -597,11 +614,23 @@ final class AppModel {
         toastMessage = String(format: AppLocalization.string("Playing %@"), displayName)
     }
 
+    func handleSystemControlURL(_ url: URL, isPro: Bool) {
+        guard url.scheme == "driftnoise", url.host == "play" else { return }
+        let rawValue = url.pathComponents.dropFirst().first ?? ""
+        guard let preset = ListeningPreset(rawValue: rawValue) else {
+            DiagnosticLog.shared.record("control.invalid_url")
+            return
+        }
+        DiagnosticLog.shared.record("control.scene_requested preset=\(preset.rawValue)")
+        requestPreset(preset, isPro: isPro)
+        selectedTab = .listen
+        toastMessage = String(format: AppLocalization.string("Playing %@"), preset.name)
+    }
+
     private func finishPreview() {
         previewTask = nil
         previewingSource = nil
-        audio.setLayers(layers)
-        audio.setSceneTitle(currentTitle)
+        audio.setScene(title: currentTitle, layers: layers)
         audio.setRuntimeGain(previewRestoreGain)
         if previewRestoreWasPlaying { audio.play() } else { audio.pause() }
     }
@@ -625,17 +654,28 @@ final class AppModel {
         }
     }
 
+    private func syncRemoteSceneQueue() {
+        let index = activeSceneID.flatMap { id in
+            remoteScenes.firstIndex(where: { $0.id == id })
+        }
+        audio.setSceneQueue(count: remoteScenes.count, index: index)
+    }
+
     func startTimer(minutes: Int, fadeMinutes: Int) {
         DiagnosticLog.shared.record("timer.started duration=\(minutes) fade=\(fadeMinutes)")
         sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes) { [weak self] progress in
             guard let self else { return }
             audio.setRuntimeGain(progress)
-            audio.setTimerRemainingText(sleepTimer.remainingText)
+            audio.setTimerPresentation(
+                remainingText: sleepTimer.remainingText,
+                endDate: sleepTimer.endDate,
+                fadeMinutes: sleepTimer.fadeMinutes
+            )
         } onFinish: { [weak self] in
             guard let self else { return }
             audio.pause()
             audio.resetRuntimeGain()
-            audio.setTimerRemainingText(nil)
+            audio.setTimerPresentation(remainingText: nil)
             DiagnosticLog.shared.record("timer.ended")
         }
         showTimer = false
@@ -653,12 +693,16 @@ final class AppModel {
         sleepTimer.start(until: endDate, fadeMinutes: fadeMinutes) { [weak self] progress in
             guard let self else { return }
             audio.setRuntimeGain(progress)
-            audio.setTimerRemainingText(sleepTimer.remainingText)
+            audio.setTimerPresentation(
+                remainingText: sleepTimer.remainingText,
+                endDate: sleepTimer.endDate,
+                fadeMinutes: sleepTimer.fadeMinutes
+            )
         } onFinish: { [weak self] in
             guard let self else { return }
             audio.pause()
             audio.resetRuntimeGain()
-            audio.setTimerRemainingText(nil)
+            audio.setTimerPresentation(remainingText: nil)
             DiagnosticLog.shared.record("timer.ended")
         }
         showTimer = false
@@ -673,7 +717,7 @@ final class AppModel {
         DiagnosticLog.shared.record("timer.cancelled")
         sleepTimer.cancel { [weak self] in
             self?.audio.resetRuntimeGain()
-            self?.audio.setTimerRemainingText(nil)
+            self?.audio.setTimerPresentation(remainingText: nil)
         }
     }
 
@@ -681,8 +725,8 @@ final class AppModel {
         if let data = try? JSONEncoder().encode(layers) {
             UserDefaults.standard.set(data, forKey: Keys.layers)
         }
-        audio.setLayers(layers)
-        audio.setSceneTitle(currentTitle)
+        audio.setScene(title: currentTitle, layers: layers)
+        syncRemoteSceneQueue()
         if playIfNeeded || audio.isPlaying { audio.play() }
     }
 

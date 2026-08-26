@@ -6,6 +6,7 @@ struct FrequencyOrb: View {
 
     @State private var animate = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -70,6 +71,7 @@ struct FrequencyOrb: View {
         .onAppear { updateAnimation() }
         .onChange(of: isPlaying) { _, _ in updateAnimation() }
         .onChange(of: reduceMotion) { _, _ in updateAnimation() }
+        .onChange(of: scenePhase) { _, _ in updateAnimation() }
         .accessibilityHidden(true)
     }
 
@@ -106,7 +108,7 @@ struct FrequencyOrb: View {
     }
 
     private func updateAnimation() {
-        guard isPlaying, !reduceMotion else {
+        guard isPlaying, scenePhase == .active, !reduceMotion else {
             animate = false
             return
         }

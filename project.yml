@@ -19,8 +19,8 @@ settings:
     SWIFT_STRICT_CONCURRENCY: targeted
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEVELOPMENT_TEAM: 4Z5Z5TE9EX
-    MARKETING_VERSION: 1.0.0
-    CURRENT_PROJECT_VERSION: 14
+    MARKETING_VERSION: 1.1.0
+    CURRENT_PROJECT_VERSION: 19
     REVENUECAT_API_KEY: appl_AmdxyuQdjzkosHMlUiDTNhWmkuN
     REVENUECAT_ENTITLEMENT_ID: drift_pro
 
@@ -33,6 +33,7 @@ targets:
     dependencies:
       - package: RevenueCat
         product: RevenueCat
+      - target: DriftControlsExtension
     preBuildScripts:
       - path: tools/validate_audio_manifest.sh
         name: Validate audio provenance
@@ -50,6 +51,20 @@ targets:
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
+        CODE_SIGN_STYLE: Automatic
+
+  DriftControlsExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: DriftControlsExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.daemonzhao.driftnoise.controls
+        INFOPLIST_FILE: DriftControlsExtension/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: ""
+        SKIP_INSTALL: YES
         CODE_SIGN_STYLE: Automatic
 
   DriftNoiseTests:

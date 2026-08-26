@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var purchases: PurchaseManager
     @Query(sort: \SceneRecord.updatedAt, order: .reverse) private var scenes: [SceneRecord]
 
@@ -19,7 +20,10 @@ struct RootView: View {
             }
 
             if model.hasCompletedOnboarding {
-                AmbientPlaybackEffect(kind: model.visualAmbient, isPlaying: model.audio.isPlaying)
+                AmbientPlaybackEffect(
+                    kind: model.visualAmbient,
+                    isPlaying: model.audio.isPlaying && scenePhase == .active
+                )
             }
 
             if let toast = model.toastMessage {
@@ -111,6 +115,9 @@ struct RootView: View {
                state == .idle || state == .failed {
                 model.cancelPendingPremiumAction()
             }
+        }
+        .onOpenURL { url in
+            model.handleSystemControlURL(url, isPro: purchases.isPro)
         }
     }
 

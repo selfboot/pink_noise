@@ -34,6 +34,30 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertTrue(exclusive.isEmpty)
     }
 
+    func testNowPlayingMigrationDisablesMixingExactlyOnce() {
+        XCTAssertFalse(AudioSessionPolicy.resolvedMixPreference(
+            storedValue: true,
+            didApplyNowPlayingMigration: false
+        ))
+        XCTAssertFalse(AudioSessionPolicy.resolvedMixPreference(
+            storedValue: nil,
+            didApplyNowPlayingMigration: false
+        ))
+
+        XCTAssertTrue(AudioSessionPolicy.resolvedMixPreference(
+            storedValue: true,
+            didApplyNowPlayingMigration: true
+        ))
+        XCTAssertFalse(AudioSessionPolicy.resolvedMixPreference(
+            storedValue: false,
+            didApplyNowPlayingMigration: true
+        ))
+        XCTAssertFalse(AudioSessionPolicy.resolvedMixPreference(
+            storedValue: nil,
+            didApplyNowPlayingMigration: true
+        ))
+    }
+
     func testFreeAndProNoiseCatalog() {
         XCTAssertEqual(NoiseKind.allCases.count, 6)
         XCTAssertEqual(NoiseKind.allCases.filter(\.isPro), [.green, .grey, .blue])
@@ -901,6 +925,169 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertLessThanOrEqual(timer.remainingSeconds, 90)
         XCTAssertEqual(timer.fadeMinutes, 2)
         timer.cancel()
+    }
+
+    func testInterruptionRecoveryRequiresEverySafetyCondition() {
+        XCTAssertTrue(PlaybackRecoveryPolicy.shouldResumeAfterInterruption(
+            wasPlayingBeforeInterruption: true,
+            userStillWantsPlayback: true,
+            resumeEnabled: true,
+            systemShouldResume: true
+        ))
+
+        let rejectedConditions: [(Bool, Bool, Bool, Bool)] = [
+            (false, true, true, true),
+            (true, false, true, true),
+            (true, true, false, true),
+            (true, true, true, false)
+        ]
+        for condition in rejectedConditions {
+            XCTAssertFalse(PlaybackRecoveryPolicy.shouldResumeAfterInterruption(
+                wasPlayingBeforeInterruption: condition.0,
+                userStillWantsPlayback: condition.1,
+                resumeEnabled: condition.2,
+                systemShouldResume: condition.3
+            ))
+        }
+    }
+
+    func testNowPlayingPresentationUsesOnlyAudibleSourcesAndPrefersAmbientArtwork() throws {
+        var muted = SoundLayer(source: .noise(.white), volume: 0.7)
+        muted.isMuted = true
+        let layers = [
+            SoundLayer(source: .noise(.pink), volume: 0.6),
+            muted,
+            SoundLayer(source: .unavailable("ambient.future"), volume: 0.9),
+            SoundLayer(source: .ambient(.train), volume: 0.4),
+            SoundLayer(source: .noise(.brown), volume: 0.3),
+            SoundLayer(source: .ambient(.rain), volume: 0.2)
+        ]
+
+        let presentation = try XCTUnwrap(NowPlayingPresentation.make(
+            sceneTitle: "Night train mix",
+            layers: layers,
+            timerSummary: "Ends 07:30 · fades 5 min",
+            queueCount: 2,
+            queueIndex: 8
+        ))
+
+        XCTAssertEqual(presentation.title, "Night train mix")
+        XCTAssertEqual(presentation.sourceSummary, "Pink Noise · Night Train · Brown Noise")
+        XCTAssertEqual(presentation.timerSummary, "Ends 07:30 · fades 5 min")
+        XCTAssertFalse(presentation.isLiveStream)
+        XCTAssertEqual(presentation.artworkSource, .ambient(.train))
+        XCTAssertEqual(presentation.queueCount, 2)
+        XCTAssertEqual(presentation.queueIndex, 1)
+    }
+
+    func testNowPlayingPresentationRejectsAnInaudibleMix() {
+        var muted = SoundLayer(source: .noise(.pink))
+        muted.isMuted = true
+        XCTAssertNil(NowPlayingPresentation.make(
+            sceneTitle: "Silent",
+            layers: [muted, SoundLayer(source: .unavailable("future"))],
+            timerSummary: nil,
+            queueCount: 0,
+            queueIndex: 0
+        ))
+    }
+
+    @MainActor
+    func testIdleInterruptionDoesNotOverwriteExplicitPauseHealth() async throws {
+        let audio = AudioEngineController()
+        audio.pause()
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(40))
+
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .userPaused)
+    }
+
+    @MainActor
+    func testIdleRouteDisconnectDoesNotOverwriteExplicitPauseHealth() async throws {
+        let audio = AudioEngineController()
+        audio.pause()
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionRouteChangeReasonKey:
+                    AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(40))
+
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .userPaused)
+        XCTAssertNil(audio.noticeMessage)
+    }
+
+    func testSoundCharacterPresetsAreOrderedAndPreserveLayerIdentityAndMix() {
+        let identifier = UUID(uuidString: "00000000-0000-0000-0000-000000000099")!
+        let original = SoundLayer(
+            id: identifier,
+            source: .ambient(.cabin),
+            volume: 0.37,
+            tone: 0.99,
+            warmth: 0.01,
+            width: 0.83,
+            isMuted: true
+        )
+
+        let deep = SoundCharacterPreset.deep.apply(to: [original])[0]
+        let natural = SoundCharacterPreset.natural.apply(to: [original])[0]
+        let clear = SoundCharacterPreset.clear.apply(to: [original])[0]
+
+        XCTAssertLessThan(deep.tone, natural.tone)
+        XCTAssertLessThan(natural.tone, clear.tone)
+        XCTAssertGreaterThan(deep.warmth, natural.warmth)
+        XCTAssertGreaterThan(natural.warmth, clear.warmth)
+        XCTAssertEqual(natural.tone, AmbientKind.cabin.defaultTone, accuracy: 0.0001)
+        XCTAssertEqual(natural.warmth, AmbientKind.cabin.defaultWarmth, accuracy: 0.0001)
+
+        for transformed in [deep, natural, clear] {
+            XCTAssertEqual(transformed.id, identifier)
+            XCTAssertEqual(transformed.source, original.source)
+            XCTAssertEqual(transformed.volume, original.volume)
+            XCTAssertEqual(transformed.width, original.width)
+            XCTAssertEqual(transformed.isMuted, original.isMuted)
+            XCTAssertTrue((0...1).contains(transformed.tone))
+            XCTAssertTrue((0...1).contains(transformed.warmth))
+        }
+    }
+
+    @MainActor
+    func testSystemControlURLAcceptsOnlyKnownPlaybackRoutes() {
+        let model = AppModel()
+        model.audio.stop()
+        let originalLayers = model.layers
+
+        model.handleSystemControlURL(
+            URL(string: "https://example.com/play/deepRest")!,
+            isPro: false
+        )
+        XCTAssertEqual(model.layers, originalLayers)
+        XCTAssertFalse(model.audio.isPlaying)
+
+        model.handleSystemControlURL(
+            URL(string: "driftnoise://play/deepRest")!,
+            isPro: false
+        )
+        defer { model.audio.stop() }
+        let expected = ListeningPreset.deepRest.layers
+        XCTAssertEqual(model.layers.map(\.source), expected.map(\.source))
+        XCTAssertEqual(model.layers.map(\.volume), expected.map(\.volume))
+        XCTAssertEqual(model.layers.map(\.tone), expected.map(\.tone))
+        XCTAssertEqual(model.layers.map(\.warmth), expected.map(\.warmth))
+        XCTAssertEqual(model.layers.map(\.width), expected.map(\.width))
+        XCTAssertEqual(model.selectedTab, .listen)
+        XCTAssertTrue(model.audio.isPlaying)
     }
 
     private func render(source: SoundSource, frameCount: AVAudioFrameCount) -> [Float] {

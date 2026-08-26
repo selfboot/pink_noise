@@ -22,6 +22,7 @@ struct DriftNoiseApp: App {
         .modelContainer(for: SceneRecord.self)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                appModel.audio.verifyPlaybackHealth()
                 Task { await purchases.refreshStatus() }
             }
         }

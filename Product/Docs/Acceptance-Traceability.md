@@ -22,6 +22,10 @@
 | PR-13 | 耳机拔出保护 | Settings 默认 Pause | Route change policy | 有线/蓝牙真机测试 |
 | PR-14 | 无障碍 | 44pt 控件、文字辅助颜色 | Dynamic Type/VoiceOver/Reduce Motion | 无障碍任务测试 |
 | PR-15 | 非医疗定位 | Sounds 听感文案 | 无健康数据和医疗算法 | 元数据/截图/文案审核 |
+| PR-16 | Now Playing 2.0 | 锁屏封面、混音与 Timer 信息 | metadata builder、artwork cache、Stop/Previous/Next | 真机锁屏与控制中心清单 |
+| PR-17 | 系统快捷控制 | iOS 18+ 控制中心/锁屏/Action Button | WidgetKit Control + AudioPlaybackIntent | 冷/热启动真机清单 |
+| PR-18 | 用户播放意图优先 | Settings 恢复选项与诊断摘要 | wantsPlayback 恢复决策、前台健康检查 | 电话/Siri/蓝牙/8 小时真机清单 |
+| PR-19 | 快速音色与真实场所声 | Studio 低沉/自然/清晰 | 长实录、专属 loop、character preset 与 fingerprint 测试 | 耳机/扬声器盲听 |
 
 ## 页面覆盖
 
@@ -50,7 +54,8 @@
 - [x] 已实现后台音频、锁屏播放/暂停/上一场景/下一场景、AirPlay 路由器、系统中断/媒体服务重置与耳机断开策略。
 - [x] 已实现 RevenueCat 一次买断的 Offering、购买、Pending、权益缓存/排序/刷新、退款降级与恢复代码路径；未配置时安全降级。
 - [x] 已实现 Pro Shortcuts，可启动内置或用户收藏场景；购买成功后自动续接原请求。
-- [x] 已完成 64 项单元/集成/DSP/UI 测试（0 失败、0 跳过）、60 秒 Welch/FFT、Release 模拟器构建和 20 秒持续播放冒烟测试。
+- [x] 已完成 63 项单元/集成/DSP 测试与 16 项 UI 测试；本次新增恢复策略、Now Playing、音色、Control URL 与空闲中断状态覆盖均通过，完整结果见 `Product/Implementation-QA/1.1-verification.md`。
+- [x] 已完成 iOS 17 主 App + iOS 18 Control Widget Extension 的 Release 模拟器构建、嵌入二进制校验与 App Intents metadata 提取。
 - [x] Release 显示关闭持续播放采样为 6.3% CPU、33 MB physical footprint，低于 8% / 80 MB 实施预算。
 - [x] 已完成 6 个程序化噪音与 7 段 CC0 环境录音的构建期授权清单门禁，并校验录音文件 SHA-256。
 - [x] 已完成 Light/Dark、简体中文、iPhone SE、iPad Pro 与 Listen/Saved XXXL Dynamic Type 界面截图验收。
