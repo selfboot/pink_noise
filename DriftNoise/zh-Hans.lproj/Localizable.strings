@@ -73,6 +73,11 @@
 "Your scenes" = "你的场景";
 "Unlimited" = "不限数量";
 "Unlock unlimited scenes" = "解锁无限场景";
+"Free scene limit reached" = "已达到免费场景上限";
+"Play and start timer" = "播放并开始定时";
+"Current sound" = "当前声音";
+"Starts with timer" = "随定时开始播放";
+"Ready to play" = "准备播放";
 "Delete" = "删除";
 
 "Cancel" = "取消";

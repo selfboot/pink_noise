@@ -36,34 +36,46 @@ struct OnboardingView: View {
                         .frame(minHeight: 44)
                 }
 
+                HStack(spacing: 6) {
+                    ForEach(0..<2, id: \.self) { index in
+                        Capsule()
+                            .fill(index == step ? DriftTheme.actionPink : DriftTheme.hairline)
+                            .frame(width: index == step ? 24 : 8, height: 4)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .animation(.easeOut(duration: 0.2), value: step)
+                .accessibilityHidden(true)
+
                 Group {
                     if step == 0 { intentStep } else { preferenceStep }
                 }
                 .transition(.opacity.combined(with: .move(edge: step == 0 ? .leading : .trailing)))
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 24)
+            .padding(.bottom, 36)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
-            .minHeight(UIScreen.main.bounds.height - 30)
+            .minHeight(UIScreen.main.bounds.height - 72)
         }
         .scrollIndicators(.hidden)
+        .safeAreaPadding(.bottom, 10)
         .driftBackground()
         .accessibilityIdentifier("onboarding.screen")
     }
 
     private var intentStep: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 18)
-            FrequencyOrb(isPlaying: true, size: 230)
-                .padding(.vertical, 26)
+            Spacer(minLength: 10)
+            FrequencyOrb(isPlaying: true, size: 200)
+                .padding(.vertical, 16)
 
             Text("FIND YOUR QUIET")
                 .font(.caption2.weight(.semibold))
                 .tracking(1.4)
                 .foregroundStyle(.secondary)
             Text("What do you need\nright now?")
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+                .font(.system(size: 34, weight: .bold, design: .rounded))
                 .tracking(-1.2)
                 .multilineTextAlignment(.center)
                 .padding(.top, 7)
@@ -107,7 +119,7 @@ struct OnboardingView: View {
                     .accessibilityAddTraits(intents.contains(option) ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 24)
+            .padding(.vertical, 18)
 
             DriftPrimaryButton(title: AppLocalization.string("Continue")) {
                 withAnimation(.easeInOut) { step = 1 }
@@ -120,8 +132,8 @@ struct OnboardingView: View {
 
     private var preferenceStep: some View {
         VStack(spacing: 0) {
-            FrequencyOrb(isPlaying: model.audio.isPlaying, size: 210)
-                .padding(.vertical, 22)
+            FrequencyOrb(isPlaying: model.audio.isPlaying, size: 184)
+                .padding(.vertical, 14)
             Text("SHAPE THE SOUND")
                 .font(.caption2.weight(.semibold))
                 .tracking(1.4)
@@ -141,7 +153,7 @@ struct OnboardingView: View {
                 preferenceButton(.pink, title: AppLocalization.string("Balanced"), detail: AppLocalization.string("Soft and steady"))
                 preferenceButton(.brown, title: AppLocalization.string("Deep"), detail: AppLocalization.string("Low and grounded"))
             }
-            .padding(.vertical, 24)
+            .padding(.vertical, 18)
 
             DriftPrimaryButton(title: AppLocalization.string("Start listening")) {
                 model.completeOnboarding(intent: resolvedIntent, preferredNoise: preferredNoise)
@@ -185,6 +197,7 @@ struct OnboardingView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
             .padding(.top, 14)
+            .padding(.bottom, 8)
     }
 
     private var resolvedIntent: ListeningIntent {

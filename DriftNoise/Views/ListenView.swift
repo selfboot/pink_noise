@@ -10,15 +10,20 @@ struct ListenView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
 
-                VStack(spacing: 22) {
+                VStack(spacing: 18) {
                     FrequencyOrb(
                         isPlaying: model.audio.isPlaying,
                         size: dynamicTypeSize.isAccessibilitySize ? 180 : 270
                     )
+                    PlayButton(
+                        isPlaying: model.audio.isPlaying,
+                        size: dynamicTypeSize.isAccessibilitySize ? 58 : 64,
+                        action: model.togglePlayback
+                    )
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
+                .padding(.top, 22)
+                .padding(.bottom, 20)
 
                 secondaryControls
 
@@ -28,7 +33,7 @@ struct ListenView: View {
                 SectionHeader(title: AppLocalization.string("For tonight"), actionTitle: AppLocalization.string("See all")) {
                     model.selectedTab = .sounds
                 }
-                .padding(.top, 28)
+                .padding(.top, 24)
                 .padding(.bottom, 12)
 
                 Group {

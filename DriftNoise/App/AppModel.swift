@@ -722,6 +722,7 @@ final class AppModel {
     }
 
     func startTimer(minutes: Int, fadeMinutes: Int) {
+        if !audio.isPlaying { audio.play() }
         rememberTimerRoutine(.duration(minutes: minutes, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record("timer.started duration=\(minutes) fade=\(fadeMinutes)")
         sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes) { [weak self] progress in
@@ -748,6 +749,7 @@ final class AppModel {
     }
 
     func startTimer(endingAt endDate: Date, fadeMinutes: Int) {
+        if !audio.isPlaying { audio.play() }
         rememberTimerRoutine(.clockTime(endDate, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record(
             "timer.started target=\(endDate.timeIntervalSince1970) fade=\(fadeMinutes)"

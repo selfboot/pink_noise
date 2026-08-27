@@ -17,26 +17,23 @@ struct SoundsView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Sounds")
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                        Text("A small library, shaped for how you want to feel.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 18)
-                    .padding(.bottom, 14)
+                VStack(alignment: .leading, spacing: 0) {
+                    DriftPageHeader(
+                        title: "Sounds",
+                        subtitle: "A small library, shaped for how you want to feel."
+                    )
                     .id(SoundLibrarySection.all)
                     .recordLibrarySectionPosition(.all)
 
-                    Section {
-                        soundLibrary
-                    } header: {
-                        SoundLibraryJumpBar(selection: focusedSection) { section in
-                            focusedSection = section
-                            withAnimation(.snappy(duration: 0.32)) {
-                                proxy.scrollTo(section, anchor: scrollAnchor(for: section))
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        Section {
+                            soundLibrary
+                        } header: {
+                            SoundLibraryJumpBar(selection: focusedSection) { section in
+                                focusedSection = section
+                                withAnimation(.snappy(duration: 0.32)) {
+                                    proxy.scrollTo(section, anchor: scrollAnchor(for: section))
+                                }
                             }
                         }
                     }
@@ -125,8 +122,10 @@ struct SoundsView: View {
     }
 
     private var noiseColumns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 2 : 3
-        return Array(repeating: GridItem(.flexible(), spacing: 9), count: count)
+        [
+            GridItem(.flexible(minimum: 132), spacing: 10),
+            GridItem(.flexible(minimum: 132), spacing: 10)
+        ]
     }
 
     @ViewBuilder
@@ -235,11 +234,11 @@ private struct SoundLibraryJumpBar: View {
             action(section)
         } label: {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.78)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: 34)
+                .frame(minHeight: 44)
                 .foregroundStyle(selection == section ? Color.black : Color.primary.opacity(0.78))
                 .background(
                     selection == section ? DriftTheme.pink : DriftTheme.surface,
@@ -303,7 +302,7 @@ private struct CompactNoiseCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 5) {
                     Image(systemName: kind.symbol)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.headline)
                         .foregroundStyle(kind.color)
                         .frame(width: 34, height: 34)
                         .background(kind.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
@@ -312,7 +311,7 @@ private struct CompactNoiseCard: View {
 
                     if kind.isPro && !isUnlocked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.caption2.weight(.bold))
                             .foregroundStyle(DriftTheme.violet)
                             .frame(width: 22, height: 22)
                             .background(DriftTheme.violet.opacity(0.12), in: Circle())
@@ -321,12 +320,12 @@ private struct CompactNoiseCard: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(kind.displayName)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.76)
                     Text(kind.subtitle)
-                        .font(.system(size: 10))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                         .minimumScaleFactor(0.8)
@@ -339,21 +338,21 @@ private struct CompactNoiseCard: View {
                         .fill(kind.color)
                         .frame(width: isActive ? 22 : 10, height: 4)
                     Text(statusText)
-                        .font(.system(size: 8, weight: .bold))
+                        .font(.caption2.weight(.bold))
                         .foregroundStyle(isActive ? kind.color : .secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
                     Spacer(minLength: 0)
                     Image(systemName: actionSymbol)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.caption.weight(.bold))
                         .foregroundStyle(isActive ? Color.white : kind.color)
                         .frame(width: 25, height: 25)
                         .background(isActive ? kind.color : kind.color.opacity(0.14), in: Circle())
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 132 : 108, alignment: .top)
-            .padding(11)
+            .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 144 : 120, alignment: .top)
+            .padding(12)
             .background {
                 LinearGradient(
                     colors: [kind.color.opacity(0.16), DriftTheme.surface, DriftTheme.surface],
@@ -428,7 +427,7 @@ private struct AmbientSoundCard: View {
                         Spacer()
                         if kind.isPro && !isUnlocked {
                             Label("PRO", systemImage: "lock.fill")
-                                .font(.system(size: 9, weight: .bold))
+                                .font(.caption2.weight(.bold))
                                 .padding(.horizontal, 9)
                                 .padding(.vertical, 6)
                                 .background(.ultraThinMaterial, in: Capsule())
@@ -450,16 +449,16 @@ private struct AmbientSoundCard: View {
                         HStack(spacing: 7) {
                             if isActive {
                                 Text(statusText)
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.caption2.weight(.bold))
                                     .textCase(.uppercase)
                             }
                             Image(systemName: actionSymbol)
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.caption.weight(.bold))
                         }
                         .foregroundStyle(.white)
                         .padding(.horizontal, isActive ? 11 : 0)
-                        .frame(minWidth: 36, minHeight: 36)
-                        .background(isActive ? kind.accentColor.opacity(0.9) : .white.opacity(0.16), in: Capsule())
+                        .frame(minWidth: 44, minHeight: 44)
+                        .background(isActive ? .white.opacity(0.22) : .white.opacity(0.16), in: Capsule())
                     }
                 }
                 .padding(.horizontal, 20)
@@ -470,9 +469,9 @@ private struct AmbientSoundCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(isActive ? kind.accentColor : .white.opacity(0.12), lineWidth: isActive ? 2 : 1)
+                    .stroke(isActive ? .white.opacity(0.9) : .white.opacity(0.12), lineWidth: isActive ? 2 : 1)
             }
-            .shadow(color: kind.accentColor.opacity(isActive ? 0.22 : 0.08), radius: 16, y: 8)
+            .shadow(color: .black.opacity(isActive ? 0.22 : 0.10), radius: 14, y: 7)
         }
         .buttonStyle(.plain)
         .frame(height: 158)

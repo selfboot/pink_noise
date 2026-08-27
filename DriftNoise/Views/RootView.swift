@@ -182,44 +182,35 @@ private struct MainTabView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, 76)
+            .padding(.bottom, model.selectedTab == .listen ? 76 : 102)
 
-            VStack(spacing: 0) {
+            ZStack(alignment: .top) {
                 HStack(alignment: .center, spacing: 0) {
                     tabButton(.listen, title: AppLocalization.string("Listen"), symbol: "house")
                     tabButton(.sounds, title: AppLocalization.string("Sounds"), symbol: "waveform")
-                    playbackButton
                     tabButton(.saved, title: AppLocalization.string("Saved"), symbol: "bookmark")
                     tabButton(.settings, title: AppLocalization.string("Settings"), symbol: "gearshape")
                 }
                 .padding(.horizontal, 4)
                 .padding(.vertical, 5)
+                .padding(.top, model.selectedTab == .listen ? 0 : 14)
                 .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24).stroke(DriftTheme.hairline))
+
+                if model.selectedTab != .listen {
+                    PlayButton(isPlaying: model.audio.isPlaying, size: 54, action: model.togglePlayback)
+                        .offset(y: -27)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
             .dynamicTypeSize(...DynamicTypeSize.large)
             .padding(.horizontal, 16)
-            .padding(.top, 10)
+            .padding(.top, model.selectedTab == .listen ? 10 : 32)
             .padding(.bottom, 6)
             .background(DriftTheme.background)
         }
         .driftBackground()
-    }
-
-    private var playbackButton: some View {
-        Button(action: model.togglePlayback) {
-            Image(systemName: model.audio.isPlaying ? "pause.fill" : "play.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(DriftTheme.background)
-                .frame(width: 50, height: 50)
-                .background(Color.primary, in: Circle())
-                .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(AppLocalization.string(model.audio.isPlaying ? "Pause" : "Play"))
-        .accessibilityIdentifier("playback.toggle")
+        .animation(.easeOut(duration: 0.2), value: model.selectedTab)
     }
 
     private func tabButton(_ tab: DriftTab, title: String, symbol: String) -> some View {

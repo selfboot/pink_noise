@@ -15,15 +15,10 @@ struct SavedView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Saved")
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                        Text("Your quiet places, ready when you are.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                DriftPageHeader(
+                    title: "Saved",
+                    subtitle: "Your quiet places, ready when you are."
+                )
 
                 recommendedScenes
 
@@ -77,14 +72,7 @@ struct SavedView: View {
                     HStack {
                         Text("Your scenes").font(.headline)
                         Spacer()
-                        Text(
-                            purchases.isPro
-                                ? AppLocalization.string("Unlimited")
-                                : String(
-                                    format: AppLocalization.string("%d of 1 free"),
-                                    scenes.count
-                                )
-                        )
+                        Text(sceneLimitStatus)
                             .font(.caption).foregroundStyle(.secondary)
                     }
 
@@ -107,10 +95,30 @@ struct SavedView: View {
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(DriftTheme.hairline))
 
                     if !purchases.isPro {
-                        Button("Unlock unlimited scenes") { model.showPaywall = true }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+                        Button { model.showPaywall = true } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "sparkles")
+                                    .font(.headline)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Unlock unlimited scenes")
+                                        .font(.headline)
+                                    Text("One-time purchase · No subscription")
+                                        .font(.caption)
+                                        .opacity(0.76)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                            }
+                            .foregroundStyle(DriftTheme.primaryActionForeground)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: 64)
+                            .background(
+                                DriftTheme.primaryActionBackground,
+                                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     if let deletedScene {
@@ -159,6 +167,12 @@ struct SavedView: View {
             .max { ($0.lastPlayedAt ?? .distantPast) < ($1.lastPlayedAt ?? .distantPast) }
     }
 
+    private var sceneLimitStatus: String {
+        if purchases.isPro { return AppLocalization.string("Unlimited") }
+        if scenes.count >= 1 { return AppLocalization.string("Free scene limit reached") }
+        return String(format: AppLocalization.string("%d of 1 free"), scenes.count)
+    }
+
     private var recommendedScenes: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Recommended").font(.headline)
@@ -173,10 +187,13 @@ struct SavedView: View {
                     HStack(spacing: 10) {
                         ForEach(ListeningPreset.allCases) { preset in
                             recommendedButton(preset, compact: true)
+                                .containerRelativeFrame(.horizontal, count: 2, span: 1, spacing: 10)
                         }
                     }
+                    .scrollTargetLayout()
                 }
                 .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
             }
         }
     }
@@ -193,7 +210,7 @@ struct SavedView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         recommendedContent(preset)
                     }
-                    .frame(width: 132, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     HStack(spacing: 14) {
                         Image(systemName: preset.symbol)

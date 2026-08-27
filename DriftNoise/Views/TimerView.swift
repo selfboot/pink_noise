@@ -108,6 +108,8 @@ struct TimerView: View {
                         }
                     }
 
+                    currentMixCard
+
                     if model.sleepTimer.isActive {
                         HStack {
                             Image(systemName: "timer").foregroundStyle(DriftTheme.sage)
@@ -133,7 +135,9 @@ struct TimerView: View {
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom) {
                 DriftPrimaryButton(
-                    title: AppLocalization.string("Start timer")
+                    title: AppLocalization.string(
+                        model.audio.isPlaying ? "Start timer" : "Play and start timer"
+                    )
                 ) { startTimer() }
                     .accessibilityIdentifier("timer.start")
                     .padding(.horizontal, 18)
@@ -145,6 +149,7 @@ struct TimerView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
+                        .foregroundStyle(DriftTheme.actionPink)
                 }
             }
         }
@@ -182,6 +187,32 @@ struct TimerView: View {
                 isPro: purchases.isPro
             )
         }
+    }
+
+    private var currentMixCard: some View {
+        HStack(spacing: 12) {
+            FrequencyOrb(isPlaying: model.audio.isPlaying, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Current sound")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(model.currentTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+            }
+            Spacer()
+            Label(
+                model.audio.isPlaying
+                    ? AppLocalization.string("Playing")
+                    : AppLocalization.string("Starts with timer"),
+                systemImage: model.audio.isPlaying ? "speaker.wave.2.fill" : "play.fill"
+            )
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(model.audio.isPlaying ? DriftTheme.sage : DriftTheme.actionPink)
+        }
+        .padding(14)
+        .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DriftTheme.hairline))
     }
 
     private var timerDescription: String {
