@@ -8,6 +8,7 @@
 struct DriftAudioCommandQueue {
     _Atomic uint32_t readIndex;
     _Atomic uint32_t writeIndex;
+    _Atomic uint64_t renderEpoch;
     DriftAudioRenderCommand commands[DRIFT_AUDIO_COMMAND_CAPACITY];
 };
 
@@ -93,4 +94,14 @@ bool DriftAudioCommandQueueDequeue(
         memory_order_release
     );
     return true;
+}
+
+void DriftAudioCommandQueueMarkRender(DriftAudioCommandQueue *queue) {
+    if (queue == NULL) { return; }
+    atomic_fetch_add_explicit(&queue->renderEpoch, 1, memory_order_relaxed);
+}
+
+uint64_t DriftAudioCommandQueueRenderEpoch(const DriftAudioCommandQueue *queue) {
+    if (queue == NULL) { return 0; }
+    return atomic_load_explicit(&queue->renderEpoch, memory_order_relaxed);
 }

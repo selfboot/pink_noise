@@ -13,6 +13,7 @@ final class NoiseRenderer: @unchecked Sendable {
     private var mixNormalization: Float = 1
     private(set) var renderAnomalyCount = 0
     var runtimeCountForTesting: Int { runtimes.count }
+    var renderEpoch: UInt64 { DriftAudioCommandQueueRenderEpoch(commandQueue) }
     private let ambientSessionSalt: UInt64
 
     init(ambientSessionSalt: UInt64 = UInt64.random(in: 1...UInt64.max)) {
@@ -92,6 +93,7 @@ final class NoiseRenderer: @unchecked Sendable {
         sampleRate: Double = 48_000
     ) {
         guard audioBufferList.count > 0 else { return }
+        DriftAudioCommandQueueMarkRender(commandQueue)
         drainCommands()
         runtimes.removeAll { $0.canBeRemoved }
         let count = Int(frameCount)

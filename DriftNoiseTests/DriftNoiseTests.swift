@@ -1285,6 +1285,92 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     @MainActor
+    func testAirPodsCasePauseBeforeDisconnectHandsPlaybackToSpeaker() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        // AirPods commonly send MPRemoteCommandCenter pause first, followed by
+        // oldDeviceUnavailable once the case has taken the Bluetooth route down.
+        audio.pauseFromRemoteCommand()
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertTrue(audio.isRemotePauseDecisionPending)
+
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        XCTAssertFalse(audio.isRemotePauseDecisionPending)
+        XCTAssertTrue(audio.isRouteHandoffInProgress)
+        try await Task.sleep(for: .milliseconds(180))
+
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertEqual(
+            audio.noticeMessage,
+            AppLocalization.string("Audio continued on the available output.")
+        )
+        audio.stop()
+    }
+
+    @MainActor
+    func testLateAirPodsAutoPauseCannotCancelAnActiveRouteHandoff() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        // Other Bluetooth stacks publish the same two events in reverse order.
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        XCTAssertTrue(audio.isRouteHandoffInProgress)
+        audio.pauseFromRemoteCommand()
+        XCTAssertFalse(audio.isRemotePauseDecisionPending)
+        try await Task.sleep(for: .milliseconds(420))
+
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        audio.stop()
+    }
+
+    @MainActor
+    func testAirPodsAutoPauseRemainsPausedWhenDisconnectPauseIsEnabled() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = true
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        audio.pauseFromRemoteCommand()
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        try await Task.sleep(for: .milliseconds(420))
+
+        XCTAssertFalse(audio.isRemotePauseDecisionPending)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertEqual(
+            audio.noticeMessage,
+            AppLocalization.string("Audio paused when headphones disconnected.")
+        )
+        audio.stop()
+    }
+
+    @MainActor
+    func testGenuineRemotePauseDoesNotRestartWithoutRouteRemoval() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        audio.pauseFromRemoteCommand()
+        XCTAssertTrue(audio.isRemotePauseDecisionPending)
+        try await Task.sleep(for: .milliseconds(5_200))
+
+        XCTAssertFalse(audio.isRemotePauseDecisionPending)
+        XCTAssertFalse(audio.isPlaying)
+        audio.verifyPlaybackHealth()
+        try await Task.sleep(for: .milliseconds(180))
+        XCTAssertFalse(audio.isPlaying)
+        audio.stop()
+    }
+
+    @MainActor
     func testConfirmedBluetoothDisconnectRepairsStaleInterruptionAndContinues() async throws {
         let audio = AudioEngineController()
         audio.pauseWhenHeadphonesDisconnect = false
@@ -1311,6 +1397,83 @@ final class DriftNoiseTests: XCTestCase {
             audio.noticeMessage,
             AppLocalization.string("Audio continued on the available output.")
         )
+        audio.stop()
+    }
+
+    @MainActor
+    func testBluetoothHandoffSurvivesInterruptionEndWithoutShouldResume() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        let center = NotificationCenter.default
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(70))
+        XCTAssertFalse(audio.isPlaying)
+
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        XCTAssertTrue(audio.isRouteHandoffInProgress)
+
+        // Real Bluetooth removals commonly end without shouldResume. The
+        // route-handoff state must preserve the user's play intent anyway.
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: 0
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(420))
+
+        XCTAssertFalse(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertNil(audio.lastError)
+        audio.stop()
+    }
+
+    @MainActor
+    func testMissingPreviousRouteStillHandoffsAfterInterruptionEnds() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        let center = NotificationCenter.default
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(70))
+
+        audio.handleRouteDisconnect(previousOutputTypes: [])
+        try await Task.sleep(for: .milliseconds(280))
+        XCTAssertTrue(audio.isRouteHandoffInProgress)
+        XCTAssertFalse(audio.isPlaying)
+
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey: 0
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(420))
+
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertTrue(audio.isPlaying)
         audio.stop()
     }
 

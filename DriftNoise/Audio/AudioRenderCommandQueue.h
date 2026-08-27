@@ -52,5 +52,7 @@ bool DriftAudioCommandQueueDequeue(
     DriftAudioCommandQueue *queue,
     DriftAudioRenderCommand *command
 );
+void DriftAudioCommandQueueMarkRender(DriftAudioCommandQueue *queue);
+uint64_t DriftAudioCommandQueueRenderEpoch(const DriftAudioCommandQueue *queue);
 
 #endif

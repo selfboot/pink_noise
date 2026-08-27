@@ -63,8 +63,14 @@ final class AudioEngineController {
     private var nextSceneHandler: (() -> Void)?
     private var configurationRecoveryTask: Task<Void, Never>?
     private var routeHandoffRecoveryTask: Task<Void, Never>?
+    private var interruptionEndDecisionTask: Task<Void, Never>?
+    private var remotePauseDecisionTask: Task<Void, Never>?
+    private var remotePauseEngineTask: Task<Void, Never>?
     private var pausedNowPlayingRefreshTask: Task<Void, Never>?
     private var isRebuildingGraph = false
+    private(set) var isRouteHandoffInProgress = false
+    private(set) var isRemotePauseDecisionPending = false
+    private var interruptionBeganOnPersonalAudio = false
     private var preparedAmbientKinds: Set<AmbientKind> = []
     private var preparingAmbientKinds: Set<AmbientKind> = []
     private var queueCount = 0
@@ -215,7 +221,9 @@ final class AudioEngineController {
     }
 
     func play() {
+        cancelRemotePauseDecision(preservePlaybackIntent: true)
         pausedNowPlayingRefreshTask?.cancel()
+        interruptionEndDecisionTask?.cancel()
         wantsPlayback = true
         let wasMarkedInterrupted = isSessionInterrupted
         if wasMarkedInterrupted {
@@ -231,6 +239,7 @@ final class AudioEngineController {
         let started = startPlayback(isRecovery: false)
         if started {
             resumeAfterInterruption = false
+            completeRouteHandoffIfNeeded()
         } else if wasMarkedInterrupted {
             isSessionInterrupted = true
             resumeAfterInterruption = true
@@ -238,7 +247,7 @@ final class AudioEngineController {
     }
 
     @discardableResult
-    private func startPlayback(isRecovery: Bool) -> Bool {
+    private func startPlayback(isRecovery: Bool, reportsFailure: Bool = true) -> Bool {
         var finalError: Error?
 
         // A newly launched app can briefly have no usable hardware format until
@@ -264,12 +273,16 @@ final class AudioEngineController {
         }
 
         isPlaying = false
-        recordHealth(.failed, failure: true)
-        let error = finalError ?? AudioStartError.unknown
-        lastError = String(
-            format: AppLocalization.string("Audio could not start. %@"),
-            error.localizedDescription
-        )
+        if reportsFailure {
+            recordHealth(.failed, failure: true)
+            let error = finalError ?? AudioStartError.unknown
+            lastError = String(
+                format: AppLocalization.string("Audio could not start. %@"),
+                error.localizedDescription
+            )
+        } else {
+            DiagnosticLog.shared.record("audio.start_failure_deferred_for_route_handoff")
+        }
         updateNowPlaying()
         return false
     }
@@ -279,8 +292,10 @@ final class AudioEngineController {
     }
 
     func pause() {
+        cancelRemotePauseDecision(preservePlaybackIntent: false)
         wantsPlayback = false
         resumeAfterInterruption = false
+        cancelRouteHandoff()
         pauseEngine(event: .userPaused)
     }
 
@@ -293,6 +308,71 @@ final class AudioEngineController {
         retainNowPlayingAfterPause()
     }
 
+    /// AirPods and some Bluetooth headsets issue a remote pause when they are
+    /// put in their case, shortly before iOS reports oldDeviceUnavailable. Do
+    /// not immediately discard the listener's playback intent: keep a short
+    /// decision window in which a confirmed route removal can hand audio to the
+    /// speaker. UI state changes immediately, while the render engine gets a
+    /// very short grace period so an in-case auto-pause cannot manufacture an
+    /// avoidable gap immediately before the hardware route moves.
+    func pauseFromRemoteCommand() {
+        if isRouteHandoffInProgress {
+            DiagnosticLog.shared.record("audio.remote_pause_ignored_during_route_handoff")
+            return
+        }
+        guard isPlaying || wantsPlayback else { return }
+
+        remotePauseDecisionTask?.cancel()
+        isRemotePauseDecisionPending = true
+        resumeAfterInterruption = false
+        DiagnosticLog.shared.record("audio.remote_pause_pending_route_decision")
+        isPlaying = false
+        recordHealth(.userPaused)
+        updateNowPlaying()
+        retainNowPlayingAfterPause()
+
+        remotePauseEngineTask?.cancel()
+        remotePauseEngineTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(180))
+            guard !Task.isCancelled,
+                  let self,
+                  self.isRemotePauseDecisionPending else { return }
+            self.engine.pause()
+            DiagnosticLog.shared.record("audio.remote_pause_engine_committed")
+        }
+
+        remotePauseDecisionTask = Task { @MainActor [weak self] in
+            // Bluetooth stacks differ considerably in how long they take to
+            // publish the settled route after an in-case auto-pause.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled,
+                  let self,
+                  self.isRemotePauseDecisionPending else { return }
+            self.isRemotePauseDecisionPending = false
+            self.remotePauseDecisionTask = nil
+            self.wantsPlayback = false
+            self.resumeAfterInterruption = false
+            DiagnosticLog.shared.record("audio.remote_pause_finalized_as_user_pause")
+            self.updateNowPlaying()
+        }
+    }
+
+    private func toggleFromRemoteCommand() {
+        isPlaying ? pauseFromRemoteCommand() : play()
+    }
+
+    private func cancelRemotePauseDecision(preservePlaybackIntent: Bool) {
+        remotePauseEngineTask?.cancel()
+        remotePauseEngineTask = nil
+        remotePauseDecisionTask?.cancel()
+        remotePauseDecisionTask = nil
+        guard isRemotePauseDecisionPending else { return }
+        isRemotePauseDecisionPending = false
+        if preservePlaybackIntent {
+            wantsPlayback = true
+        }
+    }
+
     func toggle() {
         isPlaying ? pause() : play()
     }
@@ -302,10 +382,14 @@ final class AudioEngineController {
     }
 
     func stop() {
+        cancelRemotePauseDecision(preservePlaybackIntent: false)
         wantsPlayback = false
         resumeAfterInterruption = false
         configurationRecoveryTask?.cancel()
         routeHandoffRecoveryTask?.cancel()
+        interruptionEndDecisionTask?.cancel()
+        isRouteHandoffInProgress = false
+        interruptionBeganOnPersonalAudio = false
         pausedNowPlayingRefreshTask?.cancel()
         engine.stop()
         isPlaying = false
@@ -420,7 +504,9 @@ final class AudioEngineController {
     }
 
     private func reconfigureSessionIfNeeded() {
-        guard wantsPlayback, !isSessionInterrupted else { return }
+        guard wantsPlayback,
+              !isRemotePauseDecisionPending,
+              !isSessionInterrupted else { return }
         do {
             try configureSession(active: true)
             if !engine.isRunning {
@@ -448,11 +534,11 @@ final class AudioEngineController {
             return .success
         }
         commands.pauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.pause() }
+            Task { @MainActor in self?.pauseFromRemoteCommand() }
             return .success
         }
         commands.togglePlayPauseCommand.addTarget { [weak self] _ in
-            Task { @MainActor in self?.toggle() }
+            Task { @MainActor in self?.toggleFromRemoteCommand() }
             return .success
         }
         commands.stopCommand.addTarget { [weak self] _ in
@@ -596,23 +682,51 @@ final class AudioEngineController {
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
             Task { @MainActor in
                 if type == .began {
-                    DiagnosticLog.shared.record("audio.interruption_began")
                     guard let self else { return }
                     // Some routes deliver duplicate began notifications. Do
                     // not overwrite the original playback intent after the
                     // first notification has already paused the engine.
                     guard !self.isSessionInterrupted else { return }
+                    let outputTypes = AVAudioSession.sharedInstance().currentRoute.outputs
+                        .map(\.portType)
+                    self.interruptionBeganOnPersonalAudio =
+                        AudioRoutePolicy.removedPersonalAudioOutput(outputTypes)
+                    DiagnosticLog.shared.record(
+                        "audio.interruption_began outputs=\(outputTypes.map(\.rawValue).joined(separator: ",")) personal=\(self.interruptionBeganOnPersonalAudio) route_handoff=\(self.isRouteHandoffInProgress)"
+                    )
                     self.isSessionInterrupted = true
                     self.resumeAfterInterruption = self.isPlaying
                     if self.isPlaying {
                         self.pauseEngine(event: .interrupted)
                     }
                 } else {
-                    DiagnosticLog.shared.record("audio.interruption_ended")
                     let rawOptions = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                     let options = AVAudioSession.InterruptionOptions(rawValue: rawOptions)
                     guard let self else { return }
                     self.isSessionInterrupted = false
+                    let currentOutputs = AVAudioSession.sharedInstance().currentRoute.outputs
+                        .map(\.portType)
+                    let personalOutputDisappeared = self.interruptionBeganOnPersonalAudio
+                        && !AudioRoutePolicy.removedPersonalAudioOutput(currentOutputs)
+                    DiagnosticLog.shared.record(
+                        "audio.interruption_ended should_resume=\(options.contains(.shouldResume)) outputs=\(currentOutputs.map(\.rawValue).joined(separator: ",")) personal_disappeared=\(personalOutputDisappeared) route_handoff=\(self.isRouteHandoffInProgress) wants=\(self.wantsPlayback)"
+                    )
+
+                    if self.wantsPlayback,
+                       !self.pauseWhenHeadphonesDisconnect,
+                       (self.isRouteHandoffInProgress || personalOutputDisappeared) {
+                        self.beginRouteHandoffRecovery(
+                            trigger: personalOutputDisappeared
+                                ? "interruption_output_changed"
+                                : "interruption_ended",
+                            initialDelay: .milliseconds(80),
+                            allowsInterruptedProbe: true
+                        )
+                        self.resumeAfterInterruption = false
+                        self.interruptionBeganOnPersonalAudio = false
+                        return
+                    }
+
                     let shouldResume = PlaybackRecoveryPolicy.shouldResumeAfterInterruption(
                         wasPlayingBeforeInterruption: self.resumeAfterInterruption,
                         userStillWantsPlayback: self.wantsPlayback,
@@ -622,10 +736,25 @@ final class AudioEngineController {
                     if shouldResume {
                         self.recordHealth(.resumedAfterInterruption)
                         self.startPlayback(isRecovery: true)
+                        self.resumeAfterInterruption = false
+                        self.interruptionBeganOnPersonalAudio = false
                     } else if self.resumeAfterInterruption {
-                        self.wantsPlayback = false
+                        if self.interruptionBeganOnPersonalAudio,
+                           !self.pauseWhenHeadphonesDisconnect {
+                            // On some iOS/Bluetooth combinations the route
+                            // notification lands shortly after interruption
+                            // ended. Keep the user's intent briefly, then decide
+                            // from the settled output route instead of clearing
+                            // it immediately because shouldResume was absent.
+                            self.schedulePostInterruptionRouteDecision()
+                        } else {
+                            self.wantsPlayback = false
+                            self.resumeAfterInterruption = false
+                            self.interruptionBeganOnPersonalAudio = false
+                        }
+                    } else {
+                        self.interruptionBeganOnPersonalAudio = false
                     }
-                    self.resumeAfterInterruption = false
                 }
             }
         })
@@ -661,7 +790,14 @@ final class AudioEngineController {
                 guard let self,
                       note.object as AnyObject? === self.engine,
                       self.wantsPlayback,
+                      !self.isRemotePauseDecisionPending,
                       !self.isRebuildingGraph else { return }
+                if self.isRouteHandoffInProgress {
+                    DiagnosticLog.shared.record(
+                        "audio.engine_configuration_deferred_to_route_handoff"
+                    )
+                    return
+                }
                 self.scheduleConfigurationRecovery()
             }
         })
@@ -669,21 +805,43 @@ final class AudioEngineController {
 
     private func rebuildGraphAfterMediaServicesReset() {
         DiagnosticLog.shared.record("audio.media_services_reset")
-        let shouldResume = wantsPlayback && !isSessionInterrupted
+        let shouldResume = wantsPlayback
+            && !isRemotePauseDecisionPending
+            && !isSessionInterrupted
         recordHealth(.recoveringMediaServices)
         resetGraph(recreateEngine: true)
         isPlaying = false
-        if shouldResume { startPlayback(isRecovery: true) }
+        if isRouteHandoffInProgress, wantsPlayback {
+            beginRouteHandoffRecovery(
+                trigger: "media_services_reset_during_handoff",
+                initialDelay: .milliseconds(120),
+                allowsInterruptedProbe: !isSessionInterrupted
+            )
+        } else if shouldResume {
+            startPlayback(isRecovery: true)
+        }
     }
 
     private func scheduleConfigurationRecovery() {
         configurationRecoveryTask?.cancel()
+        let renderEpochAtNotification = renderer.renderEpoch
         configurationRecoveryTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(120))
             guard !Task.isCancelled,
                   let self,
                   self.wantsPlayback,
+                  !self.isRemotePauseDecisionPending,
                   !self.isSessionInterrupted else { return }
+            if self.engine.isRunning,
+               self.renderer.renderEpoch != renderEpochAtNotification {
+                self.isPlaying = true
+                self.lastError = nil
+                self.updateNowPlaying()
+                DiagnosticLog.shared.record(
+                    "audio.engine_configuration_preserved_live_graph"
+                )
+                return
+            }
             DiagnosticLog.shared.record("audio.engine_configuration_changed")
             self.recordHealth(.recoveringConfiguration)
             self.isRebuildingGraph = true
@@ -694,12 +852,12 @@ final class AudioEngineController {
         }
     }
 
-    /// Route selection belongs to iOS for a playback session. After Bluetooth
-    /// disappears, give the system a short window to install the speaker route,
-    /// then repair the graph only if it did not keep running. The renderer is
-    /// preserved, so recordings resume from their current loop position.
+    /// Route selection belongs to iOS for a playback session. Bluetooth removal
+    /// can produce route, interruption and graph-change notifications in any
+    /// order. Once old-device removal is confirmed, this controller owns the
+    /// handoff until playback starts on the settled route or the user cancels.
     func handleRouteDisconnect(previousOutputTypes: [AVAudioSession.Port]) {
-        guard wantsPlayback else { return }
+        guard wantsPlayback || resumeAfterInterruption || isRemotePauseDecisionPending else { return }
         let currentOutputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
         let removedPersonalAudio = AudioRoutePolicy.removedPersonalAudioOutput(
             previousOutputTypes
@@ -708,63 +866,180 @@ final class AudioEngineController {
             "audio.route_old_device_unavailable previous=\(previousOutputTypes.map(\.rawValue).joined(separator: ",")) current=\(currentOutputs.map(\.rawValue).joined(separator: ",")) personal=\(removedPersonalAudio) pause=\(pauseWhenHeadphonesDisconnect) interrupted=\(isSessionInterrupted)"
         )
         if pauseWhenHeadphonesDisconnect {
-            routeHandoffRecoveryTask?.cancel()
+            cancelRemotePauseDecision(preservePlaybackIntent: false)
             wantsPlayback = false
             resumeAfterInterruption = false
+            cancelRouteHandoff()
             pauseEngine(event: .pausedForRouteChange)
             noticeMessage = AppLocalization.string("Audio paused when headphones disconnected.")
             return
         }
 
-        guard !isSessionInterrupted || removedPersonalAudio else {
-            // An unrelated interruption still wins. A confirmed headphone or
-            // Bluetooth removal is allowed to probe the new route because some
-            // devices emit a stale interruption-began event during handoff.
-            DiagnosticLog.shared.record("audio.route_handoff_waiting_for_interruption")
-            return
+        // oldDeviceUnavailable is itself sufficient evidence for a handoff.
+        // previousRoute is useful diagnostics but is missing on some real
+        // Bluetooth stacks, so never make recovery depend on it.
+        if isRemotePauseDecisionPending {
+            cancelRemotePauseDecision(preservePlaybackIntent: true)
+            DiagnosticLog.shared.record("audio.remote_pause_cancelled_for_route_handoff")
         }
-
-        noticeMessage = AppLocalization.string("Audio continued on the available output.")
-        scheduleRouteHandoffRecovery(allowInterruptedRouteProbe: removedPersonalAudio)
+        wantsPlayback = true
+        beginRouteHandoffRecovery(
+            trigger: removedPersonalAudio ? "personal_output_removed" : "old_device_unavailable",
+            initialDelay: .zero,
+            allowsInterruptedProbe: removedPersonalAudio
+        )
     }
 
-    private func scheduleRouteHandoffRecovery(allowInterruptedRouteProbe: Bool) {
+    private func beginRouteHandoffRecovery(
+        trigger: String,
+        initialDelay: Duration,
+        allowsInterruptedProbe: Bool
+    ) {
+        if isRemotePauseDecisionPending {
+            cancelRemotePauseDecision(preservePlaybackIntent: true)
+            DiagnosticLog.shared.record("audio.remote_pause_cancelled_for_route_handoff")
+        }
+        interruptionEndDecisionTask?.cancel()
+        configurationRecoveryTask?.cancel()
         routeHandoffRecoveryTask?.cancel()
-        routeHandoffRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(220))
-            guard !Task.isCancelled,
-                  let self,
-                  self.wantsPlayback,
-                  !self.isSessionInterrupted || allowInterruptedRouteProbe else { return }
+        isRouteHandoffInProgress = true
+        lastError = nil
+        DiagnosticLog.shared.record("audio.route_handoff_started trigger=\(trigger)")
 
-            if self.engine.isRunning {
-                if allowInterruptedRouteProbe {
-                    self.isSessionInterrupted = false
-                    self.resumeAfterInterruption = false
+        routeHandoffRecoveryTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            // A playback session can migrate an already-running graph between
+            // output devices on its own. Observe actual render callbacks rather
+            // than trusting AVAudioEngine.isRunning: if frames are still being
+            // pulled after the route settles, preserve the graph and its sample
+            // timeline instead of introducing a stop/restart gap.
+            if self.engine.isRunning && !self.isSessionInterrupted {
+                let epochBeforeRouteSettled = self.renderer.renderEpoch
+                try? await Task.sleep(for: .milliseconds(90))
+                guard !Task.isCancelled,
+                      self.wantsPlayback,
+                      !self.pauseWhenHeadphonesDisconnect else { return }
+                if self.engine.isRunning,
+                   self.renderer.renderEpoch != epochBeforeRouteSettled {
+                    self.isPlaying = true
+                    self.lastError = nil
+                    self.recordHealth(.recoverySucceeded, successfulStart: true)
+                    self.updateNowPlaying()
+                    DiagnosticLog.shared.record("audio.route_handoff_preserved_live_graph")
+                    self.completeRouteHandoffIfNeeded()
+                    return
                 }
-                self.isPlaying = true
-                self.lastError = nil
-                self.updateNowPlaying()
-                DiagnosticLog.shared.record("audio.route_handoff_continued")
-                return
+                DiagnosticLog.shared.record("audio.route_handoff_live_graph_stalled")
             }
 
-            let wasMarkedInterrupted = self.isSessionInterrupted
-            self.isSessionInterrupted = false
-            self.recordHealth(.recoveringConfiguration)
-            self.isRebuildingGraph = true
-            self.resetGraph()
-            self.isRebuildingGraph = false
-            self.isPlaying = false
-            DiagnosticLog.shared.record("audio.route_handoff_restarting")
-            let started = self.startPlayback(isRecovery: true)
-            if started {
+            let delays: [Duration] = [
+                initialDelay,
+                .milliseconds(120),
+                .milliseconds(350),
+                .milliseconds(700),
+                .milliseconds(1_400),
+                .milliseconds(2_600)
+            ]
+
+            for (index, delay) in delays.enumerated() {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled,
+                      self.wantsPlayback,
+                      !self.pauseWhenHeadphonesDisconnect else { return }
+                if self.isSessionInterrupted && !allowsInterruptedProbe {
+                    DiagnosticLog.shared.record(
+                        "audio.route_handoff_waiting_for_interruption_end"
+                    )
+                    return
+                }
+
+                let attempt = index + 1
+                let isFinalAttempt = attempt == delays.count
+                let wasMarkedInterrupted = self.isSessionInterrupted
+                self.isSessionInterrupted = false
+                self.recordHealth(.recoveringConfiguration)
+                self.isRebuildingGraph = true
+
+                // isRunning can remain true while an AVAudioEngine graph is
+                // silent after Bluetooth removal. Rebuilding is intentional;
+                // the renderer keeps its loop positions, so content continues
+                // without restarting recordings from the beginning.
+                self.resetGraph()
+                if attempt > 1 {
+                    try? AVAudioSession.sharedInstance().setActive(false)
+                }
+                self.isRebuildingGraph = false
+                self.isPlaying = false
+                DiagnosticLog.shared.record(
+                    "audio.route_handoff_attempt index=\(attempt) final=\(isFinalAttempt)"
+                )
+                let started = self.startPlayback(
+                    isRecovery: true,
+                    reportsFailure: isFinalAttempt
+                )
+                if started {
+                    self.completeRouteHandoffIfNeeded()
+                    return
+                }
+                if wasMarkedInterrupted {
+                    self.isSessionInterrupted = true
+                    self.resumeAfterInterruption = true
+                }
+            }
+
+            DiagnosticLog.shared.record("audio.route_handoff_exhausted wants=\(self.wantsPlayback)")
+        }
+    }
+
+    private func schedulePostInterruptionRouteDecision() {
+        interruptionEndDecisionTask?.cancel()
+        interruptionEndDecisionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled, let self, self.wantsPlayback else { return }
+            let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
+            if !AudioRoutePolicy.removedPersonalAudioOutput(outputs),
+               !self.pauseWhenHeadphonesDisconnect {
+                self.beginRouteHandoffRecovery(
+                    trigger: "delayed_interruption_route_check",
+                    initialDelay: .milliseconds(80),
+                    allowsInterruptedProbe: true
+                )
+            } else {
+                self.wantsPlayback = false
                 self.resumeAfterInterruption = false
-            } else if wasMarkedInterrupted {
-                self.isSessionInterrupted = true
-                self.resumeAfterInterruption = true
+                self.interruptionBeganOnPersonalAudio = false
+                DiagnosticLog.shared.record(
+                    "audio.interruption_no_resume_finalized outputs=\(outputs.map(\.rawValue).joined(separator: ","))"
+                )
             }
         }
+    }
+
+    private func completeRouteHandoffIfNeeded() {
+        guard isRouteHandoffInProgress else { return }
+        routeHandoffRecoveryTask?.cancel()
+        routeHandoffRecoveryTask = nil
+        interruptionEndDecisionTask?.cancel()
+        interruptionEndDecisionTask = nil
+        isRouteHandoffInProgress = false
+        isSessionInterrupted = false
+        resumeAfterInterruption = false
+        interruptionBeganOnPersonalAudio = false
+        lastError = nil
+        noticeMessage = AppLocalization.string("Audio continued on the available output.")
+        DiagnosticLog.shared.record(
+            "audio.route_handoff_succeeded outputs=\(AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue }.joined(separator: ","))"
+        )
+    }
+
+    private func cancelRouteHandoff() {
+        routeHandoffRecoveryTask?.cancel()
+        routeHandoffRecoveryTask = nil
+        interruptionEndDecisionTask?.cancel()
+        interruptionEndDecisionTask = nil
+        isRouteHandoffInProgress = false
+        interruptionBeganOnPersonalAudio = false
     }
 
     var diagnosticContextLines: [String] {
@@ -777,6 +1052,8 @@ final class AudioEngineController {
             "wants_playback=\(wantsPlayback)",
             "engine_running=\(engine.isRunning)",
             "session_interrupted=\(isSessionInterrupted)",
+            "route_handoff_in_progress=\(isRouteHandoffInProgress)",
+            "remote_pause_decision_pending=\(isRemotePauseDecisionPending)",
             "mix_with_other_audio=\(mixWithOtherAudio)",
             "pause_when_headphones_disconnect=\(pauseWhenHeadphonesDisconnect)",
             "resume_after_interruption=\(resumeAfterInterruptionEnabled)",
@@ -796,6 +1073,19 @@ final class AudioEngineController {
     }
 
     func verifyPlaybackHealth() {
+        guard !isRemotePauseDecisionPending else {
+            DiagnosticLog.shared.record("audio.foreground_recovery_deferred_for_remote_pause")
+            return
+        }
+        if isRouteHandoffInProgress, wantsPlayback {
+            DiagnosticLog.shared.record("audio.foreground_route_handoff_recovery")
+            beginRouteHandoffRecovery(
+                trigger: "foreground_health_check",
+                initialDelay: .milliseconds(80),
+                allowsInterruptedProbe: !isSessionInterrupted
+            )
+            return
+        }
         guard wantsPlayback,
               !isSessionInterrupted,
               !engine.isRunning,
