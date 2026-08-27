@@ -6,26 +6,6 @@ enum DriftTheme {
     static let amber = Color(red: 0.84, green: 0.64, blue: 0.42)
     static let violet = Color(red: 0.63, green: 0.57, blue: 0.90)
 
-    /// Pink used for controls and text. The light appearance needs a deeper
-    /// value than the decorative pastel so actions never look disabled.
-    static let actionPink = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.96, green: 0.65, blue: 0.72, alpha: 1)
-            : UIColor(red: 0.72, green: 0.31, blue: 0.42, alpha: 1)
-    })
-
-    static let primaryActionBackground = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.965, green: 0.961, blue: 0.949, alpha: 1)
-            : UIColor(red: 0.055, green: 0.063, blue: 0.09, alpha: 1)
-    })
-
-    static let primaryActionForeground = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.035, green: 0.043, blue: 0.075, alpha: 1)
-            : UIColor.white
-    })
-
     static let background = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.027, green: 0.035, blue: 0.071, alpha: 1)
@@ -52,7 +32,7 @@ struct DriftBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(DriftTheme.background.ignoresSafeArea())
-            .tint(DriftTheme.actionPink)
+            .tint(DriftTheme.pink)
     }
 }
 

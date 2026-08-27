@@ -45,24 +45,12 @@ struct FrequencyOrb: View {
                 }
             }
 
-            orbitalRing(
-                color: DriftTheme.pink,
-                scale: 0.58,
-                rotation: animate ? 18 : -8,
-                lineWidth: max(2, size * 0.016)
-            )
-            orbitalRing(
-                color: DriftTheme.sage,
-                scale: 0.72,
-                rotation: animate ? -32 : -6,
-                lineWidth: max(1.5, size * 0.011)
-            )
-            orbitalRing(
-                color: DriftTheme.amber,
-                scale: 0.86,
-                rotation: animate ? 52 : 24,
-                lineWidth: max(1, size * 0.008)
-            )
+            note(color: DriftTheme.pink, scale: 0.30, rotation: -12)
+                .offset(x: -size * 0.20, y: animate ? -size * 0.14 : size * 0.02)
+            note(color: DriftTheme.sage, scale: 0.36, rotation: 8)
+                .offset(x: size * 0.09, y: animate ? size * 0.03 : -size * 0.13)
+            note(color: DriftTheme.amber, scale: 0.23, rotation: 16)
+                .offset(x: size * 0.25, y: animate ? -size * 0.20 : -size * 0.03)
 
             HStack(spacing: size * 0.026) {
                 ForEach(0..<5, id: \.self) { index in
@@ -87,24 +75,18 @@ struct FrequencyOrb: View {
         .accessibilityHidden(true)
     }
 
-    private func orbitalRing(
-        color: Color,
-        scale: CGFloat,
-        rotation: Double,
-        lineWidth: CGFloat
-    ) -> some View {
-        Ellipse()
-            .trim(from: 0.08, to: 0.78)
-            .stroke(
-                AngularGradient(
-                    colors: [.white.opacity(0.72), color.opacity(0.82), .white.opacity(0.18)],
-                    center: .center
-                ),
-                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+    private func note(color: Color, scale: CGFloat, rotation: Double) -> some View {
+        Image(systemName: "music.note")
+            .font(.system(size: size * scale, weight: .black, design: .rounded))
+            .foregroundStyle(
+                LinearGradient(
+                    colors: [.white.opacity(0.94), color.opacity(0.94)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
             )
-            .frame(width: size * scale, height: size * scale * 0.72)
+            .shadow(color: color.opacity(0.52), radius: size * 0.035, y: size * 0.018)
             .rotationEffect(.degrees(rotation))
-            .shadow(color: color.opacity(0.30), radius: size * 0.025)
     }
 
     private func blurredBlob(
@@ -130,9 +112,7 @@ struct FrequencyOrb: View {
             animate = false
             return
         }
-        // A complete out-and-back cycle takes 24 seconds, so the visual reads
-        // as breathing ambience instead of a music-player animation.
-        withAnimation(.easeInOut(duration: 12).repeatForever(autoreverses: true)) {
+        withAnimation(.easeInOut(duration: 1.25).repeatForever(autoreverses: true)) {
             animate = true
         }
     }

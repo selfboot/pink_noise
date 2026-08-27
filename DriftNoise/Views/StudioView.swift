@@ -62,7 +62,6 @@ struct StudioView: View {
                         }
                         HStack(spacing: 8) {
                             ForEach(SoundCharacterPreset.allCases) { preset in
-                                let isSelected = model.currentSoundCharacter == preset
                                 Button {
                                     guard purchases.isPro else {
                                         presentPaywallAfterDismiss()
@@ -71,30 +70,21 @@ struct StudioView: View {
                                     model.applySoundCharacter(preset)
                                     layers = model.layers
                                 } label: {
-                                    ZStack(alignment: .topTrailing) {
-                                        VStack(spacing: 5) {
-                                            Image(systemName: preset.symbol)
-                                                .font(.body.weight(.semibold))
-                                            Text(preset.title)
-                                                .font(.caption.weight(.semibold))
-                                        }
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 56)
-
-                                        if isSelected {
-                                            Image(systemName: "checkmark.circle.fill")
-                                                .font(.caption)
-                                                .padding(7)
-                                        }
+                                    VStack(spacing: 5) {
+                                        Image(systemName: preset.symbol)
+                                            .font(.system(size: 15, weight: .semibold))
+                                        Text(preset.title)
+                                            .font(.caption2.weight(.semibold))
                                     }
-                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 52)
                                     .background(
-                                        isSelected ? DriftTheme.violet : DriftTheme.secondarySurface,
+                                        DriftTheme.secondarySurface,
                                         in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     )
                                     .overlay {
                                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .stroke(isSelected ? Color.white.opacity(0.35) : DriftTheme.hairline)
+                                            .stroke(DriftTheme.hairline)
                                     }
                                 }
                                 .buttonStyle(.plain)
@@ -180,46 +170,23 @@ struct StudioView: View {
                         .buttonStyle(.plain)
                     }
 
+                    PlayButton(isPlaying: model.audio.isPlaying, action: model.togglePlayback)
+                        .padding(.vertical, 22)
                 }
                 .padding(18)
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.currentTitle)
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        Text(
-                            model.audio.isPlaying
-                                ? AppLocalization.string("Playing")
-                                : AppLocalization.string("Ready to play")
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    PlayButton(isPlaying: model.audio.isPlaying, size: 50, action: model.togglePlayback)
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 10)
-                .background(.ultraThinMaterial)
-                .overlay(alignment: .top) { Divider() }
-            }
             .driftBackground()
             .navigationTitle("Studio")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { cancelChanges() }
-                        .foregroundStyle(.secondary)
+                    Button("Cancel") { cancelChanges() }.foregroundStyle(DriftTheme.pink)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { showNamePrompt = true }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(DriftTheme.actionPink)
+                    Button("Save") { showNamePrompt = true }.foregroundStyle(DriftTheme.pink)
                 }
             }
             .alert("Save scene", isPresented: $showNamePrompt) {
