@@ -184,18 +184,17 @@ Environment player C ┘
 
 资产母版要求：
 
-- 48 kHz / 24-bit WAV 或 CAF 保存母版。
-- 上架资源可使用 ALAC/CAF 或 AAC，但必须在播放前解码为稳定帧边界。
-- 原始录音至少 2 分钟；MVP 循环单元建议 30–90 秒。
+- 优先使用 48 kHz 立体声现场录音；来源预览与处理后文件均登记 SHA-256。
+- 上架资源使用 48 kHz / 160 kbps AAC-LC，从清单登记的原始 CC0 预览直接生成（不对旧 AAC 二次转码），并在实时渲染前于非音频线程解码为稳定 PCM 帧。
+- 场所声打包时长至少 120 秒；自然声至少 55 秒；优先保留 60–240 秒的稳定实录段落。
 - 无人声、可识别音乐、广播或未经授权的商标提示音。
-- 综合响度目标约 -23 LUFS，True Peak 不高于 -3 dBTP。
+- 打包实录综合响度位于 -22.1 至 -18.0 LUFS，True Peak 不高于 -2.0 dBTP；运行时再按场景频谱与立体声布局相对颜色噪音校准。
 
 循环实现：
 
-- 预先记录 `loopStartFrame`、`loopEndFrame` 与 `crossfadeFrames`。
-- 使用 A/B 两个 player node 在尾部 2–5 秒交叉淡化。
-- 后台运行期间至少提前两个 buffer 调度下一段。
-- 资源解码失败时只静音该层，其他层继续；UI 提示可重试。
+- `AmbientLoopPolicy` 按场景定义 `crossfadeFrames`，在尾部与头部做 equal-power 重叠，并在绕回时跳过已经听过的头部帧。
+- 稳定纹理从避开尾部 overlap 的随机安全位置开始，包含明显起始语义的场景保留校准开头。
+- 资源解码失败时使用同场景程序化故障回退；其他层继续，实时线程不执行文件 I/O。
 
 ## 4.7 输出安全
 
@@ -221,7 +220,7 @@ options: [.mixWithOthers, .allowAirPlay, .allowBluetoothA2DP]
 - App 能力开启 Background Modes / Audio。
 - `mixWithOthers` 可在 Settings 关闭；关闭后重新激活 session。
 - 电话、Siri、系统闹钟中断：暂停渲染，收到 `.shouldResume` 且用户未手动暂停时恢复。
-- 耳机拔出：默认暂停；只有用户显式选择时才继续从扬声器播放。
+- 耳机拔出：默认保留播放意图并跟随系统输出路线；用户可显式选择暂停而不切外放。
 - 路线变化后重新读取 sample rate、channel count，并安全更新 DSP。
 - Media services reset 后重建 graph、恢复场景和计时剩余状态。
 

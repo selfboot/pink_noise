@@ -121,11 +121,28 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
     case thunder
     case ocean
     case wind
+    case summerNight = "summer_night"
+    case forestStream = "forest_stream"
+    case campfire
+    case forestMorning = "forest_morning"
     case fan
     case train
     case cabin
 
     var id: String { rawValue }
+
+    /// Library order follows the broad popularity pattern for sleep sounds:
+    /// steady rain and ocean first, then storm/fire, followed by water,
+    /// woodland and wind. Keep this independent from `allCases`, whose order
+    /// is also used by the real-time render command codec.
+    static func libraryKinds(in group: AmbientGroup) -> [AmbientKind] {
+        switch group {
+        case .nature:
+            [.rain, .ocean, .thunder, .campfire, .forestStream, .summerNight, .forestMorning, .wind]
+        case .places:
+            [.fan, .train, .cabin]
+        }
+    }
 
     var name: String {
         switch self {
@@ -133,6 +150,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: AppLocalization.string("Distant Thunder")
         case .ocean: AppLocalization.string("Ocean Low Tide")
         case .wind: AppLocalization.string("Night Wind")
+        case .summerNight: AppLocalization.string("Summer Night")
+        case .forestStream: AppLocalization.string("Forest Stream")
+        case .campfire: AppLocalization.string("Warm Campfire")
+        case .forestMorning: AppLocalization.string("Morning Forest")
         case .fan: AppLocalization.string("Box Fan")
         case .train: AppLocalization.string("Night Train")
         case .cabin: AppLocalization.string("Quiet Cabin")
@@ -145,6 +166,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: AppLocalization.string("Distant low rumbles")
         case .ocean: AppLocalization.string("Slow rolling surf")
         case .wind: AppLocalization.string("Soft moving air")
+        case .summerNight: AppLocalization.string("Crickets beneath the stars")
+        case .forestStream: AppLocalization.string("Gentle water over stones")
+        case .campfire: AppLocalization.string("Soft crackles and glowing embers")
+        case .forestMorning: AppLocalization.string("Birdsong at first light")
         case .fan: AppLocalization.string("Even mechanical hum")
         case .train: AppLocalization.string("Low rhythmic motion")
         case .cabin: AppLocalization.string("Steady travel hush")
@@ -153,7 +178,7 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
 
     var group: AmbientGroup {
         switch self {
-        case .rain, .thunder, .ocean, .wind: .nature
+        case .rain, .thunder, .ocean, .wind, .summerNight, .forestStream, .campfire, .forestMorning: .nature
         case .fan, .train, .cabin: .places
         }
     }
@@ -166,6 +191,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: "cloud.bolt.rain.fill"
         case .ocean: "water.waves"
         case .wind: "wind"
+        case .summerNight: "moon.stars.fill"
+        case .forestStream: "drop.fill"
+        case .campfire: "flame.fill"
+        case .forestMorning: "bird.fill"
         case .fan: "fan.fill"
         case .train: "tram.fill"
         case .cabin: "airplane"
@@ -180,6 +209,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: "richwise · Distant Thunder"
         case .ocean: "Noted451 · Atlantic Ocean Waves"
         case .wind: "NomadApe · Wind through trees"
+        case .summerNight: "widgetstudios · Night Woods"
+        case .forestStream: "BurghRecords · Gentle Stream"
+        case .campfire: "Spandau · campfire"
+        case .forestMorning: "SamsterBirdies · Dawn chorus"
         case .fan: "cwca · Fans in a Room"
         case .train: "Mixigodo · Train ride (inside the car)"
         case .cabin: "FillSoko · Airbus A330-300 cabin"
@@ -193,6 +226,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: path = "richwise/sounds/361401"
         case .ocean: path = "Noted451/sounds/531015"
         case .wind: path = "NomadApe/sounds/444921"
+        case .summerNight: path = "widgetstudios/sounds/532301"
+        case .forestStream: path = "BurghRecords/sounds/446019"
+        case .campfire: path = "Spandau/sounds/40699"
+        case .forestMorning: path = "SamsterBirdies/sounds/578523"
         case .fan: path = "cwca/sounds/671284"
         case .train: path = "Mixigodo/sounds/509145"
         case .cabin: path = "FillSoko/sounds/456092"
@@ -206,6 +243,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: "AmbientThunderPhoto"
         case .ocean: "AmbientOceanPhoto"
         case .wind: "AmbientWindPhoto"
+        case .summerNight: "AmbientSummerNightPhoto"
+        case .forestStream: "AmbientForestStreamPhoto"
+        case .campfire: "AmbientCampfirePhoto"
+        case .forestMorning: "AmbientForestMorningPhoto"
         case .fan: "AmbientFanPhoto"
         case .train: "AmbientTrainPhoto"
         case .cabin: "AmbientCabinPhoto"
@@ -214,17 +255,21 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
 
     var mixVolume: Double {
         switch self {
-        case .rain: 0.45
-        case .thunder: 0.57
-        case .ocean: 0.46
-        case .wind: 0.48
-        case .fan: 0.38
-        case .train: 0.32
-        case .cabin: 0.46
+        case .rain: 0.85
+        case .thunder: 0.93
+        case .ocean: 0.88
+        case .wind: 0.70
+        case .summerNight: 0.78
+        case .forestStream: 0.85
+        case .campfire: 0.85
+        case .forestMorning: 0.78
+        case .fan: 0.85
+        case .train: 0.73
+        case .cabin: 0.85
         }
     }
 
-    var previewVolume: Double { min(0.72, mixVolume * 1.35) }
+    var previewVolume: Double { min(0.94, mixVolume * 1.12) }
 
     var defaultTone: Double {
         switch self {
@@ -232,6 +277,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: 0.24
         case .ocean: 0.34
         case .wind: 0.44
+        case .summerNight: 0.64
+        case .forestStream: 0.46
+        case .campfire: 0.38
+        case .forestMorning: 0.66
         case .fan: 0.42
         case .train: 0.30
         case .cabin: 0.36
@@ -244,6 +293,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: 0.76
         case .ocean: 0.66
         case .wind: 0.50
+        case .summerNight: 0.40
+        case .forestStream: 0.52
+        case .campfire: 0.70
+        case .forestMorning: 0.34
         case .fan: 0.58
         case .train: 0.72
         case .cabin: 0.68
@@ -256,6 +309,10 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .thunder: Color(red: 0.72, green: 0.66, blue: 1.00)
         case .ocean: Color(red: 0.28, green: 0.78, blue: 0.82)
         case .wind: Color(red: 0.68, green: 0.82, blue: 0.88)
+        case .summerNight: Color(red: 0.58, green: 0.76, blue: 0.48)
+        case .forestStream: Color(red: 0.34, green: 0.78, blue: 0.68)
+        case .campfire: Color(red: 0.96, green: 0.56, blue: 0.30)
+        case .forestMorning: Color(red: 0.86, green: 0.74, blue: 0.42)
         case .fan: Color(red: 0.84, green: 0.69, blue: 0.52)
         case .train: Color(red: 0.94, green: 0.60, blue: 0.36)
         case .cabin: Color(red: 0.66, green: 0.74, blue: 0.98)
@@ -272,6 +329,14 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
             [Color(red: 0.06, green: 0.35, blue: 0.47), Color(red: 0.24, green: 0.69, blue: 0.68)]
         case .wind:
             [Color(red: 0.28, green: 0.40, blue: 0.48), Color(red: 0.60, green: 0.72, blue: 0.75)]
+        case .summerNight:
+            [Color(red: 0.05, green: 0.13, blue: 0.13), Color(red: 0.20, green: 0.42, blue: 0.28)]
+        case .forestStream:
+            [Color(red: 0.05, green: 0.27, blue: 0.25), Color(red: 0.28, green: 0.62, blue: 0.48)]
+        case .campfire:
+            [Color(red: 0.16, green: 0.09, blue: 0.08), Color(red: 0.68, green: 0.29, blue: 0.14)]
+        case .forestMorning:
+            [Color(red: 0.26, green: 0.38, blue: 0.28), Color(red: 0.76, green: 0.72, blue: 0.48)]
         case .fan:
             [Color(red: 0.31, green: 0.27, blue: 0.25), Color(red: 0.64, green: 0.51, blue: 0.39)]
         case .train:

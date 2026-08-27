@@ -1,4 +1,25 @@
+import AVFoundation
 import Foundation
+
+enum AudioRoutePolicy {
+    /// Ambient sound is commonly expected to keep a sleep/focus session alive
+    /// when Bluetooth disappears. Privacy-conscious listeners can still opt in
+    /// to pausing from Playback settings.
+    static let pauseOnDisconnectByDefault = false
+
+    static func isPersonalAudioOutput(_ port: AVAudioSession.Port) -> Bool {
+        switch port {
+        case .headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio:
+            true
+        default:
+            false
+        }
+    }
+
+    static func removedPersonalAudioOutput(_ outputs: [AVAudioSession.Port]) -> Bool {
+        outputs.contains(where: isPersonalAudioOutput)
+    }
+}
 
 enum PlaybackHealthEvent: String, Codable, Equatable {
     case ready
@@ -132,6 +153,23 @@ enum SoundCharacterPreset: String, CaseIterable, Identifiable {
                 result.warmth = Self.clamp(natural.warmth - 0.14)
             }
             return result
+        }
+    }
+
+    static func closest(to layers: [SoundLayer]) -> SoundCharacterPreset {
+        guard !layers.isEmpty else { return .natural }
+        return allCases.min { lhs, rhs in
+            distance(of: lhs, from: layers) < distance(of: rhs, from: layers)
+        } ?? .natural
+    }
+
+    private static func distance(
+        of preset: SoundCharacterPreset,
+        from layers: [SoundLayer]
+    ) -> Double {
+        let transformed = preset.apply(to: layers)
+        return zip(layers, transformed).reduce(0) { result, pair in
+            result + abs(pair.0.tone - pair.1.tone) + abs(pair.0.warmth - pair.1.warmth)
         }
     }
 

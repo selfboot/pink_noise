@@ -38,9 +38,10 @@ struct AmbientSceneArtwork: View {
     private var sceneBrightness: Double {
         guard colorScheme == .dark else { return -0.01 }
         switch kind {
-        case .train, .cabin: return 0.06
+        case .train, .cabin, .campfire: return 0.06
         case .fan: return 0.02
-        case .rain, .thunder, .ocean, .wind: return -0.02
+        case .forestMorning: return -0.01
+        case .rain, .thunder, .ocean, .wind, .summerNight, .forestStream: return -0.02
         }
     }
 }
@@ -67,6 +68,10 @@ private struct AmbientIllustratedScene: View {
             case .thunder: drawThunderScene(&context, size)
             case .ocean: drawOceanScene(&context, size)
             case .wind: drawWindScene(&context, size)
+            case .summerNight: drawWindScene(&context, size)
+            case .forestStream: drawOceanScene(&context, size)
+            case .campfire: drawCampfireScene(&context, size)
+            case .forestMorning: drawWindScene(&context, size)
             case .fan: drawFanScene(&context, size)
             case .train: drawTrainScene(&context, size)
             case .cabin: drawCabinScene(&context, size)
@@ -87,6 +92,14 @@ private struct AmbientIllustratedScene: View {
             return dark ? [Color(hex: 0x063A50), Color(hex: 0x168A91)] : [Color(hex: 0xA0DFDA), Color(hex: 0x238C9E)]
         case .wind:
             return dark ? [Color(hex: 0x243D4B), Color(hex: 0x638488)] : [Color(hex: 0xD4E4DB), Color(hex: 0x6E9B98)]
+        case .summerNight:
+            return dark ? [Color(hex: 0x07191B), Color(hex: 0x31543A)] : [Color(hex: 0xA9C8B0), Color(hex: 0x31543A)]
+        case .forestStream:
+            return dark ? [Color(hex: 0x0B3330), Color(hex: 0x3A765F)] : [Color(hex: 0xB6DDD0), Color(hex: 0x3A765F)]
+        case .campfire:
+            return dark ? [Color(hex: 0x1C0C08), Color(hex: 0x8B3C19)] : [Color(hex: 0xF0C29A), Color(hex: 0x8B3C19)]
+        case .forestMorning:
+            return dark ? [Color(hex: 0x263B2D), Color(hex: 0x8A7945)] : [Color(hex: 0xE5D9A4), Color(hex: 0x66805D)]
         case .fan:
             return dark ? [Color(hex: 0x312B2A), Color(hex: 0x735B48)] : [Color(hex: 0xF2D9BA), Color(hex: 0xB8845E)]
         case .train:
@@ -242,6 +255,21 @@ private struct AmbientIllustratedScene: View {
         context.fill(wing, with: .color(ink.opacity(0.62)))
         context.stroke(Path(roundedRect: window.insetBy(dx: -5, dy: -5), cornerRadius: window.width * 0.46), with: .color(ink.opacity(0.54)), lineWidth: 6)
         context.fill(Path(CGRect(x: 0, y: size.height * 0.76, width: size.width, height: size.height * 0.24)), with: .color(shadow.opacity(0.45)))
+    }
+
+    private func drawCampfireScene(_ context: inout GraphicsContext, _ size: CGSize) {
+        context.fill(Path(CGRect(x: 0, y: size.height * 0.68, width: size.width, height: size.height * 0.32)), with: .color(shadow.opacity(0.56)))
+        let center = CGPoint(x: size.width * 0.52, y: size.height * 0.67)
+        context.fill(Path(ellipseIn: CGRect(x: center.x - 42, y: center.y - 9, width: 84, height: 20)), with: .color(Color(hex: 0xFF8B36).opacity(0.34)))
+        for index in 0..<3 {
+            var flame = Path()
+            let x = center.x + CGFloat(index - 1) * 15
+            flame.move(to: CGPoint(x: x - 12, y: center.y))
+            flame.addQuadCurve(to: CGPoint(x: x, y: center.y - CGFloat(62 - index * 9)), control: CGPoint(x: x - 9, y: center.y - 38))
+            flame.addQuadCurve(to: CGPoint(x: x + 12, y: center.y), control: CGPoint(x: x + 10, y: center.y - 30))
+            flame.closeSubpath()
+            context.fill(flame, with: .color(Color(hex: index == 1 ? 0xFFF1B0 : 0xFF7A2E).opacity(0.82)))
+        }
     }
 }
 

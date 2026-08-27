@@ -8,15 +8,20 @@
 
 /* Begin PBXBuildFile section */
 		04F219389D47ADEA3477DFC4 /* rain.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 5F39DAE1DBABF284336D2CF1 /* rain.m4a */; };
+		090EBD3E3B79C1BAA9D178F6 /* DriftControlIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4BBC0E82473F9A5145EEE4F /* DriftControlIntent.swift */; };
 		120C97CB7A52D93667F47791 /* AudioEngineController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6150F3E107AA1B7368E670 /* AudioEngineController.swift */; };
+		1550195EFDF59EAD09AEDBA5 /* FeedbackMailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAE2DA8E23A0672EA602CA3 /* FeedbackMailView.swift */; };
+		1B1F6A5462ED40EC7C9F1591 /* forest_morning.m4a in Resources */ = {isa = PBXBuildFile; fileRef = DBDD749B5D29BE81E9FE50FD /* forest_morning.m4a */; };
 		255DE122F2344682625A2C72 /* AirPlayRouteButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDFEFD4AE5CCA12B95B81F28 /* AirPlayRouteButton.swift */; };
 		3C11E0430E9659F1FDC65BC1 /* AmbientSceneArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472696D837B386DE6896C9FB /* AmbientSceneArtwork.swift */; };
 		3C4E994F1E4FD8A11B7460CE /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395D8E93B176BCBA69217726 /* PaywallView.swift */; };
 		4479DFC15AD30A77AC5EC5C6 /* DriftNoiseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE0651C558D727CD1E17651 /* DriftNoiseUITests.swift */; };
 		5C0DB300481BA02FEAF54C14 /* SavedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E589205F15E3394CDD2038 /* SavedView.swift */; };
+		6173C9D0F9AC753669AFD438 /* summer_night.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 858D9A1CB99E66AC14B5689B /* summer_night.m4a */; };
 		61C893AECEAD3ABD4330CA62 /* SoundsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A6D6ADEA88D6F3EF6A803B /* SoundsView.swift */; };
 		6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F26034FB65C20FEAE9958627 /* OnboardingView.swift */; };
 		6A4B1D9836062125CC8A75D3 /* AudioRenderCommandQueue.c in Sources */ = {isa = PBXBuildFile; fileRef = 5E9BEBA7091B9A950EF2040D /* AudioRenderCommandQueue.c */; };
+		6DE26757570F7AC1A0132CDD /* DriftControlIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4BBC0E82473F9A5145EEE4F /* DriftControlIntent.swift */; };
 		7110313B1247ACAF46BE4C1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F7BDBCC4A0A4B90A07F22174 /* PrivacyInfo.xcprivacy */; };
 		7591AC96E7DFAEE7CE7C7B56 /* DriftControlsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */; };
 		75A71CEE2117B01CA1B5B9FF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B67A9E503E8F868D5FF617 /* SettingsView.swift */; };
@@ -29,6 +34,7 @@
 		98EC6126AA6DBE2B772C5180 /* SceneRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 501C15C5D60E7718C74BF41A /* SceneRecord.swift */; };
 		AB69DA91CDB1BD6A0801F7A6 /* NoiseRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */; };
 		B21651B42CEAFEFE23F86F3F /* ocean.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 1A14BA38768E653AA67AF5CB /* ocean.m4a */; };
+		B2FF952E97399E7A39878E89 /* campfire.m4a in Resources */ = {isa = PBXBuildFile; fileRef = E7F0D186B328F1E96C45BFC2 /* campfire.m4a */; };
 		B68347D302A035DDBFA500BF /* train.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B2599BCA3C9B970D9D1059E6 /* train.m4a */; };
 		B9E918843DEA954A549C28D8 /* SoundModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCE043E7E59FADA62828F66 /* SoundModels.swift */; };
 		BC30B01E6826FDECF158276C /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E00B4842F2F65DFF8BA5F43 /* PurchaseManager.swift */; };
@@ -43,6 +49,7 @@
 		D03841B713A9EA065E1F5986 /* DiagnosticLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6024EA7B3BE544DF05408EF /* DiagnosticLog.swift */; };
 		D3747D3A523CFFBAE49883C0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9D92EEC50BF0197C96A66E65 /* Localizable.strings */; };
 		D6E706979AC153F86EFE1F73 /* cabin.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 3EFD6C60F86C4ABC613619D7 /* cabin.m4a */; };
+		DBB24348783AAE049192BCC0 /* forest_stream.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D43F918004AA079C4B8399A0 /* forest_stream.m4a */; };
 		DF9BD60C2EE9AD34A1E442A5 /* FrequencyOrb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */; };
 		E2BDF399496FB005D21CD3B3 /* NoiseTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */; };
 		E350F820FB37342677CE27D6 /* DriftControlsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1521E799D116FB38C3064837 /* DriftControlsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -96,6 +103,7 @@
 		1521E799D116FB38C3064837 /* DriftControlsExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DriftControlsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A14BA38768E653AA67AF5CB /* ocean.m4a */ = {isa = PBXFileReference; path = ocean.m4a; sourceTree = "<group>"; };
 		1E2458202B8FA16CE1FC955B /* PlaybackModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackModels.swift; sourceTree = "<group>"; };
+		1FAE2DA8E23A0672EA602CA3 /* FeedbackMailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackMailView.swift; sourceTree = "<group>"; };
 		2308F5F1BDEB1BDC45C96F8D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2A9C978585B651D8E646A566 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		2C26D08E655E45F23BFC056B /* thunder.m4a */ = {isa = PBXFileReference; path = thunder.m4a; sourceTree = "<group>"; };
@@ -119,6 +127,7 @@
 		739A5488C8AF2F8808E05C57 /* wind.m4a */ = {isa = PBXFileReference; path = wind.m4a; sourceTree = "<group>"; };
 		7D483A6E3A2175BD74ED3B6C /* DriftTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftTheme.swift; sourceTree = "<group>"; };
 		81E589205F15E3394CDD2038 /* SavedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedView.swift; sourceTree = "<group>"; };
+		858D9A1CB99E66AC14B5689B /* summer_night.m4a */ = {isa = PBXFileReference; path = summer_night.m4a; sourceTree = "<group>"; };
 		9A9CF276541B3C8E4E557129 /* StudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioView.swift; sourceTree = "<group>"; };
 		B2599BCA3C9B970D9D1059E6 /* train.m4a */ = {isa = PBXFileReference; path = train.m4a; sourceTree = "<group>"; };
 		B2C550BC83C2DE56E74B82AB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -132,12 +141,16 @@
 		D25FAB1DBA9E6BDF26D39F12 /* DriftNoiseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftNoiseApp.swift; sourceTree = "<group>"; };
 		D341224C2434E28E6DA81046 /* DriftNoise.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DriftNoise.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseTile.swift; sourceTree = "<group>"; };
+		D43F918004AA079C4B8399A0 /* forest_stream.m4a */ = {isa = PBXFileReference; path = forest_stream.m4a; sourceTree = "<group>"; };
 		DBCE043E7E59FADA62828F66 /* SoundModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundModels.swift; sourceTree = "<group>"; };
+		DBDD749B5D29BE81E9FE50FD /* forest_morning.m4a */ = {isa = PBXFileReference; path = forest_morning.m4a; sourceTree = "<group>"; };
 		DC16175040CEF07344C8DEF5 /* DriftNoise-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "DriftNoise-Bridging-Header.h"; sourceTree = "<group>"; };
 		E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftControlsBundle.swift; sourceTree = "<group>"; };
 		E4A5959063193B00DA475D5E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E7F0D186B328F1E96C45BFC2 /* campfire.m4a */ = {isa = PBXFileReference; path = campfire.m4a; sourceTree = "<group>"; };
 		EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackControls.swift; sourceTree = "<group>"; };
 		F26034FB65C20FEAE9958627 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		F4BBC0E82473F9A5145EEE4F /* DriftControlIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriftControlIntent.swift; sourceTree = "<group>"; };
 		F5C100F6FE95D75574265A48 /* fan.m4a */ = {isa = PBXFileReference; path = fan.m4a; sourceTree = "<group>"; };
 		F676FC8CE9DED81B23EC737B /* NoiseRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseRenderer.swift; sourceTree = "<group>"; };
 		F6B67A9E503E8F868D5FF617 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -191,6 +204,7 @@
 		44E41691D50B1B3FC287E674 /* DriftControlsExtension */ = {
 			isa = PBXGroup;
 			children = (
+				F4BBC0E82473F9A5145EEE4F /* DriftControlIntent.swift */,
 				E1F46B0705F5E701A1305662 /* DriftControlsBundle.swift */,
 				2A9C978585B651D8E646A566 /* Info.plist */,
 			);
@@ -231,6 +245,7 @@
 			isa = PBXGroup;
 			children = (
 				B6024EA7B3BE544DF05408EF /* DiagnosticLog.swift */,
+				1FAE2DA8E23A0672EA602CA3 /* FeedbackMailView.swift */,
 			);
 			path = Diagnostics;
 			sourceTree = "<group>";
@@ -259,9 +274,13 @@
 			isa = PBXGroup;
 			children = (
 				3EFD6C60F86C4ABC613619D7 /* cabin.m4a */,
+				E7F0D186B328F1E96C45BFC2 /* campfire.m4a */,
 				F5C100F6FE95D75574265A48 /* fan.m4a */,
+				DBDD749B5D29BE81E9FE50FD /* forest_morning.m4a */,
+				D43F918004AA079C4B8399A0 /* forest_stream.m4a */,
 				1A14BA38768E653AA67AF5CB /* ocean.m4a */,
 				5F39DAE1DBABF284336D2CF1 /* rain.m4a */,
+				858D9A1CB99E66AC14B5689B /* summer_night.m4a */,
 				2C26D08E655E45F23BFC056B /* thunder.m4a */,
 				B2599BCA3C9B970D9D1059E6 /* train.m4a */,
 				739A5488C8AF2F8808E05C57 /* wind.m4a */,
@@ -472,9 +491,13 @@
 				D3747D3A523CFFBAE49883C0 /* Localizable.strings in Resources */,
 				7110313B1247ACAF46BE4C1E /* PrivacyInfo.xcprivacy in Resources */,
 				D6E706979AC153F86EFE1F73 /* cabin.m4a in Resources */,
+				B2FF952E97399E7A39878E89 /* campfire.m4a in Resources */,
 				85322E07E7A7AF82A4EEC400 /* fan.m4a in Resources */,
+				1B1F6A5462ED40EC7C9F1591 /* forest_morning.m4a in Resources */,
+				DBB24348783AAE049192BCC0 /* forest_stream.m4a in Resources */,
 				B21651B42CEAFEFE23F86F3F /* ocean.m4a in Resources */,
 				04F219389D47ADEA3477DFC4 /* rain.m4a in Resources */,
+				6173C9D0F9AC753669AFD438 /* summer_night.m4a in Resources */,
 				F73A7B22D231EE67C138E827 /* thunder.m4a in Resources */,
 				B68347D302A035DDBFA500BF /* train.m4a in Resources */,
 				89FD733F77E19ABE61473FAD /* wind.m4a in Resources */,
@@ -503,7 +526,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "#!/bin/sh\n\nset -eu\n\nproject_root=${SRCROOT:-$(pwd)}\nmanifest=\"$project_root/Product/Audio-Generation-Manifest.json\"\naudio_root=\"$project_root/DriftNoise/AudioSamples\"\n\nif [ ! -f \"$manifest\" ]; then\n  echo \"error: Missing audio provenance manifest: $manifest\"\n  exit 1\nfi\n\n/usr/bin/plutil -convert xml1 -o /dev/null \"$manifest\"\n\nfor generator in white pink brown green grey blue; do\n  if ! /usr/bin/grep -q \"\\\"$generator\\\"\" \"$manifest\"; then\n    echo \"error: Audio manifest is missing procedural generator '$generator'\"\n    exit 1\n  fi\ndone\n\nexpected_files=\"rain.m4a thunder.m4a ocean.m4a wind.m4a fan.m4a train.m4a cabin.m4a\"\nfor filename in $expected_files; do\n  path=\"$audio_root/$filename\"\n  if [ ! -f \"$path\" ]; then\n    echo \"error: Missing registered ambient audio: $path\"\n    exit 1\n  fi\n  digest=$(/usr/bin/shasum -a 256 \"$path\" | /usr/bin/awk '{print $1}')\n  if ! /usr/bin/grep -q \"$digest\" \"$manifest\"; then\n    echo \"error: Ambient audio hash is not registered or changed: $filename ($digest)\"\n    exit 1\n  fi\ndone\n\naudio_count=$(/usr/bin/find \"$project_root/DriftNoise\" -type f \\( \\\n  -iname '*.wav' -o -iname '*.caf' -o -iname '*.aif' -o -iname '*.aiff' \\\n  -o -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.aac' \\\n\\) -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')\n\nif [ \"$audio_count\" -ne 7 ]; then\n  echo \"error: Expected exactly 7 registered ambient files; found $audio_count\"\n  exit 1\nfi\n\necho \"Validated 6 procedural generators and 7 hash-registered CC0 ambient recordings.\"\n";
+			shellScript = "#!/bin/sh\n\nset -eu\n\nproject_root=${SRCROOT:-$(pwd)}\nmanifest=\"$project_root/Product/Audio-Generation-Manifest.json\"\naudio_root=\"$project_root/DriftNoise/AudioSamples\"\n\nif [ ! -f \"$manifest\" ]; then\n  echo \"error: Missing audio provenance manifest: $manifest\"\n  exit 1\nfi\n\n/usr/bin/plutil -convert xml1 -o /dev/null \"$manifest\"\n\nfor generator in white pink brown green grey blue; do\n  if ! /usr/bin/grep -q \"\\\"$generator\\\"\" \"$manifest\"; then\n    echo \"error: Audio manifest is missing procedural generator '$generator'\"\n    exit 1\n  fi\ndone\n\nexpected_files=\"rain.m4a thunder.m4a ocean.m4a wind.m4a summer_night.m4a forest_stream.m4a campfire.m4a forest_morning.m4a fan.m4a train.m4a cabin.m4a\"\nfor filename in $expected_files; do\n  path=\"$audio_root/$filename\"\n  if [ ! -f \"$path\" ]; then\n    echo \"error: Missing registered ambient audio: $path\"\n    exit 1\n  fi\n  digest=$(/usr/bin/shasum -a 256 \"$path\" | /usr/bin/awk '{print $1}')\n  if ! /usr/bin/grep -q \"$digest\" \"$manifest\"; then\n    echo \"error: Ambient audio hash is not registered or changed: $filename ($digest)\"\n    exit 1\n  fi\ndone\n\naudio_count=$(/usr/bin/find \"$project_root/DriftNoise\" -type f \\( \\\n  -iname '*.wav' -o -iname '*.caf' -o -iname '*.aif' -o -iname '*.aiff' \\\n  -o -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.aac' \\\n\\) -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')\n\nif [ \"$audio_count\" -ne 11 ]; then\n  echo \"error: Expected exactly 11 registered ambient files; found $audio_count\"\n  exit 1\nfi\n\necho \"Validated 6 procedural generators and 11 hash-registered CC0 ambient recordings.\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -512,6 +535,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6DE26757570F7AC1A0132CDD /* DriftControlIntent.swift in Sources */,
 				7591AC96E7DFAEE7CE7C7B56 /* DriftControlsBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -526,10 +550,12 @@
 				120C97CB7A52D93667F47791 /* AudioEngineController.swift in Sources */,
 				6A4B1D9836062125CC8A75D3 /* AudioRenderCommandQueue.c in Sources */,
 				D03841B713A9EA065E1F5986 /* DiagnosticLog.swift in Sources */,
+				090EBD3E3B79C1BAA9D178F6 /* DriftControlIntent.swift in Sources */,
 				CA521E0C124F555D1D5DE3F5 /* DriftControls.swift in Sources */,
 				EF7D172E5196FC713DF4FED6 /* DriftNoiseApp.swift in Sources */,
 				BDCB8E2D4DD6F709CE95AFA2 /* DriftShortcuts.swift in Sources */,
 				76B433F88732A917BFBB9755 /* DriftTheme.swift in Sources */,
+				1550195EFDF59EAD09AEDBA5 /* FeedbackMailView.swift in Sources */,
 				DF9BD60C2EE9AD34A1E442A5 /* FrequencyOrb.swift in Sources */,
 				CBE312CF2DB2A947E183A9C9 /* ListenView.swift in Sources */,
 				AB69DA91CDB1BD6A0801F7A6 /* NoiseRenderer.swift in Sources */,
@@ -670,7 +696,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -806,7 +832,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 22;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

@@ -20,7 +20,7 @@ for generator in white pink brown green grey blue; do
   fi
 done
 
-expected_files="rain.m4a thunder.m4a ocean.m4a wind.m4a fan.m4a train.m4a cabin.m4a"
+expected_files="rain.m4a thunder.m4a ocean.m4a wind.m4a summer_night.m4a forest_stream.m4a campfire.m4a forest_morning.m4a fan.m4a train.m4a cabin.m4a"
 for filename in $expected_files; do
   path="$audio_root/$filename"
   if [ ! -f "$path" ]; then
@@ -39,9 +39,9 @@ audio_count=$(/usr/bin/find "$project_root/DriftNoise" -type f \( \
   -o -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.aac' \
 \) -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')
 
-if [ "$audio_count" -ne 7 ]; then
-  echo "error: Expected exactly 7 registered ambient files; found $audio_count"
+if [ "$audio_count" -ne 11 ]; then
+  echo "error: Expected exactly 11 registered ambient files; found $audio_count"
   exit 1
 fi
 
-echo "Validated 6 procedural generators and 7 hash-registered CC0 ambient recordings."
+echo "Validated 6 procedural generators and 11 hash-registered CC0 ambient recordings."

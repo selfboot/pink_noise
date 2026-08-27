@@ -17,6 +17,10 @@
 "Studio" = "混音室";
 "AirPlay" = "隔空播放";
 "For tonight" = "今晚推荐";
+"Play last" = "播放上次";
+"Current mix · 60 min" = "当前混音 · 60 分钟";
+"Current mix · %d min" = "当前混音 · %d 分钟";
+"Current mix · until %@" = "当前混音 · 播放至 %@";
 "See all" = "查看全部";
 
 "A small library, shaped for how you want to feel." = "精选声音，陪你进入想要的状态。";
@@ -120,6 +124,7 @@
 "Mix with other audio" = "与其他音频同时播放";
 "Keep Mix with Other Audio off for reliable Lock Screen and Control Center playback controls." = "关闭“与其他音频同时播放”可确保锁屏和控制中心稳定显示播放控件。";
 "Pause when headphones disconnect" = "耳机断开时暂停";
+"Pause instead of switching to speaker" = "耳机断开时暂停，不切外放";
 "Master volume" = "主音量";
 "Experience" = "体验";
 "Appearance" = "外观";
@@ -138,6 +143,12 @@
 "Drift is not a medical product. Keep the volume comfortable and pause if you feel discomfort." = "Drift 不是医疗产品。请保持舒适音量，如有不适请停止播放。";
 "About" = "关于";
 "Support" = "支持";
+"Feedback" = "反馈";
+"Mail is not configured" = "尚未配置邮件";
+"Open feedback page" = "打开反馈页面";
+"Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page." = "请先在 Apple 邮件中设置账户，以便发送带诊断附件的反馈；也可以改用反馈页面。";
+"Please describe what happened and how to reproduce it. A local diagnostics file is attached automatically; it contains technical playback events but no scene names or other text you entered." = "请描述问题现象和复现步骤。邮件已自动附上本地诊断文件；其中只有技术播放事件，不包含场景名称或你输入的其他文字。";
+"Includes app, device, audio route and playback recovery details plus up to 200 local technical events. Scene names and other user text are never included." = "包含 App、设备、音频路由、播放恢复状态，以及最多 200 条本地技术事件；不会包含场景名称或你输入的其他文字。";
 "Version" = "版本";
 "Generated on your device · Nothing to sync" = "设备本地生成 · 无需同步";
 
@@ -177,9 +188,17 @@
 "Places" = "场所声";
 "Distant Thunder" = "远处雷声";
 "Ocean Low Tide" = "低潮海浪";
+"Summer Night" = "夏夜虫鸣";
+"Forest Stream" = "林间溪流";
+"Warm Campfire" = "温暖篝火";
+"Morning Forest" = "清晨鸟鸣";
 "Box Fan" = "箱式风扇";
 "Night Train" = "夜间列车";
 "Fine, steady rainfall" = "细密稳定的雨声";
+"Crickets beneath the stars" = "星空下的真实虫鸣";
+"Gentle water over stones" = "轻柔水声流过林间石滩";
+"Soft crackles and glowing embers" = "木柴轻响，余火温暖";
+"Birdsong at first light" = "晨光中的真实鸟鸣";
 "Distant low rumbles" = "远处低沉轰鸣";
 "Slow rolling surf" = "缓慢起伏的海浪";
 "Soft moving air" = "柔和流动的空气声";
@@ -223,6 +242,7 @@
 "Works offline · Nothing to sync" = "离线可用 · 无需同步";
 "Keep the volume at a comfortable level" = "请将音量保持在舒适水平";
 "Audio paused when headphones disconnected." = "耳机断开，音频已暂停。";
+"Audio continued on the available output." = "已自动切换到当前可用音频输出。";
 "Back" = "返回";
 "Continue" = "继续";
 "SHAPE THE SOUND" = "塑造声音";

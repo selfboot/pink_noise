@@ -6,7 +6,7 @@ Drift uses the `audio` background mode only after the user deliberately starts a
 
 ## Audio content and licensing
 
-White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-owned DSP code. Rain, Thunder, Ocean, Wind, Box Fan, Night Train and Quiet Cabin use seven bundled CC0 1.0 field recordings with a procedural fallback. Places also add a quiet app-owned scene-identity layer so fan harmonics, train rhythm and aircraft engine beating remain distinguishable on phone speakers. `Audio-Generation-Manifest.json` records the source page, author, license and SHA-256 digest for every file; the build fails if a bundled recording is missing or its digest changes without a manifest update.
+White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-owned DSP code. Rain, Thunder, Ocean, Wind, Summer Night, Forest Stream, Campfire, Morning Forest, Box Fan, Night Train and Quiet Cabin use eleven bundled CC0 1.0 field recordings with a procedural fallback. Places also add a quiet app-owned scene-identity layer so fan harmonics, train rhythm and aircraft engine beating remain distinguishable on phone speakers. `Audio-Generation-Manifest.json` records the source page, author, license and SHA-256 digest for every file; the build fails if a bundled recording is missing or its digest changes without a manifest update.
 
 ## In-app purchase
 
@@ -14,7 +14,7 @@ Drift Pro is one non-consumable, one-time purchase delivered through RevenueCat 
 
 ## Privacy
 
-Drift has no account, advertising, behavioral analytics, microphone access, HealthKit access or cloud sync. Mixes and preferences stay on the device. RevenueCat receives an anonymous app-scoped identifier and purchase history only to deliver and analyze the one-time purchase; it is not linked to the user's identity and is not used for tracking. A user can explicitly export up to 200 local technical diagnostic events; diagnostics exclude scene names and other user-entered text.
+Drift has no account, advertising, behavioral analytics, microphone access, HealthKit access or cloud sync. Mixes and preferences stay on the device. RevenueCat receives an anonymous app-scoped identifier and purchase history only to deliver and analyze the one-time purchase; it is not linked to the user's identity and is not used for tracking. A user can explicitly export a local diagnostic report or open the Feedback mail composer, which attaches the same report. It contains the app/system version, generic device family, audio route types, playback/recovery state, and up to 200 local technical events. Diagnostics exclude scene names, audio-device names, identifiers, and other user-entered text.
 
 ## Regulatory status
 

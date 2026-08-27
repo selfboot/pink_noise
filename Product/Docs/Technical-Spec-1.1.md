@@ -17,7 +17,7 @@ AppModel
 └── ShortcutRequestStore
 
 DriftControlsExtension (iOS 18+)
-└── ControlWidget -> AudioPlaybackIntent -> validated deep link -> host App
+└── ControlWidget -> shared OpenIntent -> host App -> validated preset request
 ```
 
 Widget 扩展只声明系统控件和 App Intent，不持有 `AVAudioEngine`、SwiftData 容器或 RevenueCat。真正的播放与权益判断都在主 App。
@@ -56,7 +56,7 @@ struct NowPlayingPresentation: Equatable {
 - 新 target：`DriftControlsExtension`，deployment target iOS 18.0。
 - extension point：`com.apple.widgetkit-extension`。
 - 控件 bundle 声明三个 `StaticControlConfiguration`，分别对应三个内置场景。
-- intent 遵循 `AudioPlaybackIntent`；`perform()` 返回 `OpenURLIntent(driftnoise://play/<preset>)`。
+- intent 遵循 `OpenIntent`，并同时加入主 App 与 Widget Extension target；`perform()` 写入经过枚举校验的 preset 请求，由主 App 消费后播放。
 - 主 App 只接受 `driftnoise` scheme、`play` host 与枚举中存在的 preset，冷/热启动都由 `onOpenURL` 进入现有权益和播放流程。
 - URL 不包含用户文本、音量或任意文件路径；非法 URL 只记录技术事件并忽略。
 

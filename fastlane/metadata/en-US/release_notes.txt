@@ -1,1 +1,1 @@
-Welcome to Drift — an offline sound space for sleep, focus, and calm. Explore six noise colors, immersive nature and place recordings, custom two-sound mixes, saved scenes, and gentle timers.
+Headphone and Bluetooth disconnections now hand playback smoothly to the available output when the pause-on-disconnect setting is off. Settings now offers Feedback by email with an automatically attached, privacy-conscious diagnostic report. Nature sounds remain clearer and better balanced, with seamless offline recordings and distinct scene artwork.

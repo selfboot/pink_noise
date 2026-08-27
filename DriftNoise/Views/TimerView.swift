@@ -123,6 +123,7 @@ struct TimerView: View {
                         }
                         .padding()
                         .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        .accessibilityIdentifier("timer.active")
                     }
                 }
                 .padding(18)

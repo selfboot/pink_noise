@@ -11,44 +11,10 @@ struct DriftControlsBundle: WidgetBundle {
     }
 }
 
-private enum DriftControlPreset: String, AppEnum {
-    case deepRest
-    case softFocus
-    case quietCabin
-
-    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Drift Scene")
-    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .deepRest: "Deep Rest",
-        .softFocus: "Soft Focus",
-        .quietCabin: "Quiet Cabin"
-    ]
-
-    var path: String { rawValue }
-}
-
-private struct StartDriftControlIntent: AudioPlaybackIntent {
-    static let title: LocalizedStringResource = "Start Drift Scene"
-    static let description = IntentDescription("Starts an offline Drift sound scene.")
-
-    @Parameter(title: "Scene")
-    var preset: DriftControlPreset
-
-    init() {}
-
-    init(preset: DriftControlPreset) {
-        self.preset = preset
-    }
-
-    func perform() async throws -> some IntentResult & OpensIntent {
-        let url = URL(string: "driftnoise://play/\(preset.path)")!
-        return .result(opensIntent: OpenURLIntent(url))
-    }
-}
-
 private struct DeepRestControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.daemonzhao.driftnoise.control.deepRest") {
-            ControlWidgetButton(action: StartDriftControlIntent(preset: .deepRest)) {
+            ControlWidgetButton(action: OpenDriftControlIntent(target: .deepRest)) {
                 Label("Deep Rest", systemImage: "moon.stars.fill")
             }
         }
@@ -60,7 +26,7 @@ private struct DeepRestControl: ControlWidget {
 private struct SoftFocusControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.daemonzhao.driftnoise.control.softFocus") {
-            ControlWidgetButton(action: StartDriftControlIntent(preset: .softFocus)) {
+            ControlWidgetButton(action: OpenDriftControlIntent(target: .softFocus)) {
                 Label("Soft Focus", systemImage: "scope")
             }
         }
@@ -72,7 +38,7 @@ private struct SoftFocusControl: ControlWidget {
 private struct QuietCabinControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.daemonzhao.driftnoise.control.quietCabin") {
-            ControlWidgetButton(action: StartDriftControlIntent(preset: .quietCabin)) {
+            ControlWidgetButton(action: OpenDriftControlIntent(target: .quietCabin)) {
                 Label("Quiet Cabin", systemImage: "airplane")
             }
         }

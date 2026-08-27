@@ -44,9 +44,12 @@ final class AppModel {
     @ObservationIgnored private var shortcutObserver: NSObjectProtocol?
     @ObservationIgnored private var previewRestoreWasPlaying = false
     @ObservationIgnored private var previewRestoreGain = 1.0
+    @ObservationIgnored private var previewTimerWasActive = false
+    @ObservationIgnored private var previewTimerCompletionCount = 0
     @ObservationIgnored private var remoteScenes: [SoundSceneSnapshot] = []
     private var activeSceneID: UUID?
     private var activeSceneName: String?
+    private(set) var lastTimerRoutine: TimerRoutine?
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -80,6 +83,12 @@ final class AppModel {
             ? true
             : UserDefaults.standard.bool(forKey: Keys.volumeReminder)
         autoPlayOnLaunch = UserDefaults.standard.bool(forKey: Keys.autoPlayOnLaunch)
+        if arguments.contains("-driftResetTimerRoutine") {
+            UserDefaults.standard.removeObject(forKey: Keys.lastTimerRoutine)
+        }
+        lastTimerRoutine = UserDefaults.standard.data(forKey: Keys.lastTimerRoutine).flatMap {
+            try? JSONDecoder().decode(TimerRoutine.self, from: $0)
+        }
         activeSceneID = UserDefaults.standard.string(forKey: Keys.activeSceneID).flatMap(UUID.init(uuidString:))
         activeSceneName = UserDefaults.standard.string(forKey: Keys.activeSceneName)
         let defaultLayers = [
@@ -149,8 +158,14 @@ final class AppModel {
             audio.setTimerPresentation(remainingText: nil)
             DiagnosticLog.shared.record("timer.ended_after_restore")
         }
+        let timerExpiredWhileAppWasNotRunning = sleepTimer.didExpireWhileAppWasNotRunning
+        if timerExpiredWhileAppWasNotRunning {
+            DiagnosticLog.shared.record("timer.expired_while_app_not_running")
+        }
         if arguments.contains("-driftAutoPlay")
-            || (hasCompletedOnboarding && autoPlayOnLaunch) {
+            || (hasCompletedOnboarding
+                && autoPlayOnLaunch
+                && !timerExpiredWhileAppWasNotRunning) {
             audio.play()
         }
     }
@@ -301,6 +316,15 @@ final class AppModel {
         audio.play()
     }
 
+    func requestSoundCharacter(_ preset: SoundCharacterPreset, isPro: Bool) {
+        guard isPro else {
+            pendingPremiumAction = .applySoundCharacter(preset)
+            showPaywall = true
+            return
+        }
+        applySoundCharacter(preset)
+    }
+
     func requestReplacement(layerID: UUID, source: SoundSource, isPro: Bool) {
         guard !source.isPro || isPro else {
             pendingPremiumAction = .replaceLayer(layerID, source)
@@ -326,6 +350,8 @@ final class AppModel {
         case .applyPreset(let preset):
             applyPreset(preset)
             audio.play()
+        case .applySoundCharacter(let preset):
+            applySoundCharacter(preset)
         case .playScene(let snapshot):
             playScene(snapshot)
         }
@@ -519,6 +545,22 @@ final class AppModel {
         notifySuccess()
     }
 
+    var currentSoundCharacter: SoundCharacterPreset {
+        SoundCharacterPreset.closest(to: layers)
+    }
+
+    func playLastRoutine(isPro: Bool) {
+        let routine = lastTimerRoutine ?? .duration(minutes: 60, fadeMinutes: 5)
+        let safeFade = isPro ? routine.fadeMinutes : 5
+        switch routine.mode {
+        case .duration:
+            startTimer(minutes: routine.minutes ?? 60, fadeMinutes: safeFade)
+        case .clockTime:
+            startTimer(endingAt: routine.nextEndDate(), fadeMinutes: safeFade)
+        }
+        audio.play()
+    }
+
     func previewLockedSource(_ source: SoundSource, durationSeconds: Double = 30) {
         guard source.isPro else { return }
         if previewingSource == source {
@@ -528,6 +570,8 @@ final class AppModel {
         stopPreview()
         previewRestoreWasPlaying = audio.isPlaying
         previewRestoreGain = audio.currentRuntimeGain
+        previewTimerWasActive = sleepTimer.isActive
+        previewTimerCompletionCount = sleepTimer.completionCount
         previewingSource = source
         let previewLayer: SoundLayer
         if case .ambient(let kind) = source {
@@ -631,7 +675,23 @@ final class AppModel {
         previewTask = nil
         previewingSource = nil
         audio.setScene(title: currentTitle, layers: layers)
-        audio.setRuntimeGain(previewRestoreGain)
+        if sleepTimer.completionCount > previewTimerCompletionCount {
+            // The timer owns the final stop. A preview that outlives it must
+            // never resurrect playback after its own fade completes.
+            audio.resetRuntimeGain()
+            audio.pause()
+            return
+        }
+        if sleepTimer.isActive {
+            // Timer progress may have changed throughout the preview. Restore
+            // its current gain rather than the stale value captured at start.
+            audio.setRuntimeGain(sleepTimer.currentFadeGain)
+        } else if previewTimerWasActive {
+            // The listener cancelled the timer while previewing.
+            audio.resetRuntimeGain()
+        } else {
+            audio.setRuntimeGain(previewRestoreGain)
+        }
         if previewRestoreWasPlaying { audio.play() } else { audio.pause() }
     }
 
@@ -662,6 +722,7 @@ final class AppModel {
     }
 
     func startTimer(minutes: Int, fadeMinutes: Int) {
+        rememberTimerRoutine(.duration(minutes: minutes, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record("timer.started duration=\(minutes) fade=\(fadeMinutes)")
         sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes) { [weak self] progress in
             guard let self else { return }
@@ -687,6 +748,7 @@ final class AppModel {
     }
 
     func startTimer(endingAt endDate: Date, fadeMinutes: Int) {
+        rememberTimerRoutine(.clockTime(endDate, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record(
             "timer.started target=\(endDate.timeIntervalSince1970) fade=\(fadeMinutes)"
         )
@@ -718,6 +780,13 @@ final class AppModel {
         sleepTimer.cancel { [weak self] in
             self?.audio.resetRuntimeGain()
             self?.audio.setTimerPresentation(remainingText: nil)
+        }
+    }
+
+    private func rememberTimerRoutine(_ routine: TimerRoutine) {
+        lastTimerRoutine = routine
+        if let data = try? JSONEncoder().encode(routine) {
+            UserDefaults.standard.set(data, forKey: Keys.lastTimerRoutine)
         }
     }
 
@@ -758,6 +827,61 @@ final class AppModel {
         static let autoPlayOnLaunch = "drift.playback.autoPlayOnLaunch"
         static let activeSceneID = "drift.scene.activeID"
         static let activeSceneName = "drift.scene.activeName"
+        static let lastTimerRoutine = "drift.timer.lastRoutine"
+    }
+}
+
+struct TimerRoutine: Codable, Equatable {
+    enum Mode: String, Codable {
+        case duration
+        case clockTime
+    }
+
+    let mode: Mode
+    let minutes: Int?
+    let hour: Int?
+    let minute: Int?
+    let fadeMinutes: Int
+
+    static func duration(minutes: Int, fadeMinutes: Int) -> TimerRoutine {
+        TimerRoutine(
+            mode: .duration,
+            minutes: max(1, minutes),
+            hour: nil,
+            minute: nil,
+            fadeMinutes: max(0, fadeMinutes)
+        )
+    }
+
+    static func clockTime(
+        _ date: Date,
+        fadeMinutes: Int,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> TimerRoutine {
+        let components = calendar.dateComponents([.hour, .minute], from: date)
+        return TimerRoutine(
+            mode: .clockTime,
+            minutes: nil,
+            hour: components.hour ?? 0,
+            minute: components.minute ?? 0,
+            fadeMinutes: max(0, fadeMinutes)
+        )
+    }
+
+    func nextEndDate(
+        after now: Date = .now,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> Date {
+        guard mode == .clockTime, let hour, let minute else {
+            return now.addingTimeInterval(TimeInterval(max(1, minutes ?? 60) * 60))
+        }
+        return calendar.nextDate(
+            after: now,
+            matching: DateComponents(hour: hour, minute: minute),
+            matchingPolicy: .nextTime,
+            repeatedTimePolicy: .first,
+            direction: .forward
+        ) ?? now.addingTimeInterval(60)
     }
 }
 
@@ -770,6 +894,7 @@ enum PremiumAction: Equatable {
     case startTimer(minutes: Int, fadeMinutes: Int)
     case startTimerAt(endDate: Date, fadeMinutes: Int)
     case applyPreset(ListeningPreset)
+    case applySoundCharacter(SoundCharacterPreset)
     case playScene(SoundSceneSnapshot)
 }
 

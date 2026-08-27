@@ -1,12 +1,14 @@
 {
-  "schemaVersion": 6,
-  "generatedAt": "2026-08-26",
+  "schemaVersion": 9,
+  "generatedAt": "2026-08-27",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
     "ambientPlayback": "bundled CC0 field recordings with scene-specific procedural identity layers and fallback",
     "bundledAudioLicense": "CC0 1.0 Universal",
     "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "outputSampleRate": 48000
+    "outputSampleRate": 48000,
+    "outputCodec": "AAC-LC",
+    "outputBitrate": 160000
   },
   "generators": [
     { "id": "white", "family": "noise", "implementationVersion": 1 },
@@ -25,9 +27,9 @@
       "sourceURL": "https://freesound.org/people/BonnyOrbit/sounds/380651/",
       "sourceDurationSeconds": 105,
       "bundledDurationSeconds": 105,
-      "processing": "48 kHz stereo AAC at 192 kbps from the 186 kbps source preview; 35 Hz high-pass; -25 LUFS normalization",
+      "processing": "48 kHz stereo AAC at 160 kbps from the 186 kbps source preview; 35 Hz high-pass; -20.3 LUFS measured integrated loudness; -3.2 dBTP",
       "sourcePreviewSHA256": "a3e5a5d97218fca7d5de69702d43da2650329031fc7ce65afb54ca0af03e6f8c",
-      "processedSHA256": "665bc3b1bbde91549a0fc48a2cd8e6061757d354d9c8d605bc1fa7fda299aadf",
+      "processedSHA256": "d87cc58ca5cea48a35e8ed66ff4059147ba72b9ddb2b3b8cf9660501fe36e564",
       "license": "CC0-1.0"
     },
     {
@@ -37,10 +39,10 @@
       "sourceAuthor": "richwise",
       "sourceURL": "https://freesound.org/people/richwise/sounds/361401/",
       "sourceDurationSeconds": 427.341,
-      "bundledDurationSeconds": 125,
-      "processing": "curated 200–325 s excerpt; 48 kHz stereo AAC at 192 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -27 LUFS normalization",
+      "bundledDurationSeconds": 100,
+      "processing": "curated 235–335 s excerpt with a clear first rumble in 2–6 s and five storm events no more than about 30 s apart; 48 kHz stereo AAC at 160 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -21.7 LUFS measured integrated loudness with 17.6 LU of real storm dynamics; -3.0 dBTP; runtime 2.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "b78afaa05923aaa709edf2e1cf73c66877c93f4678247b0982889f13be163292",
-      "processedSHA256": "9841c67124b014a73361daf9dc9246dcf1dc9d2b6478502b009901fab5665e20",
+      "processedSHA256": "20c989c609014241e7180dae6e7fc2e823adb3e161f40d6c421cffdf757179dd",
       "license": "CC0-1.0"
     },
     {
@@ -51,9 +53,9 @@
       "sourceURL": "https://freesound.org/people/Noted451/sounds/531015/",
       "sourceDurationSeconds": 70.885,
       "bundledDurationSeconds": 60,
-      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 180 kbps source preview; -26.2 LUFS normalization",
+      "processing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -20.5 LUFS measured integrated loudness; -2.6 dBTP",
       "sourcePreviewSHA256": "e8d86b3255af21600ab35254b2f362fe2a52bc5e9aaa9fbbea3d56d19aaab078",
-      "processedSHA256": "9f07e45d9c0516674ab466faf999321901604e3e7fc0cbc8e3e6240d22361bd8",
+      "processedSHA256": "7992a1e1cbb79536be4ea1ea29c88452db14d4088f3f832028c96e2eb95a80a9",
       "license": "CC0-1.0"
     },
     {
@@ -64,9 +66,61 @@
       "sourceURL": "https://freesound.org/people/NomadApe/sounds/444921/",
       "sourceDurationSeconds": 70.473,
       "bundledDurationSeconds": 60,
-      "processing": "first 60 s; 48 kHz stereo AAC at 192 kbps from the 152 kbps source preview; -24.9 LUFS normalization",
+      "processing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 152 kbps source preview; 30 Hz high-pass; -18.8 LUFS measured integrated loudness; -2.9 dBTP; lower runtime scene gain compensates for source density",
       "sourcePreviewSHA256": "a577d030cb9e506ecb637e1332249faa30584221e0cdeff863268517531372cc",
-      "processedSHA256": "94ec2db13730c8a5ba7de7b04ca65f090e93785c8a174195c653d8aeab5b87c5",
+      "processedSHA256": "bb034a56c55d066f696dc6db2d91f467615aa5a7d3578c90940263f5b1487feb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "summer_night",
+      "file": "DriftNoise/AudioSamples/summer_night.m4a",
+      "sourceTitle": "Night Woods",
+      "sourceAuthor": "widgetstudios",
+      "sourceURL": "https://freesound.org/people/widgetstudios/sounds/532301/",
+      "sourceDurationSeconds": 207.624,
+      "bundledDurationSeconds": 150,
+      "processing": "first 150 s of a real night-woods field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.1 LUFS measured integrated loudness; -4.0 dBTP; runtime 1.5 s equal-power loop overlap",
+      "sourcePreviewSHA256": "224e580fa4de24481b9b864b8f8857c27f42e28b6193a043def13c07f50fc4c9",
+      "processedSHA256": "125dd77b00efc34519f8e633af0dbead7bd5f68f146b5e4e592a2ff38c66a868",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "forest_stream",
+      "file": "DriftNoise/AudioSamples/forest_stream.m4a",
+      "sourceTitle": "Gentle Stream Natural Stream Sound",
+      "sourceAuthor": "BurghRecords",
+      "sourceURL": "https://freesound.org/people/BurghRecords/sounds/446019/",
+      "sourceDurationSeconds": 63.685,
+      "bundledDurationSeconds": 60,
+      "processing": "first 60 s of a real stream field recording; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.2 LUFS measured integrated loudness; -3.1 dBTP; runtime 1.0 s equal-power loop overlap",
+      "sourcePreviewSHA256": "59a18db8c6fafbd3f3cec5c46bf5f878f5e55de76167a242119afcc4ac0f854e",
+      "processedSHA256": "dacc13f347389cde9077a13ccf98e57e5b6f8d88bc4ade4609f9839ea28ba3bd",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "campfire",
+      "file": "DriftNoise/AudioSamples/campfire.m4a",
+      "sourceTitle": "campfire.wav",
+      "sourceAuthor": "Spandau",
+      "sourceURL": "https://freesound.org/people/Spandau/sounds/40699/",
+      "sourceDurationSeconds": 236.203,
+      "bundledDurationSeconds": 180,
+      "processing": "stable 30–210 s excerpt from a long natural stereo campfire recording; 48 kHz stereo AAC at 160 kbps from the 192 kbps source preview; 35 Hz high-pass with no transient enhancer or compressor; -20.6 LUFS measured integrated loudness; -3.1 dBTP; runtime 2.5 s equal-power loop overlap",
+      "sourcePreviewSHA256": "9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
+      "processedSHA256": "cbad9e8567f32ccb27707cd81fddace279057f36f8a2b8f7e3feb6fb1ab5f18d",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "forest_morning",
+      "file": "DriftNoise/AudioSamples/forest_morning.m4a",
+      "sourceTitle": "Birds singing, Dawn chorus",
+      "sourceAuthor": "SamsterBirdies",
+      "sourceURL": "https://freesound.org/people/SamsterBirdies/sounds/578523/",
+      "sourceDurationSeconds": 241.231,
+      "bundledDurationSeconds": 150,
+      "processing": "curated 30–180 s excerpt of a real dawn-chorus field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.5 LUFS measured integrated loudness while preserving 8.2 LU of natural dynamics; -4.8 dBTP; runtime 1.5 s equal-power loop overlap",
+      "sourcePreviewSHA256": "7b19924a740834c1b34f74a1cc2347f7931116fa68b51859a6a94f9d2fbff90e",
+      "processedSHA256": "fe4e09d374c0afbabdb09d12c0e49c316aa832cebdd5496e7d0883401250f058",
       "license": "CC0-1.0"
     },
     {
@@ -77,9 +131,9 @@
       "sourceURL": "https://freesound.org/people/cwca/sounds/671284/",
       "sourceDurationSeconds": 403.704,
       "bundledDurationSeconds": 240,
-      "processing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 192 kbps from the 188 kbps source preview; 25 Hz high-pass; -25.1 LUFS normalization; runtime 2.0 s equal-power loop overlap",
-      "sourcePreviewSHA256": "3bd3a3a4dd98d278c7cb1d22e5ffb0dd0a35e8d5b10ca23a7e3325894e43f5e6",
-      "processedSHA256": "6e93913bf34ef68c9352ae30ead82347d38ef506074d420e20c9c1a6e7f4cfe2",
+      "processing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.1 LUFS measured integrated loudness; -8.8 dBTP; runtime 2.0 s equal-power loop overlap",
+      "sourcePreviewSHA256": "45570276534b626f8434f8d6240c081147dc02053a296686b0b12c0cd22f9083",
+      "processedSHA256": "7f6bf2cf9bf1501a2f5c66401b42c2493d3efe20e8953af8ecd79998980296b0",
       "license": "CC0-1.0"
     },
     {
@@ -90,9 +144,9 @@
       "sourceURL": "https://freesound.org/people/Mixigodo/sounds/509145/",
       "sourceDurationSeconds": 212.312,
       "bundledDurationSeconds": 190,
-      "processing": "curated 10–200 s carriage excerpt; 48 kHz stereo AAC at 192 kbps from the 148 kbps source preview; 20 Hz high-pass; -25.1 LUFS normalization while preserving 6.6 LU of real ride dynamics; runtime 1.25 s equal-power loop overlap",
+      "processing": "curated 10–200 s carriage excerpt; 48 kHz stereo AAC at 160 kbps from the 148 kbps source preview; 20 Hz high-pass; -18.9 LUFS measured integrated loudness while preserving 6.2 LU of real ride dynamics; -3.0 dBTP; lower runtime scene gain compensates for source density; runtime 1.25 s equal-power loop overlap",
       "sourcePreviewSHA256": "52511f7938e8e0cff74a545dda26037d6e9ce7268f65a3391365f506bdbf41ea",
-      "processedSHA256": "ff1a6c116d10d348a33351f0da29960330792f05c158a37b0e4e4b9332e970ee",
+      "processedSHA256": "445fbdb60b4e70b3c876f3d84c67256270334d1e69261cf47dbff3243dab5850",
       "license": "CC0-1.0"
     },
     {
@@ -103,9 +157,9 @@
       "sourceURL": "https://freesound.org/people/FillSoko/sounds/456092/",
       "sourceDurationSeconds": 154.786,
       "bundledDurationSeconds": 140,
-      "processing": "curated 5–145 s mid-flight cabin excerpt; 48 kHz stereo AAC at 192 kbps from the 182 kbps source preview; 25 Hz high-pass; -25.0 LUFS normalization; runtime 2.5 s equal-power loop overlap",
+      "processing": "curated 5–145 s mid-flight cabin excerpt; 48 kHz stereo AAC at 160 kbps from the 182 kbps source preview; 25 Hz high-pass; -20.3 LUFS measured integrated loudness; -9.0 dBTP; runtime 2.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "09d5148b025596e4b182b04fb1b97c6add7a1e46224f6a467c7bfa30e469f4f2",
-      "processedSHA256": "ea7e43e5ed6d32a9b19d2e39653ef9b9fe9ec20bfa7b47d3fb8dcf1aed065588",
+      "processedSHA256": "5a82c00ccfff3277b53815d8347e4cd34d0ef4e8ad2297d379d109c21cf875e2",
       "license": "CC0-1.0"
     }
   ]

@@ -13,8 +13,10 @@ final class NoiseRenderer: @unchecked Sendable {
     private var mixNormalization: Float = 1
     private(set) var renderAnomalyCount = 0
     var runtimeCountForTesting: Int { runtimes.count }
+    private let ambientSessionSalt: UInt64
 
-    init() {
+    init(ambientSessionSalt: UInt64 = UInt64.random(in: 1...UInt64.max)) {
+        self.ambientSessionSalt = ambientSessionSalt
         runtimes.reserveCapacity(8)
         scratchRuntimes.reserveCapacity(8)
     }
@@ -160,6 +162,7 @@ final class NoiseRenderer: @unchecked Sendable {
                         command: layer,
                         source: source,
                         ambientSample: sample,
+                        ambientStartSeed: ambientStartSeed(for: layer.identity),
                         startsSilent: true
                     ))
                 }
@@ -168,6 +171,7 @@ final class NoiseRenderer: @unchecked Sendable {
                     command: layer,
                     source: source,
                     ambientSample: sample,
+                    ambientStartSeed: ambientStartSeed(for: layer.identity),
                     startsSilent: !runtimes.isEmpty
                 ))
             }
@@ -198,6 +202,10 @@ final class NoiseRenderer: @unchecked Sendable {
         let sample = preparedSamples[kind]
         sampleInstallLock.unlock()
         return sample
+    }
+
+    private func ambientStartSeed(for identity: UInt64) -> UInt64 {
+        ambientSessionSalt == 0 ? 0 : identity ^ ambientSessionSalt
     }
 
     private static func takeRetainedSample(from pointer: UInt) -> AmbientSample? {
@@ -316,6 +324,7 @@ private struct RuntimeLayer {
         command: DriftAudioLayerCommand,
         source: SoundSource,
         ambientSample: AmbientSample?,
+        ambientStartSeed: UInt64,
         startsSilent: Bool
     ) {
         id = command.identity
@@ -331,6 +340,20 @@ private struct RuntimeLayer {
         self.ambientSample = ambientSample
         randomState = command.identity ^ 0x9E3779B97F4A7C15
         if randomState == 0 { randomState = 0xA4093822299F31D0 }
+        if let ambientSample,
+           case .ambient(let kind) = source,
+           AmbientLoopPolicy.supportsRandomStart(kind) {
+            let crossfadeFrames = AmbientLoopPolicy.crossfadeFrames(
+                for: kind,
+                sampleRate: ambientSample.sampleRate,
+                frameCount: ambientSample.frameCount
+            )
+            ambientFrame = AmbientLoopPolicy.startFrame(
+                seed: ambientStartSeed,
+                frameCount: ambientSample.frameCount,
+                crossfadeFrames: crossfadeFrames
+            )
+        }
         if source == .ambient(.thunder) { eventEnvelope = 0.92 }
     }
 
@@ -392,9 +415,12 @@ private struct RuntimeLayer {
                 kind: kind
             )
 
-            // Long field recordings provide the identity of Places. A very
-            // quiet procedural signature only reinforces small-speaker cues;
-            // it must never replace or homogenize the real scene.
+            // Field recordings provide the scene identity. Their source crest
+            // factors and stereo layouts differ considerably, so the recording
+            // gain is calibrated after scene voicing against the same rendered
+            // RMS reference as procedural noise colours. A very quiet identity
+            // signature reinforces only the three Places scenes on small
+            // speakers; it never replaces the real recording.
             let blend = recordedPlaceBlend(for: kind)
             let signature = blend.signature > 0
                 ? nextAmbient(kind, sampleRate: sampleRate) * blend.signature
@@ -453,7 +479,15 @@ private struct RuntimeLayer {
             return low * (1.02 + warmth * 0.16)
                 + middle * (0.60 + tone * 0.24)
                 + high * (0.70 + tone * 0.48)
-        case .rain, .thunder, .ocean, .wind:
+        case .summerNight, .forestMorning:
+            return low * (0.72 + warmth * 0.12)
+                + middle * (0.88 + tone * 0.24)
+                + high * (0.72 + tone * 0.48)
+        case .campfire:
+            return low * (1.08 + warmth * 0.20)
+                + middle * (0.88 + tone * 0.28)
+                + high * (0.56 + tone * 0.42)
+        case .rain, .thunder, .ocean, .wind, .forestStream:
             let upper = middle + high
             let toneShaped = low * (1.18 - tone * 0.38) + upper * (0.62 + tone * 0.62)
             return toneShaped + low * warmth * 0.20
@@ -462,10 +496,17 @@ private struct RuntimeLayer {
 
     private func recordedPlaceBlend(for kind: AmbientKind) -> (recording: Float, signature: Float) {
         switch kind {
-        case .fan: (0.98, 0.10)
-        case .train: (1.04, 0.10)
-        case .cabin: (0.98, 0.10)
-        case .rain, .thunder, .ocean, .wind: (1, 0)
+        case .rain: (2.28, 0)
+        case .thunder: (1.38, 0)
+        case .ocean: (1.92, 0)
+        case .wind: (2.40, 0)
+        case .summerNight: (3.60, 0)
+        case .forestStream: (3.24, 0)
+        case .campfire: (1.78, 0)
+        case .forestMorning: (3.24, 0)
+        case .fan: (1.18, 0.10)
+        case .train: (1.62, 0.10)
+        case .cabin: (1.80, 0.10)
         }
     }
 
@@ -640,6 +681,52 @@ private struct RuntimeLayer {
             let movingAir = (sourceMidPass - sourceLowPass) * 0.66 + sourceLowPass * 2.7
             let whistle = max(0, gust - 0.62) * sin(phase3 * .pi * 2) * 0.055
             return movingAir * gust + whistle
+        case .summerNight:
+            sourceLowPass = sourceLowPass * 0.997 + white * 0.003
+            sourceMidPass = sourceMidPass * 0.84 + white2 * 0.16
+            if randomState & 0x7FFF == 0 {
+                eventEnvelope = 1
+                phase = 0
+            }
+            phase += 4_100 / sampleRate
+            if phase >= 1 { phase -= 1 }
+            eventEnvelope *= 0.99970
+            let foliage = (sourceMidPass - sourceLowPass) * 0.12 + sourceLowPass * 0.45
+            let insect = sin(phase * .pi * 2) * eventEnvelope * 0.17
+            return foliage + insect
+        case .forestStream:
+            sourceLowPass = sourceLowPass * 0.993 + white * 0.007
+            sourceMidPass = sourceMidPass * 0.80 + white2 * 0.20
+            phase += 0.21 / sampleRate
+            if phase >= 1 { phase -= 1 }
+            let current = 0.78 + sin(phase * .pi * 2) * 0.16
+            let waterBody = (sourceMidPass - sourceLowPass) * 0.44 + sourceLowPass * 1.42
+            let bubbles = (white2 - sourceMidPass) * 0.08
+            return waterBody * current + bubbles
+        case .campfire:
+            sourceLowPass = sourceLowPass * 0.985 + white * 0.015
+            sourceMidPass = sourceMidPass * 0.76 + white2 * 0.24
+            if randomState & 0x3FFF == 0 { eventEnvelope = 1 }
+            eventEnvelope *= 0.987
+            let emberBed = sourceLowPass * 0.92 + (sourceMidPass - sourceLowPass) * 0.16
+            let crackle = white2 * eventEnvelope * 0.82
+            return emberBed + crackle
+        case .forestMorning:
+            sourceLowPass = sourceLowPass * 0.996 + white * 0.004
+            sourceMidPass = sourceMidPass * 0.88 + white2 * 0.12
+            if randomState & 0xFFFF == 0 {
+                eventEnvelope = 1
+                phase = 0
+                phase2 = 0
+            }
+            phase += (2_100 + 700 * sin(phase2 * .pi * 2)) / sampleRate
+            if phase >= 1 { phase -= 1 }
+            phase2 += 7.5 / sampleRate
+            if phase2 >= 1 { phase2 -= 1 }
+            eventEnvelope *= 0.99955
+            let forestBed = sourceLowPass * 0.72 + (sourceMidPass - sourceLowPass) * 0.10
+            let bird = sin(phase * .pi * 2) * eventEnvelope * 0.19
+            return forestBed + bird
         case .fan:
             sourceLowPass = sourceLowPass * 0.955 + white * 0.045
             sourceMidPass = sourceMidPass * 0.78 + white2 * 0.22
@@ -720,12 +807,26 @@ private struct RuntimeLayer {
 }
 
 enum AmbientLoopPolicy {
+    static func supportsRandomStart(_ kind: AmbientKind) -> Bool {
+        switch kind {
+        case .rain, .wind, .summerNight, .forestStream, .campfire, .forestMorning:
+            true
+        case .thunder, .ocean, .fan, .train, .cabin:
+            false
+        }
+    }
+
     static func crossfadeSeconds(for kind: AmbientKind) -> Double {
         switch kind {
         case .fan: 2.0
         case .train: 1.25
         case .cabin: 2.5
-        case .rain, .thunder, .ocean, .wind: 0.55
+        case .summerNight: 1.5
+        case .forestStream: 1.0
+        case .campfire: 2.5
+        case .forestMorning: 1.5
+        case .thunder: 2.0
+        case .rain, .ocean, .wind: 0.55
         }
     }
 
@@ -740,6 +841,19 @@ enum AmbientLoopPolicy {
     static func overlapGains(progress: Float) -> (tail: Float, head: Float) {
         let clamped = max(0, min(progress, 1))
         return (cos(clamped * .pi / 2), sin(clamped * .pi / 2))
+    }
+
+    /// Starts each app playback session at a stable-but-different point in a
+    /// long recording. Keeping clear of the overlap tail avoids beginning in
+    /// the middle of a loop crossfade.
+    static func startFrame(
+        seed: UInt64,
+        frameCount: Int,
+        crossfadeFrames: Int
+    ) -> Double {
+        guard frameCount > 1 else { return 0 }
+        let playableFrames = max(frameCount - max(0, crossfadeFrames), 1)
+        return Double(seed % UInt64(playableFrames))
     }
 
     static func wrappedFrame(

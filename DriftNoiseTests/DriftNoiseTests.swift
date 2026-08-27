@@ -34,6 +34,34 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertTrue(exclusive.isEmpty)
     }
 
+    func testBluetoothDisconnectContinuesByDefault() {
+        XCTAssertFalse(AudioRoutePolicy.pauseOnDisconnectByDefault)
+    }
+
+    func testPersonalAudioRouteDetectionCoversHeadphonesAndBluetooth() {
+        XCTAssertTrue(AudioRoutePolicy.removedPersonalAudioOutput([.headphones]))
+        XCTAssertTrue(AudioRoutePolicy.removedPersonalAudioOutput([.bluetoothA2DP]))
+        XCTAssertTrue(AudioRoutePolicy.removedPersonalAudioOutput([.bluetoothHFP]))
+        XCTAssertTrue(AudioRoutePolicy.removedPersonalAudioOutput([.bluetoothLE]))
+        XCTAssertTrue(AudioRoutePolicy.removedPersonalAudioOutput([.usbAudio]))
+        XCTAssertFalse(AudioRoutePolicy.removedPersonalAudioOutput([.builtInSpeaker]))
+        XCTAssertFalse(AudioRoutePolicy.removedPersonalAudioOutput([]))
+    }
+
+    func testFeedbackMailPayloadContainsDiagnosticsAttachment() {
+        let payload = FeedbackMailPayload.make(
+            diagnostics: "audio.route_handoff_continued",
+            version: "1.1.0 (26)"
+        )
+        XCTAssertEqual(payload.recipients, ["xuezaigds@gmail.com"])
+        XCTAssertTrue(payload.subject.contains("1.1.0 (26)"))
+        XCTAssertEqual(payload.diagnosticsFileName, "Drift-Diagnostics.txt")
+        XCTAssertEqual(
+            String(data: payload.diagnostics, encoding: .utf8),
+            "audio.route_handoff_continued"
+        )
+    }
+
     func testNowPlayingMigrationDisablesMixingExactlyOnce() {
         XCTAssertFalse(AudioSessionPolicy.resolvedMixPreference(
             storedValue: true,
@@ -65,9 +93,14 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     func testAmbientCatalogCoversNatureAndPlaces() {
-        XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .nature }.count, 4)
+        XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .nature }.count, 8)
         XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .places }.count, 3)
         XCTAssertEqual(AmbientKind.allCases.filter { !$0.isPro }, [.rain])
+        XCTAssertEqual(
+            AmbientKind.libraryKinds(in: .nature),
+            [.rain, .ocean, .thunder, .campfire, .forestStream, .summerNight, .forestMorning, .wind]
+        )
+        XCTAssertEqual(AmbientKind.libraryKinds(in: .places), [.fan, .train, .cabin])
     }
 
     func testEveryAmbientSceneHasBundledAudio() {
@@ -245,6 +278,38 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     @MainActor
+    func testDiagnosticEventsPersistAcrossRelaunchAndRemainBounded() throws {
+        let suiteName = "DriftNoiseTests.Diagnostics.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let first = DiagnosticLog(defaults: defaults)
+        first.record("audio.test_initial")
+        XCTAssertEqual(first.eventCount, 1)
+
+        let restored = DiagnosticLog(defaults: defaults)
+        XCTAssertEqual(restored.eventCount, 1)
+        XCTAssertTrue(restored.exportText.contains("audio.test_initial"))
+        let detailed = restored.exportText(contextLines: [
+            "pause_when_headphones_disconnect=false",
+            "current_outputs=Speaker"
+        ])
+        XCTAssertTrue(detailed.contains("[Environment]"))
+        XCTAssertTrue(detailed.contains("[Audio state]"))
+        XCTAssertTrue(detailed.contains("pause_when_headphones_disconnect=false"))
+        XCTAssertTrue(detailed.contains("[Recent events: 1/200]"))
+
+        for index in 0..<205 {
+            restored.record("audio.test_sequence index=\(index)")
+        }
+        let bounded = DiagnosticLog(defaults: defaults)
+        XCTAssertEqual(bounded.eventCount, 200)
+        XCTAssertFalse(bounded.exportText.contains("audio.test_initial"))
+        XCTAssertFalse(bounded.exportText.contains("audio.test_sequence index=0\n"))
+        XCTAssertTrue(bounded.exportText.contains("audio.test_sequence index=204"))
+    }
+
+    @MainActor
     func testUnconfiguredRevenueCatResolvesToSafeFreeState() {
         let purchases = PurchaseManager()
         purchases.configure(
@@ -405,8 +470,9 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     func testCalibratedAmbientScenesStartAudibly() {
+        var limitedRatios: [AmbientKind: Float] = [:]
         let levels = Dictionary(uniqueKeysWithValues: AmbientKind.allCases.map { kind in
-            let renderer = NoiseRenderer()
+            let renderer = NoiseRenderer(ambientSessionSalt: 0)
             let layer = SoundLayer(
                 id: UUID(uuidString: "00000000-0000-0000-0000-000000000021")!,
                 source: .ambient(kind),
@@ -418,20 +484,43 @@ final class DriftNoiseTests: XCTestCase {
             renderer.prepareAmbientSamples(for: [layer])
             renderer.update(layers: [layer], masterGain: 1)
             let samples = render(renderer: renderer, frameCount: 48_000 * 2)
+            limitedRatios[kind] = Float(samples.lazy.filter { abs($0) >= 0.82 }.count)
+                / Float(max(samples.count, 1))
             return (kind, rms(samples))
         })
         let quietest = levels.values.min() ?? 0
         let loudest = levels.values.max() ?? 0
+        let noiseLevels = NoiseKind.allCases.map {
+            rms(renderCalibratedNoise($0, frameCount: 48_000 * 2))
+        }.sorted()
+        let medianNoise = noiseLevels[noiseLevels.count / 2]
+        XCTContext.runActivity(named: "Calibrated ambient RMS \(levels); noise RMS \(noiseLevels)") { _ in }
+        XCTContext.runActivity(named: "Ambient safety-knee occupation \(limitedRatios)") { _ in }
         XCTAssertGreaterThan(quietest, 0.008, "Calibrated ambient levels: \(levels)")
-        XCTAssertLessThan(loudest / max(quietest, 0.000_001), 3.5, "Calibrated ambient levels: \(levels)")
+        XCTAssertLessThan(loudest / max(quietest, 0.000_001), 1.4, "Calibrated ambient levels: \(levels)")
         XCTAssertGreaterThan(levels[.thunder] ?? 0, 0.02, "Thunder must be audible immediately: \(levels)")
+        XCTAssertGreaterThanOrEqual(
+            quietest,
+            medianNoise * 0.64,
+            "Even the quietest default ambient scene must remain clearly audible beside noise colours: ambient=\(levels), noise=\(noiseLevels)"
+        )
+        XCTAssertLessThanOrEqual(
+            loudest,
+            medianNoise * 1.8,
+            "Ambient calibration must not solve quiet playback by becoming harsh: ambient=\(levels), noise=\(noiseLevels)"
+        )
+        XCTAssertLessThan(
+            limitedRatios.values.max() ?? 1,
+            0.03,
+            "No scene may spend a perceptible amount of time in the safety limiter: \(limitedRatios)"
+        )
     }
 
     func testPlaceScenesHaveDistinctSpectralAndTemporalFingerprints() {
         let places: [AmbientKind] = [.fan, .train, .cabin]
         var roughnessValues: [AmbientKind: Float] = [:]
         let profiles = Dictionary(uniqueKeysWithValues: places.map { kind in
-            let renderer = NoiseRenderer()
+            let renderer = NoiseRenderer(ambientSessionSalt: 0)
             let layer = SoundLayer(
                     id: UUID(uuidString: "00000000-0000-0000-0000-000000000041")!,
                     source: .ambient(kind),
@@ -465,7 +554,7 @@ final class DriftNoiseTests: XCTestCase {
 
     func testPlaceScenesExposeRecognizableSemanticCues() {
         let samples = Dictionary(uniqueKeysWithValues: [AmbientKind.fan, .train, .cabin].map { kind in
-            let renderer = NoiseRenderer()
+            let renderer = NoiseRenderer(ambientSessionSalt: 0)
             let layer = SoundLayer(
                 id: UUID(uuidString: "00000000-0000-0000-0000-000000000042")!,
                 source: .ambient(kind),
@@ -566,7 +655,10 @@ final class DriftNoiseTests: XCTestCase {
         let renderer = NoiseRenderer()
         let sources = NoiseKind.allCases.map(SoundSource.noise)
             + AmbientKind.allCases.map(SoundSource.ambient)
-        for iteration in 0..<100 {
+        // Exercise several minutes worth of render callbacks while the mix is
+        // repeatedly rebuilt, which catches leaked retiring layers and
+        // non-finite filter state without making CI wait in real time.
+        for iteration in 0..<500 {
             let count = iteration % 3 + 1
             var layers: [SoundLayer] = []
             for offset in 0..<count {
@@ -688,6 +780,17 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     func testAmbientLoopUsesEqualPowerOverlapAndSkipsTheRepeatedHead() {
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.rain))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.wind))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.summerNight))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.forestStream))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.campfire))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.forestMorning))
+        XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.ocean))
+        XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.thunder))
+        XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.fan))
+        XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.train))
+        XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.cabin))
         let midpoint = AmbientLoopPolicy.overlapGains(progress: 0.5)
         XCTAssertEqual(
             midpoint.tail * midpoint.tail + midpoint.head * midpoint.head,
@@ -702,6 +805,11 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .fan), 2.0)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .train), 1.25)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .cabin), 2.5)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .summerNight), 1.5)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .forestStream), 1.0)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .campfire), 2.5)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .thunder), 2.0)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .forestMorning), 1.5)
         XCTAssertEqual(
             AmbientLoopPolicy.crossfadeFrames(for: .cabin, sampleRate: 48_000, frameCount: 480_000),
             120_000
@@ -711,6 +819,35 @@ final class DriftNoiseTests: XCTestCase {
             25,
             "Short/corrupt assets must cap the overlap at one quarter"
         )
+
+        let firstStart = AmbientLoopPolicy.startFrame(
+            seed: 11,
+            frameCount: 1_000,
+            crossfadeFrames: 120
+        )
+        let secondStart = AmbientLoopPolicy.startFrame(
+            seed: 712,
+            frameCount: 1_000,
+            crossfadeFrames: 120
+        )
+        XCTAssertNotEqual(firstStart, secondStart)
+        XCTAssertTrue((0..<880).contains(Int(firstStart)))
+        XCTAssertTrue((0..<880).contains(Int(secondStart)))
+
+        var overnightFrame = firstStart
+        for _ in 0..<(8 * 60 * 60) {
+            overnightFrame += 48_000
+            if overnightFrame >= 2_880_000 {
+                overnightFrame = AmbientLoopPolicy.wrappedFrame(
+                    overnightFrame,
+                    frameCount: 2_880_000,
+                    crossfadeFrames: 26_400
+                )
+            }
+            XCTAssertTrue(overnightFrame.isFinite)
+            XCTAssertGreaterThanOrEqual(overnightFrame, 0)
+            XCTAssertLessThan(overnightFrame, 2_880_000)
+        }
     }
 
     func testWideProceduralNoiseUsesDecorrelatedBalancedStereo() {
@@ -811,6 +948,17 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     @MainActor
+    func testControlOpenIntentQueuesPresetForHostApp() async throws {
+        _ = ShortcutRequestStore.takePendingRequest()
+        let intent = OpenDriftControlIntent(target: .softFocus)
+        _ = try await intent.perform()
+        XCTAssertEqual(
+            ShortcutRequestStore.takePendingRequest(),
+            .preset(.softFocus)
+        )
+    }
+
+    @MainActor
     func testRemoteSceneNavigationWrapsAcrossSavedScenes() {
         let model = AppModel()
         let first = SoundSceneSnapshot(
@@ -877,6 +1025,30 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     @MainActor
+    func testPreviewCannotRestartPlaybackAfterTimerFinishes() async throws {
+        let model = AppModel()
+        model.audio.play()
+        XCTAssertTrue(model.audio.isPlaying)
+
+        model.sleepTimer.startForTesting(seconds: 0.30, fadeSeconds: 0.15) { progress in
+            model.audio.setRuntimeGain(progress)
+        } onFinish: {
+            model.audio.pause()
+            model.audio.resetRuntimeGain()
+        }
+        model.previewLockedSource(.ambient(.thunder), durationSeconds: 0.70)
+        XCTAssertTrue(model.audio.isPlaying)
+
+        try await Task.sleep(for: .milliseconds(1_100))
+        XCTAssertFalse(model.sleepTimer.isActive)
+        XCTAssertEqual(model.sleepTimer.completionCount, 1)
+        XCTAssertNil(model.previewingSource)
+        XCTAssertFalse(model.audio.isPlaying)
+        XCTAssertEqual(model.audio.currentRuntimeGain, 1, accuracy: 0.0001)
+        model.audio.stop()
+    }
+
+    @MainActor
     func testSleepTimerRestoresAnUnexpiredWallClockTarget() {
         let original = SleepTimerController()
         original.start(minutes: 1, fadeMinutes: 5) { _ in } onFinish: {}
@@ -889,6 +1061,55 @@ final class DriftNoiseTests: XCTestCase {
 
         original.cancel()
         restored.cancel()
+    }
+
+    @MainActor
+    func testSleepTimerReportsExpirationWhileAppWasNotRunning() {
+        let defaults = UserDefaults.standard
+        let targetKey = "drift.timer.targetWallDate"
+        let fadeSecondsKey = "drift.timer.fadeSeconds"
+        let fadeMinutesKey = "drift.timer.fadeMinutes"
+        defaults.set(Date().addingTimeInterval(-60).timeIntervalSince1970, forKey: targetKey)
+        defaults.set(300.0, forKey: fadeSecondsKey)
+        defaults.set(5, forKey: fadeMinutesKey)
+
+        let restored = SleepTimerController()
+        XCTAssertFalse(restored.restoreIfNeeded(onFade: { _ in }, onFinish: {}))
+        XCTAssertTrue(restored.didExpireWhileAppWasNotRunning)
+        XCTAssertEqual(restored.completionCount, 1)
+        XCTAssertNil(defaults.object(forKey: targetKey))
+        XCTAssertNil(defaults.object(forKey: fadeSecondsKey))
+        XCTAssertNil(defaults.object(forKey: fadeMinutesKey))
+    }
+
+    @MainActor
+    func testExpiredOfflineTimerSuppressesAutoPlayPreference() {
+        let defaults = UserDefaults.standard
+        let values: [String: Any] = [
+            "drift.onboarding.completed": true,
+            "drift.playback.autoPlayOnLaunch": true,
+            "drift.timer.targetWallDate": Date().addingTimeInterval(-60).timeIntervalSince1970,
+            "drift.timer.fadeSeconds": 300.0,
+            "drift.timer.fadeMinutes": 5
+        ]
+        let previous = values.keys.reduce(into: [String: Any]()) { result, key in
+            result[key] = defaults.object(forKey: key)
+        }
+        defer {
+            for key in values.keys {
+                if let value = previous[key] {
+                    defaults.set(value, forKey: key)
+                } else {
+                    defaults.removeObject(forKey: key)
+                }
+            }
+        }
+        for (key, value) in values { defaults.set(value, forKey: key) }
+
+        let model = AppModel()
+        XCTAssertTrue(model.sleepTimer.didExpireWhileAppWasNotRunning)
+        XCTAssertFalse(model.audio.isPlaying)
+        model.audio.stop()
     }
 
     func testTimerScheduleSupportsOneMinuteAndNextClockOccurrence() {
@@ -952,6 +1173,16 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     func testNowPlayingPresentationUsesOnlyAudibleSourcesAndPrefersAmbientArtwork() throws {
+        let languageKey = "drift.language"
+        let previousLanguage = UserDefaults.standard.object(forKey: languageKey)
+        UserDefaults.standard.set("en", forKey: languageKey)
+        defer {
+            if let previousLanguage {
+                UserDefaults.standard.set(previousLanguage, forKey: languageKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: languageKey)
+            }
+        }
         var muted = SoundLayer(source: .noise(.white), volume: 0.7)
         muted.isMuted = true
         let layers = [
@@ -1028,6 +1259,191 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertNil(audio.noticeMessage)
     }
 
+    @MainActor
+    func testRouteDisconnectKeepsPlaybackAliveWhenSpeakerHandoffIsEnabled() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionRouteChangeReasonKey:
+                    AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(420))
+
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertEqual(
+            audio.noticeMessage,
+            AppLocalization.string("Audio continued on the available output.")
+        )
+        audio.stop()
+    }
+
+    @MainActor
+    func testConfirmedBluetoothDisconnectRepairsStaleInterruptionAndContinues() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        try await Task.sleep(for: .milliseconds(450))
+
+        XCTAssertFalse(audio.isSessionInterrupted)
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertEqual(
+            audio.noticeMessage,
+            AppLocalization.string("Audio continued on the available output.")
+        )
+        audio.stop()
+    }
+
+    @MainActor
+    func testExplicitPlayRetriesAStaleInterruptionInsteadOfDoingNothing() async throws {
+        let audio = AudioEngineController()
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+
+        audio.play()
+        try await Task.sleep(for: .milliseconds(160))
+
+        XCTAssertFalse(audio.isSessionInterrupted)
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertNil(audio.lastError)
+        audio.stop()
+    }
+
+    @MainActor
+    func testAutomaticRecoveryWaitsForInterruptionToEnd() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = false
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        let center = NotificationCenter.default
+        let beganInfo: [AnyHashable: Any] = [
+            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+        ]
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: beganInfo
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+
+        // A duplicate began notification must not erase the original intent.
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: beganInfo
+        )
+        audio.verifyPlaybackHealth()
+        center.post(
+            name: AVAudioSession.mediaServicesWereResetNotification,
+            object: nil
+        )
+        center.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionRouteChangeReasonKey:
+                    AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(180))
+        XCTAssertTrue(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertNil(audio.noticeMessage)
+
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey:
+                    AVAudioSession.InterruptionOptions.shouldResume.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertFalse(audio.isSessionInterrupted)
+        XCTAssertTrue(audio.isPlaying)
+        audio.stop()
+    }
+
+    @MainActor
+    func testHeadphoneDisconnectDuringInterruptionCancelsSpeakerResume() async throws {
+        let audio = AudioEngineController()
+        audio.pauseWhenHeadphonesDisconnect = true
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+
+        let center = NotificationCenter.default
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+
+        center.post(
+            name: AVAudioSession.routeChangeNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionRouteChangeReasonKey:
+                    AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertNotNil(audio.noticeMessage)
+
+        center.post(
+            name: AVAudioSession.interruptionNotification,
+            object: nil,
+            userInfo: [
+                AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+                AVAudioSessionInterruptionOptionKey:
+                    AVAudioSession.InterruptionOptions.shouldResume.rawValue
+            ]
+        )
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertFalse(audio.isSessionInterrupted)
+        XCTAssertFalse(audio.isPlaying)
+        audio.stop()
+    }
+
     func testSoundCharacterPresetsAreOrderedAndPreserveLayerIdentityAndMix() {
         let identifier = UUID(uuidString: "00000000-0000-0000-0000-000000000099")!
         let original = SoundLayer(
@@ -1060,6 +1476,35 @@ final class DriftNoiseTests: XCTestCase {
             XCTAssertTrue((0...1).contains(transformed.tone))
             XCTAssertTrue((0...1).contains(transformed.warmth))
         }
+
+        XCTAssertEqual(SoundCharacterPreset.closest(to: [deep]), .deep)
+        XCTAssertEqual(SoundCharacterPreset.closest(to: [natural]), .natural)
+        XCTAssertEqual(SoundCharacterPreset.closest(to: [clear]), .clear)
+    }
+
+    func testTimerRoutinePersistsDurationAndRepeatsClockTime() throws {
+        let duration = TimerRoutine.duration(minutes: 0, fadeMinutes: 10)
+        XCTAssertEqual(duration.minutes, 1)
+        XCTAssertEqual(duration.fadeMinutes, 10)
+        XCTAssertEqual(
+            try JSONDecoder().decode(
+                TimerRoutine.self,
+                from: JSONEncoder().encode(duration)
+            ),
+            duration
+        )
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let chosen = calendar.date(bySettingHour: 22, minute: 35, second: 0, of: now)!
+        let clock = TimerRoutine.clockTime(chosen, fadeMinutes: 5, calendar: calendar)
+        let next = clock.nextEndDate(after: now, calendar: calendar)
+        let components = calendar.dateComponents([.hour, .minute], from: next)
+        XCTAssertEqual(components.hour, 22)
+        XCTAssertEqual(components.minute, 35)
+        XCTAssertGreaterThan(next, now)
+        XCTAssertLessThanOrEqual(next.timeIntervalSince(now), 24 * 60 * 60)
     }
 
     @MainActor
@@ -1091,7 +1536,7 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     private func render(source: SoundSource, frameCount: AVAudioFrameCount) -> [Float] {
-        let renderer = NoiseRenderer()
+        let renderer = NoiseRenderer(ambientSessionSalt: 0)
         let deterministicID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         let layer = SoundLayer(id: deterministicID, source: source, volume: 1, tone: 0.5, warmth: 0, width: 0)
         renderer.prepareAmbientSamples(for: [layer])

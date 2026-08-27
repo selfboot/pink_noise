@@ -4,8 +4,11 @@ struct SettingsView: View {
     var showsDoneButton = true
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var restoreMessage: String?
+    @State private var feedbackMail: FeedbackMailPayload?
+    @State private var showsMailUnavailable = false
 
     var body: some View {
         @Bindable var model = model
@@ -18,7 +21,7 @@ struct SettingsView: View {
                         settingsLabel("Mix with other audio", symbol: "waveform")
                     }
                     Toggle(isOn: $audio.pauseWhenHeadphonesDisconnect) {
-                        settingsLabel("Pause when headphones disconnect", symbol: "headphones")
+                        settingsLabel("Pause instead of switching to speaker", symbol: "headphones")
                     }
                     Toggle(isOn: $audio.resumeAfterInterruptionEnabled) {
                         settingsLabel("Resume after interruption", symbol: "phone.arrow.up.right")
@@ -140,9 +143,12 @@ struct SettingsView: View {
                     Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
                         settingsLabel("Terms of use", symbol: "doc.text")
                     }
-                    Link(destination: URL(string: "https://github.com/selfboot/pink_noise/issues")!) {
-                        settingsLabel("Support", symbol: "bubble.left")
+                    Button {
+                        presentFeedback()
+                    } label: {
+                        settingsLabel("Feedback", symbol: "envelope")
                     }
+                    .accessibilityIdentifier("settings.feedback")
                     HStack {
                         settingsLabel("Version", symbol: "info.circle")
                         Spacer()
@@ -159,14 +165,16 @@ struct SettingsView: View {
                         identifier: "settings.playbackHealth"
                     )
                     ShareLink(
-                        item: DiagnosticsExport(contents: DiagnosticLog.shared.exportText),
+                        item: DiagnosticsExport(contents: diagnosticsText),
                         preview: SharePreview("Drift Diagnostics")
                     ) {
                         settingsLabel("Export diagnostics", symbol: "square.and.arrow.up")
                     }
-                    Text(AppLocalization.string("Keeps up to 200 local technical events. Scene names and other user text are never included."))
+                    .accessibilityIdentifier("settings.exportDiagnostics")
+                    Text(AppLocalization.string("Includes app, device, audio route and playback recovery details plus up to 200 local technical events. Scene names and other user text are never included."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("settings.diagnosticsDetail")
                 } header: { Text(AppLocalization.string("Diagnostics")) }
 
                 Text(AppLocalization.string("Works offline · Nothing to sync"))
@@ -194,6 +202,20 @@ struct SettingsView: View {
             } message: {
                 Text(restoreMessage ?? "")
             }
+            .alert(AppLocalization.string("Mail is not configured"), isPresented: $showsMailUnavailable) {
+                Button(AppLocalization.string("Open feedback page")) {
+                    openURL(URL(string: "https://github.com/selfboot/pink_noise/issues")!)
+                }
+                Button(AppLocalization.string("Cancel"), role: .cancel) {}
+            } message: {
+                Text(AppLocalization.string("Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page."))
+            }
+            .sheet(item: $feedbackMail) { payload in
+                FeedbackMailView(payload: payload) {
+                    feedbackMail = nil
+                }
+                    .ignoresSafeArea()
+            }
         }
         .environment(\.locale, model.appLanguage.locale)
         .id(model.appLanguage)
@@ -204,6 +226,23 @@ struct SettingsView: View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
         return "\(version) (\(build))"
+    }
+
+    private var diagnosticsText: String {
+        DiagnosticLog.shared.exportText(contextLines: model.audio.diagnosticContextLines)
+    }
+
+    private func presentFeedback() {
+        let canSendMail = FeedbackMailView.canSendMail
+        DiagnosticLog.shared.record("feedback.composer_requested mail_available=\(canSendMail)")
+        guard canSendMail else {
+            showsMailUnavailable = true
+            return
+        }
+        feedbackMail = FeedbackMailPayload.make(
+            diagnostics: diagnosticsText,
+            version: version
+        )
     }
 
     private var playbackHealthDetail: String {

@@ -70,9 +70,17 @@
 "Places" = "Places";
 "Distant Thunder" = "Distant Thunder";
 "Ocean Low Tide" = "Ocean Low Tide";
+"Summer Night" = "Summer Night";
+"Forest Stream" = "Forest Stream";
+"Warm Campfire" = "Warm Campfire";
+"Morning Forest" = "Morning Forest";
 "Box Fan" = "Box Fan";
 "Night Train" = "Night Train";
 "Fine, steady rainfall" = "Fine, steady rainfall";
+"Crickets beneath the stars" = "Crickets beneath the stars";
+"Gentle water over stones" = "Gentle water over stones";
+"Soft crackles and glowing embers" = "Soft crackles and glowing embers";
+"Birdsong at first light" = "Birdsong at first light";
 "Distant low rumbles" = "Distant low rumbles";
 "Slow rolling surf" = "Slow rolling surf";
 "Soft moving air" = "Soft moving air";
@@ -116,6 +124,7 @@
 "Works offline · Nothing to sync" = "Works offline · Nothing to sync";
 "Keep the volume at a comfortable level" = "Keep the volume at a comfortable level";
 "Audio paused when headphones disconnected." = "Audio paused when headphones disconnected.";
+"Audio continued on the available output." = "Switched to the available audio output.";
 "Back" = "Back";
 "Continue" = "Continue";
 "SHAPE THE SOUND" = "SHAPE THE SOUND";
@@ -198,6 +207,10 @@
 "FIND YOUR QUIET" = "FIND YOUR QUIET";
 "Fade into quiet" = "Fade into quiet";
 "For tonight" = "For Tonight";
+"Play last" = "Play Last";
+"Current mix · 60 min" = "Current mix · 60 min";
+"Current mix · %d min" = "Current mix · %d min";
+"Current mix · until %@" = "Current mix · until %@";
 "Future Pro features" = "Future Pro features";
 "Generated offline" = "Generated offline";
 "Available offline" = "Available offline";
@@ -228,6 +241,7 @@
 "Owned" = "Owned";
 "PRO" = "PRO";
 "Pause when headphones disconnect" = "Pause When Headphones Disconnect";
+"Pause instead of switching to speaker" = "Pause Instead of Switching to Speaker";
 "Playback" = "Playback";
 "Privacy" = "Privacy";
 "Procedurally generated · Offline" = "Procedurally generated · Offline";
@@ -248,6 +262,12 @@
 "Sounds" = "Sounds";
 "Studio" = "Studio";
 "Support" = "Support";
+"Feedback" = "Feedback";
+"Mail is not configured" = "Mail Is Not Configured";
+"Open feedback page" = "Open Feedback Page";
+"Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page." = "Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page.";
+"Please describe what happened and how to reproduce it. A local diagnostics file is attached automatically; it contains technical playback events but no scene names or other text you entered." = "Please describe what happened and how to reproduce it. A local diagnostics file is attached automatically; it contains technical playback events but no scene names or other text you entered.";
+"Includes app, device, audio route and playback recovery details plus up to 200 local technical events. Scene names and other user text are never included." = "Includes app, device, audio route and playback recovery details plus up to 200 local technical events. Scene names and other user text are never included.";
 "Terms" = "Terms";
 "The free version keeps one scene. Saving again replaces it." = "The free version keeps one scene. Saving again replaces it.";
 "Three-layer Studio" = "Three-layer Studio";

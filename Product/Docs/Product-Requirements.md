@@ -202,7 +202,7 @@ MVP 不提供订阅。只有在持续发布原创实地录音、并能够稳定�
 MVP 内容：
 
 - Noise Colors：White、Pink、Brown、Green、Grey、Blue。
-- Nature：Soft Rain、Distant Thunder、Ocean Low Tide。
+- Nature：Soft Rain、Distant Thunder、Ocean Low Tide、Night Wind、Summer Night、Forest Stream、Warm Campfire、Morning Forest。
 - Places：Box Fan、Night Train、Quiet Cabin。
 
 每个项目显示：名称、简短听感说明、是否 Pro、试听按钮。颜色噪音说明应使用“频谱特征”而非医疗效果。
@@ -309,7 +309,7 @@ Now Playing 信息：场景名、主声音类型、App 图标、Timer 剩余时�
 验收标准：
 
 - 锁屏状态与 App 内状态一致。
-- 耳机拔出默认立即暂停。
+- 耳机拔出默认由系统切到可用输出并继续；开启隐私暂停设置时立即暂停。
 - 电话、Siri、闹钟打断后按系统 `shouldResume` 信号决定恢复。
 
 ## 9. 声音内容规范
@@ -322,9 +322,9 @@ Now Playing 信息：场景名、主声音类型、App 图标、Timer 剩余时�
 
 ### 9.2 环境声
 
-- Rain、Thunder、Ocean、Wind、Fan、Train、Cabin 使用明确允许商业嵌入的 CC0 1.0 实地录音，并保留本地 DSP 故障回退。
+- Rain、Thunder、Ocean、Wind、Summer Night、Forest Stream、Campfire、Forest Morning、Fan、Train、Cabin 使用明确允许商业嵌入的 CC0 1.0 实地录音，并保留本地 DSP 故障回退。
 - 每个录音必须进入构建期资产台账，记录来源页、作者、许可、原始预览哈希、处理后哈希、时长和处理方式。
-- 构建门禁必须确保仅存在七个已登记录音，文件缺失、数量变化或哈希变化都应令 Release 构建失败。
+- 构建门禁必须确保仅存在十一个已登记录音，文件缺失、数量变化或哈希变化都应令 Release 构建失败。
 - 禁止 CC BY-NC、来源不明、“YouTube 免费音频”或仅允许个人使用的素材。
 
 ## 10. ASO 与上架定位

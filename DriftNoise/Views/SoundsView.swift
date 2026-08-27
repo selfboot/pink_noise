@@ -97,7 +97,7 @@ struct SoundsView: View {
 
     private var ambientKinds: [AmbientKind] {
         let group: AmbientGroup = category == 1 ? .nature : .places
-        return AmbientKind.allCases.filter { $0.group == group }
+        return AmbientKind.libraryKinds(in: group)
     }
 
     private func switchCategory(for translation: CGSize) {
@@ -293,7 +293,9 @@ struct AmbientPlaybackEffect: View {
         switch kind {
         case .thunder: 0.58
         case .rain: 0.34
-        case .ocean, .wind: 0.30
+        case .campfire: 0.38
+        case .summerNight, .forestMorning: 0.34
+        case .ocean, .wind, .forestStream: 0.30
         case .fan, .train, .cabin: 0.26
         }
     }
@@ -316,6 +318,14 @@ private struct AmbientMotionLayer: View {
                     drawOcean(in: &context, size: size, time: time)
                 case .wind:
                     drawWind(in: &context, size: size, time: time)
+                case .summerNight:
+                    drawFireflies(in: &context, size: size, time: time)
+                case .forestStream:
+                    drawStream(in: &context, size: size, time: time)
+                case .campfire:
+                    drawEmbers(in: &context, size: size, time: time)
+                case .forestMorning:
+                    drawDawnMotes(in: &context, size: size, time: time)
                 case .fan:
                     drawFan(in: &context, size: size, time: time)
                 case .train:
@@ -394,6 +404,54 @@ private struct AmbientMotionLayer: View {
                 control2: CGPoint(x: x + length * 0.72, y: y + 13)
             )
             context.stroke(path, with: .color(.white.opacity(0.10 + Double(index % 4) * 0.035)), style: StrokeStyle(lineWidth: index % 4 == 0 ? 2.0 : 1.1, lineCap: .round))
+        }
+    }
+
+    private func drawFireflies(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<20 {
+            let phase = time * (0.34 + Double(index % 4) * 0.08) + Double(index) * 1.73
+            let x = size.width * CGFloat(0.04 + Double((index * 37) % 91) / 100)
+                + CGFloat(sin(phase)) * 18
+            let y = size.height * CGFloat(0.22 + Double((index * 29) % 65) / 100)
+                + CGFloat(cos(phase * 0.73)) * 13
+            let glow = 0.10 + max(0, sin(phase * 1.8)) * 0.34
+            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 3.2, height: 3.2)), with: .color(Color.yellow.opacity(glow)))
+        }
+    }
+
+    private func drawStream(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<7 {
+            let baseline = size.height * (0.26 + CGFloat(index) * 0.105)
+            var path = Path()
+            path.move(to: CGPoint(x: -20, y: baseline))
+            for step in 0...36 {
+                let x = CGFloat(step) / 36 * (size.width + 40) - 20
+                let phase = Double(step) * 0.63 + time * (0.72 + Double(index) * 0.05)
+                path.addLine(to: CGPoint(x: x, y: baseline + CGFloat(sin(phase)) * CGFloat(2.5 + Double(index) * 0.5)))
+            }
+            context.stroke(path, with: .color(.white.opacity(0.09 + Double(index) * 0.025)), style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+        }
+    }
+
+    private func drawEmbers(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<24 {
+            let speed = 18.0 + Double(index % 6) * 4.5
+            let travel = (time * speed + Double(index * 31)).truncatingRemainder(dividingBy: Double(size.height * 0.68))
+            let x = size.width * CGFloat(0.36 + Double((index * 17) % 31) / 100)
+                + CGFloat(sin(time + Double(index))) * 14
+            let y = size.height * 0.86 - CGFloat(travel)
+            let opacity = max(0.04, 0.34 - travel / Double(max(size.height, 1)) * 0.35)
+            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2.4, height: 2.4)), with: .color(kind.accentColor.opacity(opacity)))
+        }
+    }
+
+    private func drawDawnMotes(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<18 {
+            let travel = (time * (5.0 + Double(index % 4)) + Double(index * 47)).truncatingRemainder(dividingBy: Double(size.width + 80))
+            let x = CGFloat(travel) - 40
+            let y = size.height * CGFloat(0.16 + Double((index * 23) % 68) / 100)
+                + CGFloat(sin(time * 0.45 + Double(index))) * 8
+            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2.2, height: 2.2)), with: .color(Color.white.opacity(0.08 + Double(index % 3) * 0.035)))
         }
     }
 

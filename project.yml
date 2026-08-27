@@ -20,7 +20,7 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEVELOPMENT_TEAM: 4Z5Z5TE9EX
     MARKETING_VERSION: 1.1.0
-    CURRENT_PROJECT_VERSION: 19
+    CURRENT_PROJECT_VERSION: 22
     REVENUECAT_API_KEY: appl_AmdxyuQdjzkosHMlUiDTNhWmkuN
     REVENUECAT_ENTITLEMENT_ID: drift_pro
 
@@ -30,6 +30,7 @@ targets:
     platform: iOS
     sources:
       - path: DriftNoise
+      - path: DriftControlsExtension/DriftControlIntent.swift
     dependencies:
       - package: RevenueCat
         product: RevenueCat

@@ -8,7 +8,15 @@ final class SleepTimerController {
     private(set) var remainingSeconds: TimeInterval = 0
     private(set) var isActive = false
     private(set) var fadeMinutes = 5
+    private(set) var completionCount = 0
+    private(set) var didExpireWhileAppWasNotRunning = false
+    private var activeFadeSeconds: TimeInterval = 0
     private var task: Task<Void, Never>?
+
+    var currentFadeGain: Double {
+        guard isActive, activeFadeSeconds > 0 else { return 1 }
+        return min(1, max(0, remainingSeconds / activeFadeSeconds))
+    }
 
     var remainingText: String {
         guard isActive else { return AppLocalization.string("Off") }
@@ -76,6 +84,7 @@ final class SleepTimerController {
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) -> Bool {
+        didExpireWhileAppWasNotRunning = false
         let defaults = UserDefaults.standard
         let target = defaults.double(forKey: Keys.targetWallDate)
         let fadeSeconds = defaults.double(forKey: Keys.fadeSeconds)
@@ -83,6 +92,12 @@ final class SleepTimerController {
         guard target > 0 else { return false }
         let remaining = Date(timeIntervalSince1970: target).timeIntervalSinceNow
         guard remaining > 0 else {
+            // The process may have been reclaimed while a sleep timer was
+            // active. Preserve the user's stop intent on the next launch;
+            // otherwise the auto-play preference could unexpectedly start
+            // audio again after the timer already elapsed.
+            didExpireWhileAppWasNotRunning = true
+            completionCount += 1
             clearPersistedTimer()
             return false
         }
@@ -105,6 +120,7 @@ final class SleepTimerController {
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) {
+        didExpireWhileAppWasNotRunning = false
         cancel(resetVolume: false)
         let duration = max(0.01, durationSeconds)
         let effectiveFadeSeconds = min(max(0.01, fadeSeconds), duration)
@@ -118,6 +134,7 @@ final class SleepTimerController {
         endDate = target
         remainingSeconds = duration
         self.fadeMinutes = effectiveDisplayFadeMinutes
+        activeFadeSeconds = effectiveFadeSeconds
         isActive = true
         if persistsAcrossLaunch {
             let defaults = UserDefaults.standard
@@ -137,6 +154,8 @@ final class SleepTimerController {
                 if remaining <= 0 {
                     isActive = false
                     endDate = nil
+                    activeFadeSeconds = 0
+                    completionCount += 1
                     clearPersistedTimer()
                     onFade(0)
                     onFinish()
@@ -160,6 +179,7 @@ final class SleepTimerController {
         endDate = nil
         remainingSeconds = 0
         isActive = false
+        activeFadeSeconds = 0
         clearPersistedTimer()
         if resetVolume { onReset?() }
     }

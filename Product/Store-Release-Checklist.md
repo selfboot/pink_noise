@@ -40,11 +40,15 @@
 
 ## Completed local release gates
 
-- [x] 56 automated tests pass with zero failures and zero skips.
+- [x] 75 unit/integration/DSP tests pass with zero failures and zero skips.
+- [x] All 21 UI tests pass, including home quick controls, Play Last, expanded Nature selection, background/foreground restoration, timer relaunch restoration and Accessibility XXXL reachability.
+- [x] Generic iOS Device Release static analysis succeeds with no analyzer warning.
+- [x] Thread Sanitizer renderer stress test passes across 500 rapid topology/source changes with no reported data race.
+- [x] Bounded local diagnostics persist the latest 200 technical events across app relaunches.
 - [x] Release simulator build succeeds.
 - [x] Generic iOS Device Release build succeeds for arm64 with code signing disabled.
 - [x] Sixty-second fixed-seed Welch/FFT spectral audit passes.
 - [x] Release simulator playback profile is within implementation budget: 6.3% CPU, 33 MB physical footprint.
-- [x] Audio manifest declares six procedural generators and hash-validates seven CC0 field recordings.
+- [x] Audio manifest declares six procedural generators and hash-validates eleven CC0 field recordings.
 - [x] English and Simplified Chinese localization files and PrivacyInfo manifest pass `plutil` validation.
 - [x] Visual QA covers iPhone 16 Pro, iPhone SE, iPad Pro, Dark/Light, Simplified Chinese and XXXL Dynamic Type.

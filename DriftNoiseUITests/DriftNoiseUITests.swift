@@ -149,6 +149,107 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertEqual(studio.frame.minY, airPlay.frame.minY, accuracy: 1)
         XCTAssertEqual(timer.frame.height, studio.frame.height, accuracy: 1)
         XCTAssertEqual(studio.frame.height, airPlay.frame.height, accuracy: 1)
+
+        XCTAssertTrue(element("listen.character.deep", in: app).exists)
+        XCTAssertTrue(element("listen.character.natural", in: app).exists)
+        XCTAssertTrue(element("listen.character.clear", in: app).exists)
+        XCTAssertTrue(element("listen.playLast", in: app).exists)
+    }
+
+    func testPlayLastStartsPlaybackAndDefaultTimer() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftResetMix",
+            "-driftResetTimerRoutine"
+        ])
+        let playLast = element("listen.playLast", in: app)
+        XCTAssertTrue(playLast.waitForExistence(timeout: 4))
+        playLast.tap()
+
+        let playback = element("playback.toggle", in: app)
+        XCTAssertTrue(playback.waitForExistence(timeout: 2))
+        XCTAssertEqual(playback.label, "Pause")
+
+        let timer = element("listen.timer", in: app)
+        XCTAssertTrue(timer.exists)
+        timer.tap()
+        XCTAssertTrue(element("timer.screen", in: app).waitForExistence(timeout: 2))
+        XCTAssertTrue(element("timer.active", in: app).exists)
+    }
+
+    func testListenQuickControlsRemainReachableAtAccessibilityXXXL() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"
+        ])
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+
+        let controls = [
+            element("listen.character.deep", in: app),
+            element("listen.character.natural", in: app),
+            element("listen.character.clear", in: app),
+            element("listen.playLast", in: app)
+        ]
+        for control in controls {
+            for _ in 0..<5 where !control.isHittable {
+                app.swipeUp()
+            }
+            XCTAssertTrue(control.isHittable, "\(control.identifier) is not reachable at Accessibility XXXL")
+            XCTAssertGreaterThanOrEqual(control.frame.minX, app.windows.firstMatch.frame.minX)
+            XCTAssertLessThanOrEqual(control.frame.maxX, app.windows.firstMatch.frame.maxX)
+        }
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "listen-accessibility-xxxl-quick-controls"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testPlaybackStateSurvivesBackgroundAndForeground() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftResetMix"
+        ])
+        let playback = element("playback.toggle", in: app)
+        XCTAssertTrue(playback.waitForExistence(timeout: 4))
+        playback.tap()
+        XCTAssertEqual(playback.label, "Pause")
+        XCTAssertFalse(app.buttons["Retry"].exists)
+
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.activate()
+
+        XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))
+        XCTAssertEqual(playback.label, "Pause")
+        XCTAssertFalse(app.buttons["Retry"].exists)
+    }
+
+    func testActiveTimerRestoresAfterAppRelaunch() {
+        let firstLaunch = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftResetMix",
+            "-driftResetTimerRoutine"
+        ])
+        let playLast = element("listen.playLast", in: firstLaunch)
+        XCTAssertTrue(playLast.waitForExistence(timeout: 4))
+        playLast.tap()
+        XCTAssertEqual(element("playback.toggle", in: firstLaunch).label, "Pause")
+        firstLaunch.terminate()
+
+        let relaunched = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked"
+        ])
+        XCTAssertTrue(element("listen.screen", in: relaunched).waitForExistence(timeout: 4))
+        element("listen.timer", in: relaunched).tap()
+        XCTAssertTrue(element("timer.screen", in: relaunched).waitForExistence(timeout: 2))
+        XCTAssertTrue(element("timer.active", in: relaunched).exists)
+        relaunched.buttons["Cancel"].tap()
     }
 
     func testProSoundCharacterControlsAreReachableAndKeepStudioStable() {
@@ -258,16 +359,17 @@ final class DriftNoiseUITests: XCTestCase {
             "-driftSoundsNature"
         ])
         let rain = sounds.buttons["sound.ambient.rain"]
-        let thunder = sounds.buttons["sound.ambient.thunder"]
+        let ocean = sounds.buttons["sound.ambient.ocean"]
         XCTAssertTrue(rain.waitForExistence(timeout: 4))
-        XCTAssertTrue(thunder.exists)
-        XCTAssertEqual(rain.frame.minX, thunder.frame.minX, accuracy: 1)
-        XCTAssertEqual(rain.frame.width, thunder.frame.width, accuracy: 1)
-        XCTAssertEqual(rain.frame.height, thunder.frame.height, accuracy: 2)
+        XCTAssertTrue(ocean.exists)
+        XCTAssertEqual(rain.frame.minX, ocean.frame.minX, accuracy: 1)
+        XCTAssertEqual(rain.frame.width, ocean.frame.width, accuracy: 1)
+        XCTAssertEqual(rain.frame.height, ocean.frame.height, accuracy: 2)
+        XCTAssertLessThan(rain.frame.maxY, ocean.frame.minY)
         XCTAssertGreaterThan(rain.frame.height, 140)
         XCTAssertLessThan(rain.frame.height, 210)
-        thunder.tap()
-        XCTAssertEqual(thunder.value as? String, "Playing")
+        ocean.tap()
+        XCTAssertEqual(ocean.value as? String, "Playing")
         XCTAssertEqual(rain.value as? String, "Not selected")
         sounds.terminate()
 
@@ -291,6 +393,61 @@ final class DriftNoiseUITests: XCTestCase {
         let restoreText = settings.staticTexts["Restore Purchases"]
         XCTAssertTrue(restoreText.exists)
         XCTAssertGreaterThan(restoreText.frame.midX, settings.windows.firstMatch.frame.midX)
+    }
+
+    func testSettingsExposeFeedbackAndDetailedDiagnostics() {
+        let app = launch(arguments: ["-driftSkipOnboarding", "-driftSheet", "settings"])
+        XCTAssertTrue(element("settings.screen", in: app).waitForExistence(timeout: 4))
+
+        let feedback = element("settings.feedback", in: app)
+        for _ in 0..<6 where !feedback.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(feedback.exists)
+
+        let export = element("settings.exportDiagnostics", in: app)
+        for _ in 0..<4 where !export.exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(export.exists)
+        XCTAssertTrue(element("settings.diagnosticsDetail", in: app).exists)
+    }
+
+    func testExpandedNatureLibraryIsReachableAndSelectable() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftResetMix",
+            "-driftScreen", "sounds",
+            "-driftSoundsNature"
+        ])
+        XCTAssertTrue(app.buttons["sound.ambient.rain"].waitForExistence(timeout: 4))
+
+        let identifiers = [
+            "sound.ambient.campfire",
+            "sound.ambient.forest_stream",
+            "sound.ambient.summer_night",
+            "sound.ambient.forest_morning"
+        ]
+        for identifier in identifiers {
+            let card = app.buttons[identifier]
+            for _ in 0..<9 where !card.isHittable {
+                app.swipeUp()
+            }
+            XCTAssertTrue(card.isHittable, "Expanded Nature card is not reachable: \(identifier)")
+        }
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "expanded-nature-library"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        let campfire = app.buttons["sound.ambient.campfire"]
+        for _ in 0..<9 where !campfire.isHittable { app.swipeDown() }
+        XCTAssertTrue(campfire.isHittable)
+        campfire.tap()
+        XCTAssertEqual(campfire.value as? String, "Playing")
+        XCTAssertEqual(app.buttons["sound.ambient.forest_morning"].value as? String, "Not selected")
     }
 
     func testPhotographicAmbientCardsRenderInLightAndDarkAppearance() {
@@ -400,6 +557,8 @@ final class DriftNoiseUITests: XCTestCase {
         // that source is the sole library playback item.
         XCTAssertEqual(rain.value as? String, "Not selected")
 
+        for _ in 0..<3 where !thunder.isHittable { app.swipeUp() }
+        XCTAssertTrue(thunder.isHittable)
         thunder.tap()
         XCTAssertEqual(thunder.value as? String, "Previewing")
         XCTAssertEqual(rain.value as? String, "Not selected")
