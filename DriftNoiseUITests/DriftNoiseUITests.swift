@@ -290,27 +290,34 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(settings.staticTexts["语言"].waitForExistence(timeout: 8))
     }
 
-    func testSoundCategoriesCanBeChangedWithHorizontalSwipes() {
+    func testUnifiedSoundLibraryUsesQuickJumpsWithoutHidingCategories() {
         let app = launch(arguments: [
             "-driftSkipOnboarding",
             "-driftResetMix",
             "-driftScreen", "sounds"
         ])
-        let sounds = element("sounds.screen", in: app)
-        XCTAssertTrue(element("sound.noise.pink", in: app).waitForExistence(timeout: 4))
+        let pink = app.buttons["sound.noise.pink"]
+        let rain = app.buttons["sound.ambient.rain"]
+        let airConditioner = app.buttons["sound.ambient.air_conditioner"]
+        XCTAssertTrue(pink.waitForExistence(timeout: 4))
 
-        sounds.swipeLeft()
-        XCTAssertTrue(app.buttons["sound.ambient.rain"].waitForExistence(timeout: 3))
+        element("sounds.jump.nature", in: app).tap()
+        XCTAssertTrue(rain.waitForExistence(timeout: 3))
+        XCTAssertTrue(rain.isHittable)
+        XCTAssertTrue(pink.exists, "Quick jumps must not remove the noise section")
 
-        sounds.swipeLeft()
-        XCTAssertTrue(app.buttons["sound.ambient.fan"].waitForExistence(timeout: 3))
+        element("sounds.jump.places", in: app).tap()
+        XCTAssertTrue(airConditioner.waitForExistence(timeout: 3))
+        XCTAssertTrue(airConditioner.isHittable)
+        XCTAssertTrue(rain.exists, "Quick jumps must not remove the nature section")
         let placesAttachment = XCTAttachment(screenshot: app.screenshot())
-        placesAttachment.name = "sounds-swipe-places"
+        placesAttachment.name = "sounds-unified-library-places-jump"
         placesAttachment.lifetime = .keepAlways
         add(placesAttachment)
 
-        sounds.swipeRight()
-        XCTAssertTrue(app.buttons["sound.ambient.rain"].waitForExistence(timeout: 3))
+        element("sounds.jump.all", in: app).tap()
+        XCTAssertTrue(pink.waitForExistence(timeout: 3))
+        XCTAssertTrue(pink.isHittable)
     }
 
     func testSwitchingFromChineseToEnglishLocalizesPrimaryScreens() {

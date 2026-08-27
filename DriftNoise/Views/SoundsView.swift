@@ -3,22 +3,21 @@ import SwiftUI
 struct SoundsView: View {
     @Environment(AppModel.self) private var model
     @EnvironmentObject private var purchases: PurchaseManager
-    @State private var category: Int
-
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var focusedSection: SoundLibrarySection
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
-        let initialCategory = arguments.contains("-driftSoundsPlaces")
-            ? 2
-            : arguments.contains("-driftSoundsNature") ? 1 : 0
-        _category = State(initialValue: initialCategory)
+        let initialSection: SoundLibrarySection = arguments.contains("-driftSoundsPlaces")
+            ? .places
+            : arguments.contains("-driftSoundsNature") ? .nature : .all
+        _focusedSection = State(initialValue: initialSection)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Sounds")
                             .font(.system(size: 32, weight: .bold, design: .rounded))
@@ -26,93 +25,376 @@ struct SoundsView: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                }
+                    .padding(.top, 18)
+                    .padding(.bottom, 14)
+                    .id(SoundLibrarySection.all)
+                    .recordLibrarySectionPosition(.all)
 
-                Picker("Sound category", selection: $category) {
-                    Text("Noise colors").tag(0)
-                    Text("Nature").tag(1)
-                    Text("Places").tag(2)
-                }
-                .pickerStyle(.segmented)
-
-                if category == 0 {
-                    LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(NoiseKind.allCases) { kind in
-                            NoiseTile(
-                                kind: kind,
-                                selected: model.activeLibrarySource == .noise(kind),
-                                isUnlocked: purchases.isPro,
-                                isPreviewing: model.previewingSource == .noise(kind),
-                                isPlaying: model.audio.isPlaying
-                            ) {
-                                if kind.isPro && !purchases.isPro {
-                                    model.previewLockedSource(.noise(kind))
-                                } else if model.activeLibrarySource == .noise(kind) && model.audio.isPlaying {
-                                    model.audio.pause()
-                                } else {
-                                    model.selectLibrarySource(.noise(kind), isPro: purchases.isPro)
-                                }
+                    Section {
+                        soundLibrary
+                    } header: {
+                        SoundLibraryJumpBar(selection: focusedSection) { section in
+                            focusedSection = section
+                            withAnimation(.snappy(duration: 0.32)) {
+                                proxy.scrollTo(section, anchor: scrollAnchor(for: section))
                             }
                         }
                     }
-                } else {
-                    VStack(spacing: 10) {
-                        ForEach(ambientKinds) { kind in
-                            AmbientSoundCard(
-                                kind: kind,
-                                selected: model.activeLibrarySource == .ambient(kind),
-                                previewing: model.previewingSource == .ambient(kind),
-                                isPlaying: model.audio.isPlaying,
-                                isUnlocked: purchases.isPro
-                            ) {
-                                if kind.isPro && !purchases.isPro {
-                                    model.previewLockedSource(.ambient(kind))
-                                } else if model.activeLibrarySource == .ambient(kind) && model.audio.isPlaying {
-                                    model.audio.pause()
-                                } else {
-                                    model.selectLibrarySource(.ambient(kind), isPro: purchases.isPro)
-                                }
-                            }
+                }
+                .padding(.horizontal, 18)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .coordinateSpace(name: SoundLibraryCoordinate.name)
+            .onPreferenceChange(SoundLibrarySectionPositionKey.self) { positions in
+                let current = positions
+                    .filter { $0.value <= 165 }
+                    .max { $0.value < $1.value }?
+                    .key ?? .all
+                if focusedSection != current {
+                    focusedSection = current
+                }
+            }
+            .onAppear {
+                let initialSection = focusedSection
+                guard initialSection != .all else { return }
+                DispatchQueue.main.async {
+                    proxy.scrollTo(initialSection, anchor: scrollAnchor(for: initialSection))
+                }
+            }
+        }
+        .driftBackground()
+        .accessibilityIdentifier("sounds.screen")
+        .onDisappear { model.stopPreview() }
+    }
+
+    private func scrollAnchor(for section: SoundLibrarySection) -> UnitPoint {
+        section == .all ? .top : UnitPoint(x: 0.5, y: 0.14)
+    }
+
+    private var soundLibrary: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SoundLibrarySectionHeader(
+                title: "Noise colors",
+                symbol: "waveform",
+                count: NoiseKind.allCases.count,
+                tint: DriftTheme.pink
+            )
+            .id(SoundLibrarySection.noise)
+            .recordLibrarySectionPosition(.noise)
+            .accessibilityIdentifier("sounds.section.noise")
+
+            LazyVGrid(columns: noiseColumns, spacing: 9) {
+                ForEach(NoiseKind.allCases) { kind in
+                    CompactNoiseCard(
+                        kind: kind,
+                        selected: model.activeLibrarySource == .noise(kind),
+                        isUnlocked: purchases.isPro,
+                        isPreviewing: model.previewingSource == .noise(kind),
+                        isPlaying: model.audio.isPlaying
+                    ) {
+                        if kind.isPro && !purchases.isPro {
+                            model.previewLockedSource(.noise(kind))
+                        } else if model.activeLibrarySource == .noise(kind) && model.audio.isPlaying {
+                            model.audio.pause()
+                        } else {
+                            model.selectLibrarySource(.noise(kind), isPro: purchases.isPro)
                         }
                     }
                 }
             }
-            .padding(18)
-            .padding(.bottom, 10)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
+
+            ambientSection(
+                .nature,
+                title: "Nature",
+                symbol: "leaf.fill",
+                tint: DriftTheme.sage,
+                anchor: .nature
+            )
+
+            ambientSection(
+                .places,
+                title: "Places",
+                symbol: "building.2.fill",
+                tint: DriftTheme.amber,
+                anchor: .places
+            )
         }
-        .scrollIndicators(.hidden)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { value in
-                    switchCategory(for: value.translation)
-                }
+    }
+
+    private var noiseColumns: [GridItem] {
+        let count = dynamicTypeSize.isAccessibilitySize ? 2 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 9), count: count)
+    }
+
+    @ViewBuilder
+    private func ambientSection(
+        _ group: AmbientGroup,
+        title: LocalizedStringKey,
+        symbol: String,
+        tint: Color,
+        anchor: SoundLibrarySection
+    ) -> some View {
+        let kinds = AmbientKind.libraryKinds(in: group)
+        SoundLibrarySectionHeader(
+            title: title,
+            symbol: symbol,
+            count: kinds.count,
+            tint: tint
         )
-        .driftBackground()
-        .accessibilityIdentifier("sounds.screen")
-        .onChange(of: category) { _, _ in model.stopPreview() }
-        .onDisappear { model.stopPreview() }
+        .id(anchor)
+        .recordLibrarySectionPosition(anchor)
+        .accessibilityIdentifier("sounds.section.\(anchor.rawValue)")
+
+        VStack(spacing: 10) {
+            ForEach(kinds) { kind in
+                AmbientSoundCard(
+                    kind: kind,
+                    selected: model.activeLibrarySource == .ambient(kind),
+                    previewing: model.previewingSource == .ambient(kind),
+                    isPlaying: model.audio.isPlaying,
+                    isUnlocked: purchases.isPro
+                ) {
+                    if kind.isPro && !purchases.isPro {
+                        model.previewLockedSource(.ambient(kind))
+                    } else if model.activeLibrarySource == .ambient(kind) && model.audio.isPlaying {
+                        model.audio.pause()
+                    } else {
+                        model.selectLibrarySource(.ambient(kind), isPro: purchases.isPro)
+                    }
+                }
+            }
+        }
     }
+}
 
-    private var ambientKinds: [AmbientKind] {
-        let group: AmbientGroup = category == 1 ? .nature : .places
-        return AmbientKind.libraryKinds(in: group)
+private enum SoundLibrarySection: String, Hashable {
+    case all
+    case noise
+    case nature
+    case places
+}
+
+private enum SoundLibraryCoordinate {
+    static let name = "sounds.library.coordinate"
+}
+
+private struct SoundLibrarySectionPositionKey: PreferenceKey {
+    static var defaultValue: [SoundLibrarySection: CGFloat] = [:]
+
+    static func reduce(
+        value: inout [SoundLibrarySection: CGFloat],
+        nextValue: () -> [SoundLibrarySection: CGFloat]
+    ) {
+        value.merge(nextValue(), uniquingKeysWith: { _, latest in latest })
     }
+}
 
-    private func switchCategory(for translation: CGSize) {
-        let horizontal = translation.width
-        let vertical = translation.height
-        guard abs(horizontal) >= 50,
-              abs(horizontal) > abs(vertical) * 1.2 else { return }
+private extension View {
+    func recordLibrarySectionPosition(_ section: SoundLibrarySection) -> some View {
+        background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: SoundLibrarySectionPositionKey.self,
+                    value: [
+                        section: geometry.frame(in: .named(SoundLibraryCoordinate.name)).minY
+                    ]
+                )
+            }
+        }
+    }
+}
 
-        let target = min(2, max(0, category + (horizontal < 0 ? 1 : -1)))
-        guard target != category else { return }
-        withAnimation(.easeInOut(duration: 0.22)) {
-            category = target
+private struct SoundLibraryJumpBar: View {
+    let selection: SoundLibrarySection
+    let action: (SoundLibrarySection) -> Void
+
+    var body: some View {
+        HStack(spacing: 7) {
+            jumpButton("All", section: .all)
+            jumpButton("Noise colors", section: .noise)
+            jumpButton("Nature", section: .nature)
+            jumpButton("Places", section: .places)
+        }
+        .padding(.vertical, 10)
+        .background(DriftTheme.background.opacity(0.96))
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(DriftTheme.hairline)
+                .frame(height: 1)
         }
     }
 
+    private func jumpButton(
+        _ title: LocalizedStringKey,
+        section: SoundLibrarySection
+    ) -> some View {
+        Button {
+            action(section)
+        } label: {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 34)
+                .foregroundStyle(selection == section ? Color.black : Color.primary.opacity(0.78))
+                .background(
+                    selection == section ? DriftTheme.pink : DriftTheme.surface,
+                    in: Capsule()
+                )
+                .overlay {
+                    Capsule()
+                        .stroke(selection == section ? Color.clear : DriftTheme.hairline, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("sounds.jump.\(section.rawValue)")
+        .accessibilityAddTraits(selection == section ? .isSelected : [])
+    }
+}
+
+private struct SoundLibrarySectionHeader: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    let count: Int
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(tint)
+                .frame(width: 32, height: 32)
+                .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+            Text(title)
+                .font(.title3.weight(.bold))
+
+            Spacer()
+
+            Text("\(count)")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(DriftTheme.secondarySurface, in: Capsule())
+        }
+        .padding(.top, 22)
+        .padding(.bottom, 10)
+    }
+}
+
+private struct CompactNoiseCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let kind: NoiseKind
+    let selected: Bool
+    let isUnlocked: Bool
+    let isPreviewing: Bool
+    let isPlaying: Bool
+    let action: () -> Void
+
+    private var isActive: Bool { selected || isPreviewing }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top, spacing: 5) {
+                    Image(systemName: kind.symbol)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(kind.color)
+                        .frame(width: 34, height: 34)
+                        .background(kind.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                    Spacer(minLength: 0)
+
+                    if kind.isPro && !isUnlocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(DriftTheme.violet)
+                            .frame(width: 22, height: 22)
+                            .background(DriftTheme.violet.opacity(0.12), in: Circle())
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(kind.displayName)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.76)
+                    Text(kind.subtitle)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                Spacer(minLength: 0)
+
+                HStack(spacing: 5) {
+                    Capsule()
+                        .fill(kind.color)
+                        .frame(width: isActive ? 22 : 10, height: 4)
+                    Text(statusText)
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(isActive ? kind.color : .secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.72)
+                    Spacer(minLength: 0)
+                    Image(systemName: actionSymbol)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(isActive ? Color.white : kind.color)
+                        .frame(width: 25, height: 25)
+                        .background(isActive ? kind.color : kind.color.opacity(0.14), in: Circle())
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? 132 : 108, alignment: .top)
+            .padding(11)
+            .background {
+                LinearGradient(
+                    colors: [kind.color.opacity(0.16), DriftTheme.surface, DriftTheme.surface],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(isActive ? kind.color : DriftTheme.hairline, lineWidth: isActive ? 2 : 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("sound.noise.\(kind.rawValue)")
+        .accessibilityLabel("\(kind.displayName), \(kind.subtitle)\(kind.isPro && !isUnlocked ? ", Pro" : "")")
+        .accessibilityHint(kind.isPro && !isUnlocked ? "Plays a 30-second preview" : "Selects this sound")
+        .accessibilityValue(accessibilityValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var actionSymbol: String {
+        if isPreviewing { return "stop.fill" }
+        if selected && isPlaying { return "pause.fill" }
+        if selected { return "checkmark" }
+        return "play.fill"
+    }
+
+    private var statusText: LocalizedStringKey {
+        if isPreviewing { return "Previewing" }
+        if selected && isPlaying { return "Playing" }
+        if selected { return "Selected" }
+        return "Listen"
+    }
+
+    private var accessibilityValue: String {
+        if isPreviewing { return AppLocalization.string("Previewing") }
+        if selected && isPlaying { return AppLocalization.string("Playing") }
+        if selected { return AppLocalization.string("Selected") }
+        return AppLocalization.string("Not selected")
+    }
 }
 
 private struct AmbientSoundCard: View {
