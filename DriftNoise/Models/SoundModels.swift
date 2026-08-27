@@ -128,6 +128,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
     case fan
     case train
     case cabin
+    case airConditioner = "air_conditioner"
+    case quietCafe = "quiet_cafe"
+    case warmLaundry = "warm_laundry"
 
     var id: String { rawValue }
 
@@ -140,7 +143,7 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .nature:
             [.rain, .ocean, .thunder, .campfire, .forestStream, .summerNight, .forestMorning, .wind]
         case .places:
-            [.fan, .train, .cabin]
+            [.airConditioner, .quietCafe, .warmLaundry, .fan, .train, .cabin]
         }
     }
 
@@ -157,6 +160,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: AppLocalization.string("Box Fan")
         case .train: AppLocalization.string("Night Train")
         case .cabin: AppLocalization.string("Quiet Cabin")
+        case .airConditioner: AppLocalization.string("Air Conditioner")
+        case .quietCafe: AppLocalization.string("Quiet Café")
+        case .warmLaundry: AppLocalization.string("Warm Laundry")
         }
     }
 
@@ -173,13 +179,16 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: AppLocalization.string("Even mechanical hum")
         case .train: AppLocalization.string("Low rhythmic motion")
         case .cabin: AppLocalization.string("Steady travel hush")
+        case .airConditioner: AppLocalization.string("Low cooling hum")
+        case .quietCafe: AppLocalization.string("Soft distant café murmur")
+        case .warmLaundry: AppLocalization.string("Steady tumbling comfort")
         }
     }
 
     var group: AmbientGroup {
         switch self {
         case .rain, .thunder, .ocean, .wind, .summerNight, .forestStream, .campfire, .forestMorning: .nature
-        case .fan, .train, .cabin: .places
+        case .fan, .train, .cabin, .airConditioner, .quietCafe, .warmLaundry: .places
         }
     }
 
@@ -198,6 +207,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: "fan.fill"
         case .train: "tram.fill"
         case .cabin: "airplane"
+        case .airConditioner: "snowflake"
+        case .quietCafe: "cup.and.saucer.fill"
+        case .warmLaundry: "washer.fill"
         }
     }
 
@@ -216,6 +228,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: "cwca · Fans in a Room"
         case .train: "Mixigodo · Train ride (inside the car)"
         case .cabin: "FillSoko · Airbus A330-300 cabin"
+        case .airConditioner: "CantikFrantik · RoomTone2"
+        case .quietCafe: "priesjensen · People talking at cafe ambience"
+        case .warmLaundry: "timgormly · Washing Machine 2"
         }
     }
 
@@ -233,6 +248,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: path = "cwca/sounds/671284"
         case .train: path = "Mixigodo/sounds/509145"
         case .cabin: path = "FillSoko/sounds/456092"
+        case .airConditioner: path = "CantikFrantik/sounds/482878"
+        case .quietCafe: path = "priesjensen/sounds/482990"
+        case .warmLaundry: path = "timgormly/sounds/151269"
         }
         return URL(string: "https://freesound.org/people/\(path)/")!
     }
@@ -250,6 +268,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: "AmbientFanPhoto"
         case .train: "AmbientTrainPhoto"
         case .cabin: "AmbientCabinPhoto"
+        case .airConditioner: "AmbientAirConditionerPhoto"
+        case .quietCafe: "AmbientQuietCafePhoto"
+        case .warmLaundry: "AmbientWarmLaundryPhoto"
         }
     }
 
@@ -266,6 +287,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: 0.85
         case .train: 0.73
         case .cabin: 0.85
+        case .airConditioner: 0.82
+        case .quietCafe: 0.76
+        case .warmLaundry: 0.78
         }
     }
 
@@ -284,6 +308,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: 0.42
         case .train: 0.30
         case .cabin: 0.36
+        case .airConditioner: 0.34
+        case .quietCafe: 0.56
+        case .warmLaundry: 0.38
         }
     }
 
@@ -300,6 +327,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: 0.58
         case .train: 0.72
         case .cabin: 0.68
+        case .airConditioner: 0.72
+        case .quietCafe: 0.42
+        case .warmLaundry: 0.66
         }
     }
 
@@ -316,6 +346,9 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .fan: Color(red: 0.84, green: 0.69, blue: 0.52)
         case .train: Color(red: 0.94, green: 0.60, blue: 0.36)
         case .cabin: Color(red: 0.66, green: 0.74, blue: 0.98)
+        case .airConditioner: Color(red: 0.54, green: 0.76, blue: 0.92)
+        case .quietCafe: Color(red: 0.90, green: 0.63, blue: 0.36)
+        case .warmLaundry: Color(red: 0.86, green: 0.70, blue: 0.48)
         }
     }
 
@@ -343,6 +376,12 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
             [Color(red: 0.12, green: 0.13, blue: 0.20), Color(red: 0.48, green: 0.27, blue: 0.20)]
         case .cabin:
             [Color(red: 0.20, green: 0.30, blue: 0.52), Color(red: 0.65, green: 0.51, blue: 0.68)]
+        case .airConditioner:
+            [Color(red: 0.10, green: 0.22, blue: 0.36), Color(red: 0.48, green: 0.56, blue: 0.62)]
+        case .quietCafe:
+            [Color(red: 0.16, green: 0.10, blue: 0.08), Color(red: 0.55, green: 0.30, blue: 0.16)]
+        case .warmLaundry:
+            [Color(red: 0.17, green: 0.18, blue: 0.22), Color(red: 0.62, green: 0.45, blue: 0.28)]
         }
     }
 }

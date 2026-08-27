@@ -76,6 +76,9 @@
 "Morning Forest" = "Morning Forest";
 "Box Fan" = "Box Fan";
 "Night Train" = "Night Train";
+"Air Conditioner" = "Air Conditioner";
+"Quiet Café" = "Quiet Café";
+"Warm Laundry" = "Warm Laundry";
 "Fine, steady rainfall" = "Fine, steady rainfall";
 "Crickets beneath the stars" = "Crickets beneath the stars";
 "Gentle water over stones" = "Gentle water over stones";
@@ -87,6 +90,9 @@
 "Even mechanical hum" = "Even mechanical hum";
 "Low rhythmic motion" = "Low rhythmic motion";
 "Steady travel hush" = "Steady travel hush";
+"Low cooling hum" = "Low cooling hum";
+"Soft distant café murmur" = "Soft distant café murmur";
+"Steady tumbling comfort" = "Steady tumbling comfort";
 "Recently played" = "Recently played";
 "Rename" = "Rename";
 "Duplicate" = "Duplicate";

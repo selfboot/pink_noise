@@ -1,1 +1,1 @@
-Improved AirPods in-case handoff: when pause-on-disconnect is off, Drift preserves a healthy live audio graph across the Bluetooth-to-speaker route change and immediately rebuilds only when rendering actually stalls. This removes avoidable app-side delay while retaining reliable fallback retries.
+Three new real-world Places: Air Conditioner, Quiet Café, and Warm Laundry. Each uses a distinct long-form CC0 field recording, calibrated offline playback, a smooth loop overlap, and matching animated scene artwork.

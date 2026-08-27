@@ -296,7 +296,7 @@ struct AmbientPlaybackEffect: View {
         case .campfire: 0.38
         case .summerNight, .forestMorning: 0.34
         case .ocean, .wind, .forestStream: 0.30
-        case .fan, .train, .cabin: 0.26
+        case .fan, .train, .cabin, .airConditioner, .quietCafe, .warmLaundry: 0.26
         }
     }
 }
@@ -332,6 +332,12 @@ private struct AmbientMotionLayer: View {
                     drawTrain(in: &context, size: size, time: time)
                 case .cabin:
                     drawCabin(in: &context, size: size, time: time)
+                case .airConditioner:
+                    drawAirFlow(in: &context, size: size, time: time)
+                case .quietCafe:
+                    drawCafeSteam(in: &context, size: size, time: time)
+                case .warmLaundry:
+                    drawLaundry(in: &context, size: size, time: time)
                 }
             }
         }
@@ -500,6 +506,51 @@ private struct AmbientMotionLayer: View {
             let width = CGFloat(80 + index % 4 * 34)
             let rect = CGRect(x: x, y: y, width: width, height: width * 0.24)
             context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.055 + Double(index % 3) * 0.025)))
+        }
+    }
+
+    private func drawAirFlow(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<14 {
+            let speed = 22.0 + Double(index % 4) * 6
+            let travel = (time * speed + Double(index * 73)).truncatingRemainder(dividingBy: Double(size.width + 220))
+            let x = size.width + 90 - CGFloat(travel)
+            let y = size.height * CGFloat(0.08 + Double((index * 17) % 72) / 100)
+            var path = Path()
+            path.move(to: CGPoint(x: x, y: y))
+            path.addCurve(
+                to: CGPoint(x: x - 94, y: y + CGFloat(index % 3 - 1) * 12),
+                control1: CGPoint(x: x - 28, y: y - 10),
+                control2: CGPoint(x: x - 66, y: y + 10)
+            )
+            context.stroke(path, with: .color(.white.opacity(0.07 + Double(index % 4) * 0.025)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+        }
+    }
+
+    private func drawCafeSteam(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<16 {
+            let rise = (time * (8 + Double(index % 4) * 2) + Double(index * 41)).truncatingRemainder(dividingBy: Double(size.height * 0.74))
+            let x = size.width * CGFloat(0.12 + Double((index * 37) % 78) / 100)
+                + CGFloat(sin(time * 0.42 + Double(index))) * 9
+            let y = size.height * 0.88 - CGFloat(rise)
+            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2.6, height: 2.6)), with: .color(kind.accentColor.opacity(0.08 + Double(index % 3) * 0.035)))
+        }
+    }
+
+    private func drawLaundry(in context: inout GraphicsContext, size: CGSize, time: TimeInterval) {
+        for index in 0..<2 {
+            let center = CGPoint(x: size.width * (0.54 + CGFloat(index) * 0.24), y: size.height * 0.56)
+            let radius = min(size.width, size.height) * 0.13
+            let start = Angle(radians: time * (0.48 + Double(index) * 0.07))
+            var arc = Path()
+            arc.addArc(
+                center: center,
+                radius: radius,
+                startAngle: start,
+                endAngle: start + .degrees(250),
+                clockwise: false
+            )
+            context.stroke(arc, with: .color(.white.opacity(0.13)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+            context.stroke(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)), with: .color(.white.opacity(0.06)), lineWidth: 1)
         }
     }
 }

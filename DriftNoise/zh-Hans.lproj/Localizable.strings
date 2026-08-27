@@ -194,6 +194,9 @@
 "Morning Forest" = "清晨鸟鸣";
 "Box Fan" = "箱式风扇";
 "Night Train" = "夜间列车";
+"Air Conditioner" = "空调房";
+"Quiet Café" = "安静咖啡馆";
+"Warm Laundry" = "暖烘衣房";
 "Fine, steady rainfall" = "细密稳定的雨声";
 "Crickets beneath the stars" = "星空下的真实虫鸣";
 "Gentle water over stones" = "轻柔水声流过林间石滩";
@@ -205,6 +208,9 @@
 "Even mechanical hum" = "均匀稳定的机械嗡鸣";
 "Low rhythmic motion" = "低沉而有节律的行进声";
 "Steady travel hush" = "平稳的旅途背景声";
+"Low cooling hum" = "低沉而稳定的冷气声";
+"Soft distant café murmur" = "模糊而柔和的咖啡馆声";
+"Steady tumbling comfort" = "稳定滚动的温暖家居声";
 "Recently played" = "最近播放";
 "Rename" = "重命名";
 "Duplicate" = "复制";

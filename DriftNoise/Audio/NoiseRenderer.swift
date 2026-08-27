@@ -85,6 +85,7 @@ final class NoiseRenderer: @unchecked Sendable {
         sampleInstallLock.lock()
         preparedSamples = preparedSamples.filter { kinds.contains($0.key) }
         sampleInstallLock.unlock()
+        sampleLibrary.releaseUnused(keeping: kinds)
     }
 
     func render(
@@ -174,7 +175,10 @@ final class NoiseRenderer: @unchecked Sendable {
                     source: source,
                     ambientSample: sample,
                     ambientStartSeed: ambientStartSeed(for: layer.identity),
-                    startsSilent: !runtimes.isEmpty
+                    // A cold start can begin at any point in a long recording.
+                    // Always ramp a newly-created layer so a non-zero first
+                    // sample cannot become an audible click.
+                    startsSilent: true
                 ))
             }
         }
@@ -421,7 +425,7 @@ private struct RuntimeLayer {
             // factors and stereo layouts differ considerably, so the recording
             // gain is calibrated after scene voicing against the same rendered
             // RMS reference as procedural noise colours. A very quiet identity
-            // signature reinforces only the three Places scenes on small
+            // signature reinforces selected Places scenes on small
             // speakers; it never replaces the real recording.
             let blend = recordedPlaceBlend(for: kind)
             let signature = blend.signature > 0
@@ -481,6 +485,18 @@ private struct RuntimeLayer {
             return low * (1.02 + warmth * 0.16)
                 + middle * (0.60 + tone * 0.24)
                 + high * (0.70 + tone * 0.48)
+        case .airConditioner:
+            return low * (1.24 + warmth * 0.20)
+                + middle * (0.58 + tone * 0.24)
+                + high * (0.14 + tone * 0.18)
+        case .quietCafe:
+            return low * (0.78 + warmth * 0.12)
+                + middle * (0.98 + tone * 0.34)
+                + high * (0.48 + tone * 0.40)
+        case .warmLaundry:
+            return low * (1.12 + warmth * 0.18)
+                + middle * (0.78 + tone * 0.28)
+                + high * (0.22 + tone * 0.24)
         case .summerNight, .forestMorning:
             return low * (0.72 + warmth * 0.12)
                 + middle * (0.88 + tone * 0.24)
@@ -509,6 +525,9 @@ private struct RuntimeLayer {
         case .fan: (1.18, 0.10)
         case .train: (1.62, 0.10)
         case .cabin: (1.80, 0.10)
+        case .airConditioner: (1.14, 0.07)
+        case .quietCafe: (2.25, 0)
+        case .warmLaundry: (1.95, 0.07)
         }
     }
 
@@ -796,6 +815,52 @@ private struct RuntimeLayer {
                 + (sourceMidPass - sourceLowPass) * 0.22
                 + white2 * 0.026
             return (ventilation + engine) * pressureDrift
+        case .airConditioner:
+            sourceLowPass = sourceLowPass * 0.989 + white * 0.011
+            sourceMidPass = sourceMidPass * 0.88 + white2 * 0.12
+            phase += 59.7 / sampleRate
+            if phase >= 1 { phase -= 1 }
+            phase2 += 119.4 / sampleRate
+            if phase2 >= 1 { phase2 -= 1 }
+            phase3 += 0.038 / sampleRate
+            if phase3 >= 1 { phase3 -= 1 }
+            let compressorDrift = 0.94 + 0.06 * sin(phase3 * .pi * 2)
+            let compressor = sin(phase * .pi * 2) * 0.038
+                + sin(phase2 * .pi * 2) * 0.026
+            let ductAir = sourceLowPass * 1.42
+                + (sourceMidPass - sourceLowPass) * 0.18
+            return (ductAir + compressor) * compressorDrift
+        case .quietCafe:
+            sourceLowPass = sourceLowPass * 0.996 + white * 0.004
+            sourceMidPass = sourceMidPass * 0.86 + white2 * 0.14
+            if randomState & 0x1FFFF == 0 {
+                eventEnvelope = 1
+                phase = 0
+            }
+            phase += 1_240 / sampleRate
+            if phase >= 1 { phase -= 1 }
+            eventEnvelope *= 0.994
+            let roomTone = sourceLowPass * 0.76
+            let distantMurmur = (sourceMidPass - sourceLowPass) * 0.24
+            let cupTouch = sin(phase * .pi * 2) * eventEnvelope * 0.035
+            return roomTone + distantMurmur + cupTouch
+        case .warmLaundry:
+            sourceLowPass = sourceLowPass * 0.987 + white * 0.013
+            sourceMidPass = sourceMidPass * 0.84 + white2 * 0.16
+            phase += 46.8 / sampleRate
+            if phase >= 1 { phase -= 1 }
+            phase2 += 0.72 / sampleRate
+            if phase2 >= 1 { phase2 -= 1 }
+            phase3 += 0.043 / sampleRate
+            if phase3 >= 1 { phase3 -= 1 }
+            let drumMotion = 0.86
+                + 0.10 * sin(phase2 * .pi * 2)
+                + 0.04 * sin(phase3 * .pi * 2)
+            let motor = sin(phase * .pi * 2) * 0.034
+                + sin(phase * .pi * 4) * 0.019
+            let tumbling = sourceLowPass * 1.08
+                + (sourceMidPass - sourceLowPass) * 0.20
+            return (tumbling + motor) * drumMotion
         }
     }
 
@@ -811,7 +876,8 @@ private struct RuntimeLayer {
 enum AmbientLoopPolicy {
     static func supportsRandomStart(_ kind: AmbientKind) -> Bool {
         switch kind {
-        case .rain, .wind, .summerNight, .forestStream, .campfire, .forestMorning:
+        case .rain, .wind, .summerNight, .forestStream, .campfire, .forestMorning,
+             .airConditioner, .quietCafe, .warmLaundry:
             true
         case .thunder, .ocean, .fan, .train, .cabin:
             false
@@ -823,6 +889,9 @@ enum AmbientLoopPolicy {
         case .fan: 2.0
         case .train: 1.25
         case .cabin: 2.5
+        case .airConditioner: 3.0
+        case .quietCafe: 2.5
+        case .warmLaundry: 3.0
         case .summerNight: 1.5
         case .forestStream: 1.0
         case .campfire: 2.5
@@ -893,11 +962,29 @@ private final class AmbientSample: @unchecked Sendable {
 
 private final class AmbientSampleLibrary: @unchecked Sendable {
     private let lock = NSLock()
+    /// AVAudioFile decoding is intentionally serialized. Rapid scene changes
+    /// must not inflate memory by decoding several multi-minute recordings at
+    /// the same time.
+    private let decodeLock = NSLock()
     private var cache: [AmbientKind: AmbientSample] = [:]
     private var recency: [AmbientKind] = []
     private let capacity = 3
+    private let decodeChunkFrames: AVAudioFrameCount = 65_536
 
     func sample(for kind: AmbientKind) -> AmbientSample? {
+        lock.lock()
+        if let cached = cache[kind] {
+            touch(kind)
+            lock.unlock()
+            return cached
+        }
+        lock.unlock()
+
+        decodeLock.lock()
+        defer { decodeLock.unlock() }
+
+        // Another request may have populated this entry while this caller was
+        // waiting for the serialized decoder.
         lock.lock()
         if let cached = cache[kind] {
             touch(kind)
@@ -917,6 +1004,13 @@ private final class AmbientSampleLibrary: @unchecked Sendable {
         return loaded
     }
 
+    func releaseUnused(keeping kinds: Set<AmbientKind>) {
+        lock.lock()
+        cache = cache.filter { kinds.contains($0.key) }
+        recency.removeAll { !kinds.contains($0) }
+        lock.unlock()
+    }
+
     private func touch(_ kind: AmbientKind) {
         recency.removeAll { $0 == kind }
         recency.append(kind)
@@ -934,20 +1028,40 @@ private final class AmbientSampleLibrary: @unchecked Sendable {
               file.length <= AVAudioFramePosition(UInt32.max),
               let buffer = AVAudioPCMBuffer(
                 pcmFormat: file.processingFormat,
-                frameCapacity: AVAudioFrameCount(file.length)
+                frameCapacity: min(decodeChunkFrames, AVAudioFrameCount(file.length))
               ),
-              (try? file.read(into: buffer)) != nil,
-              let channels = buffer.floatChannelData,
-              buffer.frameLength > 1,
+              buffer.format.commonFormat == .pcmFormatFloat32,
+              !buffer.format.isInterleaved,
               buffer.format.channelCount > 0,
               buffer.format.sampleRate.isFinite,
               buffer.format.sampleRate > 0 else { return nil }
 
-        let frameCount = Int(buffer.frameLength)
-        let channelCount = Int(buffer.format.channelCount)
-        let left = (0..<frameCount).map { sampleToInt16(channels[0][$0]) }
-        let rightChannel = channelCount > 1 ? channels[1] : channels[0]
-        let right = (0..<frameCount).map { sampleToInt16(rightChannel[$0]) }
+        // Keep only the compact Int16 playback representation resident. The
+        // previous whole-file Float buffer used twice the memory of the final
+        // stereo Int16 arrays and existed alongside them during conversion.
+        var left: [Int16] = []
+        var right: [Int16] = []
+        left.reserveCapacity(Int(file.length))
+        right.reserveCapacity(Int(file.length))
+        while file.framePosition < file.length {
+            if Task.isCancelled { return nil }
+            let remaining = AVAudioFrameCount(file.length - file.framePosition)
+            let requested = min(decodeChunkFrames, remaining)
+            buffer.frameLength = 0
+            do {
+                try file.read(into: buffer, frameCount: requested)
+            } catch {
+                return nil
+            }
+            guard buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
+            let frameCount = Int(buffer.frameLength)
+            let rightChannel = buffer.format.channelCount > 1 ? channels[1] : channels[0]
+            for frame in 0..<frameCount {
+                left.append(sampleToInt16(channels[0][frame]))
+                right.append(sampleToInt16(rightChannel[frame]))
+            }
+        }
+        guard left.count > 1, left.count == right.count else { return nil }
         return AmbientSample(left: left, right: right, sampleRate: buffer.format.sampleRate)
     }
 

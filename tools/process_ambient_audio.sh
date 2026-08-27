@@ -22,6 +22,7 @@ render() {
   local start_seconds="$3"
   local duration_seconds="$4"
   local pre_filter="$5"
+  local bitrate="${6:-${TARGET_BITRATE}}"
   local input_path="${SOURCE_DIR}/${input_name}"
   local output_path="${OUTPUT_DIR}/${output_name}.m4a"
 
@@ -36,7 +37,7 @@ render() {
     -ar 48000 \
     -ac 2 \
     -c:a aac \
-    -b:a "${TARGET_BITRATE}" \
+    -b:a "${bitrate}" \
     -movflags +faststart \
     "${output_path}"
 }
@@ -77,6 +78,9 @@ render source_wind.mp3 wind 0 60 "highpass=f=30"
 render source_fan.mp3 fan 40 240 "highpass=f=25"
 render source_train.mp3 train 10 190 "highpass=f=20"
 render source_cabin.mp3 cabin 5 140 "highpass=f=25"
+render source_air_conditioner.mp3 air_conditioner 4 185 "highpass=f=25"
+render source_quiet_cafe.mp3 quiet_cafe 3 130 "highpass=f=35"
+render source_warm_laundry.mp3 warm_laundry 4 130 "highpass=f=25"
 
 # Additional real-world nature recordings selected from repeated categories in
 # the leading sleep-sound apps. Longer stable excerpts reduce repetition; the
@@ -86,5 +90,5 @@ render stream.mp3 forest_stream 0 60 "highpass=f=25"
 render_campfire
 render forest_birds.mp3 forest_morning 30 150 "highpass=f=40"
 
-printf '[audio] rendered 11 recordings at %s / %s LUFS / %s dBTP\n' \
+printf '[audio] rendered 14 recordings at %s / %s LUFS / %s dBTP\n' \
   "${TARGET_BITRATE}" "${TARGET_LUFS}" "${TARGET_TRUE_PEAK}"

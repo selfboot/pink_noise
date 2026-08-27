@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "generatedAt": "2026-08-27",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
@@ -160,6 +160,45 @@
       "processing": "curated 5–145 s mid-flight cabin excerpt; 48 kHz stereo AAC at 160 kbps from the 182 kbps source preview; 25 Hz high-pass; -20.3 LUFS measured integrated loudness; -9.0 dBTP; runtime 2.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "09d5148b025596e4b182b04fb1b97c6add7a1e46224f6a467c7bfa30e469f4f2",
       "processedSHA256": "5a82c00ccfff3277b53815d8347e4cd34d0ef4e8ad2297d379d109c21cf875e2",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "air_conditioner",
+      "file": "DriftNoise/AudioSamples/air_conditioner.m4a",
+      "sourceTitle": "RoomTone2.wav",
+      "sourceAuthor": "CantikFrantik",
+      "sourceURL": "https://freesound.org/people/CantikFrantik/sounds/482878/",
+      "sourceDurationSeconds": 193.353,
+      "bundledDurationSeconds": 185,
+      "processing": "stable 4–189 s excerpt of a real office air-conditioning room tone; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -21.1 LUFS measured integrated loudness with 2.6 LU of natural drift; -2.9 dBTP; runtime 3.0 s equal-power loop overlap",
+      "sourcePreviewSHA256": "6a919ef346de5889a2a6318fc6d9a4c8c06f6ae6f70f19cb0d801c007dcda067",
+      "processedSHA256": "ed2959814572c4e235c805048fa7f6f4a43780e28171539b4738bf0154b1ee06",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "quiet_cafe",
+      "file": "DriftNoise/AudioSamples/quiet_cafe.m4a",
+      "sourceTitle": "People talking at cafe ambience",
+      "sourceAuthor": "priesjensen",
+      "sourceURL": "https://freesound.org/people/priesjensen/sounds/482990/",
+      "sourceDurationSeconds": 137.439,
+      "bundledDurationSeconds": 130,
+      "processing": "stable 3–133 s excerpt of a real Copenhagen cafe field recording with distant indistinct conversation and no added music; 48 kHz stereo AAC at 160 kbps from the 184 kbps source preview; 35 Hz high-pass; -21.1 LUFS measured integrated loudness while preserving 5.4 LU of natural room dynamics; -2.9 dBTP; runtime 2.5 s equal-power loop overlap",
+      "sourcePreviewSHA256": "4e31cd9068a77b9046da019763111c7642ea04a0c332133ce9f8bc2ee24ac3dd",
+      "processedSHA256": "454e67d3201a1a788fd3f73af47dfb137297ca86a23e18d5febb12aaa1568d10",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "warm_laundry",
+      "file": "DriftNoise/AudioSamples/warm_laundry.m4a",
+      "sourceTitle": "Washing Machine 2.aif",
+      "sourceAuthor": "timgormly",
+      "sourceURL": "https://freesound.org/people/timgormly/sounds/151269/",
+      "sourceDurationSeconds": 173.75,
+      "bundledDurationSeconds": 130,
+      "processing": "stable 4–134 s excerpt of a real full-load washing machine recorded on Zoom H4n stereo microphones, excluding the source's silent tail; 48 kHz stereo AAC at 160 kbps from the 151 kbps source preview; 25 Hz high-pass; -19.8 LUFS measured integrated loudness with 0.7 LU of steady machine motion; -7.1 dBTP; runtime 3.0 s equal-power loop overlap",
+      "sourcePreviewSHA256": "65493cb7e5fde976db54b9c3031ae137edbb5264c0d4a9cb227ac9920ded5dfa",
+      "processedSHA256": "19748571d2189474d4778090b408cdf948ee9a8b8501c29c3d898c7d3a2eb5f4",
       "license": "CC0-1.0"
     }
   ]

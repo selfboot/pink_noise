@@ -38,7 +38,8 @@ struct AmbientSceneArtwork: View {
     private var sceneBrightness: Double {
         guard colorScheme == .dark else { return -0.01 }
         switch kind {
-        case .train, .cabin, .campfire: return 0.06
+        case .train, .cabin, .campfire, .quietCafe, .warmLaundry: return 0.06
+        case .airConditioner: return 0.04
         case .fan: return 0.02
         case .forestMorning: return -0.01
         case .rain, .thunder, .ocean, .wind, .summerNight, .forestStream: return -0.02
@@ -75,6 +76,9 @@ private struct AmbientIllustratedScene: View {
             case .fan: drawFanScene(&context, size)
             case .train: drawTrainScene(&context, size)
             case .cabin: drawCabinScene(&context, size)
+            case .airConditioner: drawAirConditionerScene(&context, size)
+            case .quietCafe: drawCafeScene(&context, size)
+            case .warmLaundry: drawLaundryScene(&context, size)
             }
         }
         .drawingGroup(opaque: false, colorMode: .linear)
@@ -106,6 +110,12 @@ private struct AmbientIllustratedScene: View {
             return dark ? [Color(hex: 0x151725), Color(hex: 0x713D2B)] : [Color(hex: 0xEAB98E), Color(hex: 0x784636)]
         case .cabin:
             return dark ? [Color(hex: 0x20314E), Color(hex: 0x755875)] : [Color(hex: 0xC8D8F2), Color(hex: 0x987BA0)]
+        case .airConditioner:
+            return dark ? [Color(hex: 0x10243A), Color(hex: 0x687985)] : [Color(hex: 0xD6E8F2), Color(hex: 0x7499AE)]
+        case .quietCafe:
+            return dark ? [Color(hex: 0x1D100B), Color(hex: 0x74411F)] : [Color(hex: 0xE9C69C), Color(hex: 0x9A6338)]
+        case .warmLaundry:
+            return dark ? [Color(hex: 0x22242A), Color(hex: 0x775738)] : [Color(hex: 0xE8D7BD), Color(hex: 0xA27B54)]
         }
     }
 
@@ -269,6 +279,52 @@ private struct AmbientIllustratedScene: View {
             flame.addQuadCurve(to: CGPoint(x: x + 12, y: center.y), control: CGPoint(x: x + 10, y: center.y - 30))
             flame.closeSubpath()
             context.fill(flame, with: .color(Color(hex: index == 1 ? 0xFFF1B0 : 0xFF7A2E).opacity(0.82)))
+        }
+    }
+
+    private func drawAirConditionerScene(_ context: inout GraphicsContext, _ size: CGSize) {
+        let unit = CGRect(x: size.width * 0.52, y: size.height * 0.14, width: size.width * 0.38, height: size.height * 0.17)
+        context.fill(Path(roundedRect: unit, cornerRadius: 9), with: .color(ink.opacity(0.72)))
+        context.fill(Path(roundedRect: unit.insetBy(dx: 7, dy: 9), cornerRadius: 5), with: .color(shadow.opacity(0.72)))
+        for index in 0..<5 {
+            let y = unit.maxY + 14 + CGFloat(index) * 18
+            var air = Path()
+            air.move(to: CGPoint(x: unit.midX - 8, y: y))
+            air.addCurve(
+                to: CGPoint(x: size.width * 0.18, y: y + 18),
+                control1: CGPoint(x: size.width * 0.46, y: y + 2),
+                control2: CGPoint(x: size.width * 0.34, y: y + 24)
+            )
+            context.stroke(air, with: .color(ink.opacity(0.13 + Double(index) * 0.025)), lineWidth: 1.4)
+        }
+    }
+
+    private func drawCafeScene(_ context: inout GraphicsContext, _ size: CGSize) {
+        context.fill(Path(CGRect(x: 0, y: size.height * 0.67, width: size.width, height: size.height * 0.33)), with: .color(shadow.opacity(0.42)))
+        let cup = CGRect(x: size.width * 0.62, y: size.height * 0.54, width: size.width * 0.16, height: size.height * 0.14)
+        context.fill(Path(roundedRect: cup, cornerRadius: 8), with: .color(ink.opacity(0.72)))
+        context.stroke(Path(ellipseIn: CGRect(x: cup.maxX - 5, y: cup.minY + 8, width: cup.height * 0.66, height: cup.height * 0.60)), with: .color(ink.opacity(0.58)), lineWidth: 4)
+        for index in 0..<3 {
+            var steam = Path()
+            let x = cup.minX + cup.width * (0.30 + CGFloat(index) * 0.20)
+            steam.move(to: CGPoint(x: x, y: cup.minY - 2))
+            steam.addCurve(
+                to: CGPoint(x: x + CGFloat(index - 1) * 5, y: cup.minY - 42),
+                control1: CGPoint(x: x - 9, y: cup.minY - 15),
+                control2: CGPoint(x: x + 9, y: cup.minY - 27)
+            )
+            context.stroke(steam, with: .color(ink.opacity(0.25)), lineWidth: 1.5)
+        }
+    }
+
+    private func drawLaundryScene(_ context: inout GraphicsContext, _ size: CGSize) {
+        context.fill(Path(CGRect(x: 0, y: size.height * 0.72, width: size.width, height: size.height * 0.28)), with: .color(shadow.opacity(0.44)))
+        for index in 0..<2 {
+            let machine = CGRect(x: size.width * (0.44 + CGFloat(index) * 0.24), y: size.height * 0.24, width: size.width * 0.21, height: size.height * 0.49)
+            context.fill(Path(roundedRect: machine, cornerRadius: 8), with: .color(ink.opacity(0.62)))
+            let door = CGRect(x: machine.minX + machine.width * 0.14, y: machine.minY + machine.height * 0.30, width: machine.width * 0.72, height: machine.width * 0.72)
+            context.fill(Path(ellipseIn: door), with: .color(shadow.opacity(0.78)))
+            context.stroke(Path(ellipseIn: door.insetBy(dx: 4, dy: 4)), with: .color(ink.opacity(0.46)), lineWidth: 3)
         }
     }
 }

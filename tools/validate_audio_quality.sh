@@ -11,7 +11,7 @@ done
 
 files=(
   rain thunder ocean wind summer_night forest_stream campfire forest_morning
-  fan train cabin
+  fan train cabin air_conditioner quiet_cafe warm_laundry
 )
 
 for name in "${files[@]}"; do
@@ -32,7 +32,7 @@ for name in "${files[@]}"; do
     || { printf '%s bitrate is outside the conservative 160 kbps band: %s\n' "${name}" "${bitrate}" >&2; exit 1; }
 
   minimum=55
-  case "${name}" in fan|train|cabin) minimum=120 ;; esac
+  case "${name}" in fan|train|cabin|air_conditioner|quiet_cafe|warm_laundry) minimum=120 ;; esac
   awk -v value="${duration}" -v minimum="${minimum}" 'BEGIN { exit !(value >= minimum) }' \
     || { printf '%s is too short: %ss\n' "${name}" "${duration}" >&2; exit 1; }
 
@@ -87,4 +87,31 @@ for start_second in 0 25 50 75; do
 done
 
 printf 'Campfire smoothness/dropout and thunder-rumble cadence checks passed.\n'
-printf 'Validated 11 conservative 48 kHz stereo AAC-LC recordings for bitrate, duration, loudness and true peak.\n'
+for name in air_conditioner quiet_cafe warm_laundry; do
+  if ffmpeg -hide_banner -nostats -i "${AUDIO_DIR}/${name}.m4a" \
+    -af 'silencedetect=noise=-48dB:d=0.15' -f null - 2>&1 \
+    | grep -q 'silence_start'; then
+    printf '%s contains a perceptible short dropout\n' "${name}" >&2
+    exit 1
+  fi
+
+  duration="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "${AUDIO_DIR}/${name}.m4a")"
+  tail_start="$(awk -v value="${duration}" 'BEGIN { print value - 3 }')"
+  head_rms="$({
+    ffmpeg -hide_banner -nostats -t 3 -i "${AUDIO_DIR}/${name}.m4a" \
+      -af 'astats=metadata=0:reset=0' -f null - 2>&1
+  } | awk '/RMS level dB:/{value=$NF} END{print value}')"
+  tail_rms="$({
+    ffmpeg -hide_banner -nostats -ss "${tail_start}" -t 3 -i "${AUDIO_DIR}/${name}.m4a" \
+      -af 'astats=metadata=0:reset=0' -f null - 2>&1
+  } | awk '/RMS level dB:/{value=$NF} END{print value}')"
+  awk -v first="${head_rms}" -v last="${tail_rms}" \
+    'BEGIN { delta=first-last; if (delta<0) delta=-delta; exit !(delta <= 6) }' \
+    || { printf '%s loop endpoints differ by more than 6 dB (%s vs %s)\n' \
+      "${name}" "${head_rms}" "${tail_rms}" >&2; exit 1; }
+  printf '%-16s loop endpoint RMS=%6.1f/%6.1f dBFS\n' \
+    "${name}" "${head_rms}" "${tail_rms}"
+done
+
+printf 'First-batch place recordings contain no perceptible short dropouts and have compatible loop endpoints.\n'
+printf 'Validated 14 conservative 48 kHz stereo AAC-LC recordings for bitrate, duration, loudness and true peak.\n'

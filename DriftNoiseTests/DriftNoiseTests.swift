@@ -94,13 +94,16 @@ final class DriftNoiseTests: XCTestCase {
 
     func testAmbientCatalogCoversNatureAndPlaces() {
         XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .nature }.count, 8)
-        XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .places }.count, 3)
+        XCTAssertEqual(AmbientKind.allCases.filter { $0.group == .places }.count, 6)
         XCTAssertEqual(AmbientKind.allCases.filter { !$0.isPro }, [.rain])
         XCTAssertEqual(
             AmbientKind.libraryKinds(in: .nature),
             [.rain, .ocean, .thunder, .campfire, .forestStream, .summerNight, .forestMorning, .wind]
         )
-        XCTAssertEqual(AmbientKind.libraryKinds(in: .places), [.fan, .train, .cabin])
+        XCTAssertEqual(
+            AmbientKind.libraryKinds(in: .places),
+            [.airConditioner, .quietCafe, .warmLaundry, .fan, .train, .cabin]
+        )
     }
 
     func testEveryAmbientSceneHasBundledAudio() {
@@ -517,7 +520,7 @@ final class DriftNoiseTests: XCTestCase {
     }
 
     func testPlaceScenesHaveDistinctSpectralAndTemporalFingerprints() {
-        let places: [AmbientKind] = [.fan, .train, .cabin]
+        let places = AmbientKind.libraryKinds(in: .places)
         var roughnessValues: [AmbientKind: Float] = [:]
         let profiles = Dictionary(uniqueKeysWithValues: places.map { kind in
             let renderer = NoiseRenderer(ambientSessionSalt: 0)
@@ -538,6 +541,13 @@ final class DriftNoiseTests: XCTestCase {
 
         XCTContext.runActivity(named: "Places spectral profiles \(profiles)") { _ in }
         XCTContext.runActivity(named: "Places temporal roughness \(roughnessValues)") { _ in }
+        let temporalValues = Array(roughnessValues.values)
+        XCTAssertTrue(temporalValues.allSatisfy(\.isFinite))
+        XCTAssertGreaterThan(
+            temporalValues.max() ?? 0,
+            (temporalValues.min() ?? 0) * 1.05,
+            "Place recordings must not all have the same temporal texture: \(roughnessValues)"
+        )
         for (index, first) in places.enumerated() {
             for second in places.dropFirst(index + 1) {
                 let spectralDistance = sqrt(zip(profiles[first]!, profiles[second]!).reduce(Float.zero) {
@@ -779,6 +789,31 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertEqual(renderer.runtimeCountForTesting, 1)
     }
 
+    func testColdPlaybackFadesInInsteadOfExposingTheFirstSample() {
+        let renderer = NoiseRenderer(ambientSessionSalt: 0)
+        renderer.update(
+            layers: [SoundLayer(
+                id: UUID(uuidString: "00000000-0000-0000-0000-000000000085")!,
+                source: .noise(.white),
+                volume: 0.72,
+                tone: 0.5,
+                warmth: 0.2,
+                width: 0.6
+            )],
+            masterGain: 1
+        )
+
+        let samples = render(renderer: renderer, frameCount: 9_600)
+        let opening = rms(Array(samples.prefix(32)))
+        let settled = rms(Array(samples.suffix(2_400)))
+        XCTAssertGreaterThan(settled, 0.02)
+        XCTAssertLessThan(
+            opening,
+            settled * 0.08,
+            "A newly-created source must enter through the short anti-click ramp"
+        )
+    }
+
     func testAmbientLoopUsesEqualPowerOverlapAndSkipsTheRepeatedHead() {
         XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.rain))
         XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.wind))
@@ -786,6 +821,9 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.forestStream))
         XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.campfire))
         XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.forestMorning))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.airConditioner))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.quietCafe))
+        XCTAssertTrue(AmbientLoopPolicy.supportsRandomStart(.warmLaundry))
         XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.ocean))
         XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.thunder))
         XCTAssertFalse(AmbientLoopPolicy.supportsRandomStart(.fan))
@@ -805,6 +843,9 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .fan), 2.0)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .train), 1.25)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .cabin), 2.5)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .airConditioner), 3.0)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .quietCafe), 2.5)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .warmLaundry), 3.0)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .summerNight), 1.5)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .forestStream), 1.0)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .campfire), 2.5)
