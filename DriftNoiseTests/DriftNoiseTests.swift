@@ -1246,10 +1246,23 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertEqual(presentation.title, "Night train mix")
         XCTAssertEqual(presentation.sourceSummary, "Pink Noise · Night Train · Brown Noise")
         XCTAssertEqual(presentation.timerSummary, "Ends 07:30 · fades 5 min")
+        XCTAssertEqual(presentation.lockScreenSubtitle, "Ends 07:30 · fades 5 min")
         XCTAssertFalse(presentation.isLiveStream)
         XCTAssertEqual(presentation.artworkSource, .ambient(.train))
         XCTAssertEqual(presentation.queueCount, 2)
         XCTAssertEqual(presentation.queueIndex, 1)
+    }
+
+    func testNowPlayingPresentationUsesMixAsLockScreenSubtitleWithoutTimer() throws {
+        let presentation = try XCTUnwrap(NowPlayingPresentation.make(
+            sceneTitle: "Soft rain",
+            layers: [SoundLayer(source: .ambient(.rain))],
+            timerSummary: nil,
+            queueCount: 0,
+            queueIndex: nil
+        ))
+
+        XCTAssertEqual(presentation.lockScreenSubtitle, presentation.sourceSummary)
     }
 
     func testNowPlayingPresentationRejectsAnInaudibleMix() {

@@ -87,6 +87,11 @@ struct NowPlayingPresentation: Equatable {
     // item aggressively when the user pauses it.
     var isLiveStream: Bool { false }
 
+    /// The Lock Screen reliably renders the artist line, while album metadata
+    /// is often omitted. Put an active sleep timer on that visible line so the
+    /// remaining time is glanceable without opening Drift.
+    var lockScreenSubtitle: String { timerSummary ?? sourceSummary }
+
     static func make(
         sceneTitle: String,
         layers: [SoundLayer],

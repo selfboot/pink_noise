@@ -108,6 +108,8 @@ struct TimerView: View {
                         }
                     }
 
+                    currentSoundCard
+
                     if model.sleepTimer.isActive {
                         HStack {
                             Image(systemName: "timer").foregroundStyle(DriftTheme.sage)
@@ -133,7 +135,9 @@ struct TimerView: View {
             .scrollIndicators(.hidden)
             .safeAreaInset(edge: .bottom) {
                 DriftPrimaryButton(
-                    title: AppLocalization.string("Start timer")
+                    title: AppLocalization.string(
+                        model.audio.isPlaying ? "Start timer" : "Play and start timer"
+                    )
                 ) { startTimer() }
                     .accessibilityIdentifier("timer.start")
                     .padding(.horizontal, 18)
@@ -151,6 +155,70 @@ struct TimerView: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("timer.screen")
+    }
+
+    private var currentSoundCard: some View {
+        HStack(spacing: 14) {
+            currentSoundArtwork
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Current sound")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text(model.currentTitle)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(AppLocalization.string(
+                    model.audio.isPlaying ? "Playing" : "Starts with timer"
+                ))
+                    .font(.caption)
+                    .foregroundStyle(model.audio.isPlaying ? DriftTheme.sage : DriftTheme.subtle)
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: model.audio.isPlaying ? "waveform" : "play.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(model.audio.isPlaying ? DriftTheme.sage : DriftTheme.pink)
+                .frame(width: 36, height: 36)
+                .background(DriftTheme.secondarySurface, in: Circle())
+        }
+        .padding(14)
+        .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(DriftTheme.hairline)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("timer.currentSound")
+    }
+
+    @ViewBuilder
+    private var currentSoundArtwork: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        if let ambient = model.layers.compactMap({ layer -> AmbientKind? in
+            guard !layer.isMuted, case .ambient(let kind) = layer.source else { return nil }
+            return kind
+        }).first {
+            AmbientSceneArtwork(kind: ambient)
+                .frame(width: 52, height: 52)
+                .clipShape(shape)
+        } else if let noise = model.layers.compactMap({ layer -> NoiseKind? in
+            guard !layer.isMuted, case .noise(let kind) = layer.source else { return nil }
+            return kind
+        }).first {
+            Image(systemName: noise.symbol)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(noise.color)
+                .frame(width: 52, height: 52)
+                .background(noise.color.opacity(0.14), in: shape)
+        } else {
+            Image(systemName: "waveform")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(DriftTheme.pink)
+                .frame(width: 52, height: 52)
+                .background(DriftTheme.secondarySurface, in: shape)
+        }
     }
 
     private func startTimer() {

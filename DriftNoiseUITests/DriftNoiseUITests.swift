@@ -50,14 +50,28 @@ final class DriftNoiseUITests: XCTestCase {
         navigationAttachment.lifetime = .keepAlways
         add(navigationAttachment)
 
+        let listenHeader = element("pageHeader.listen", in: app)
+        XCTAssertTrue(listenHeader.waitForExistence(timeout: 2))
+        let headerBaseline = listenHeader.frame.minY
+        XCTAssertGreaterThan(headerBaseline, 55)
+
         soundsTab.tap()
         XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 2))
+        let soundsHeader = element("pageHeader.sounds", in: app)
+        XCTAssertTrue(soundsHeader.waitForExistence(timeout: 2))
+        XCTAssertEqual(soundsHeader.frame.minY, headerBaseline, accuracy: 4)
 
         savedTab.tap()
         XCTAssertTrue(element("saved.screen", in: app).waitForExistence(timeout: 2))
+        let savedHeader = element("pageHeader.saved", in: app)
+        XCTAssertTrue(savedHeader.waitForExistence(timeout: 2))
+        XCTAssertEqual(savedHeader.frame.minY, headerBaseline, accuracy: 4)
 
         settingsTab.tap()
         XCTAssertTrue(element("settings.screen", in: app).waitForExistence(timeout: 2))
+        let settingsHeader = element("pageHeader.settings", in: app)
+        XCTAssertTrue(settingsHeader.waitForExistence(timeout: 2))
+        XCTAssertEqual(settingsHeader.frame.minY, headerBaseline, accuracy: 4)
 
         listenTab.tap()
         XCTAssertTrue(element("playback.toggle", in: app).exists)
@@ -507,6 +521,7 @@ final class DriftNoiseUITests: XCTestCase {
         let app = launch(arguments: [
             "-driftSkipOnboarding",
             "-driftProUnlocked",
+            "-driftDisableAutoPlay",
             "-driftSheet", "timer"
         ])
         let timer = element("timer.screen", in: app)
@@ -516,6 +531,8 @@ final class DriftNoiseUITests: XCTestCase {
         let start = app.buttons["timer.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 2))
         XCTAssertTrue(start.isHittable)
+        XCTAssertEqual(start.label, "Play and start timer")
+        XCTAssertTrue(element("timer.currentSound", in: app).exists)
 
         app.buttons["End time"].tap()
         let endTime = element("timer.endTime", in: app)
@@ -535,6 +552,31 @@ final class DriftNoiseUITests: XCTestCase {
         customDurationAttachment.name = "timer-custom-one-minute"
         customDurationAttachment.lifetime = .keepAlways
         add(customDurationAttachment)
+    }
+
+    func testIdleTimerStartsPlaybackAndCreatesAnActiveTimer() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftDisableAutoPlay",
+            "-driftResetMix",
+            "-driftSheet", "timer"
+        ])
+
+        let start = app.buttons["timer.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 4))
+        XCTAssertEqual(start.label, "Play and start timer")
+        start.tap()
+
+        let playback = element("playback.toggle", in: app)
+        XCTAssertTrue(playback.waitForExistence(timeout: 3))
+        XCTAssertEqual(playback.label, "Pause")
+
+        element("listen.timer", in: app).tap()
+        XCTAssertTrue(element("timer.active", in: app).waitForExistence(timeout: 2))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(playback.waitForExistence(timeout: 2))
+        playback.tap()
     }
 
     func testLockedNoiseStartsAndStopsPreviewWithoutShowingPaywall() {

@@ -18,17 +18,16 @@ struct SoundsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Sounds")
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                        Text("A small library, shaped for how you want to feel.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.top, 18)
+                    PageHeader(
+                        title: AppLocalization.string("Sounds"),
+                        subtitle: AppLocalization.string(
+                            "A small library, shaped for how you want to feel."
+                        )
+                    )
                     .padding(.bottom, 14)
                     .id(SoundLibrarySection.all)
                     .recordLibrarySectionPosition(.all)
+                    .accessibilityIdentifier("pageHeader.sounds")
 
                     Section {
                         soundLibrary
@@ -47,6 +46,7 @@ struct SoundsView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .driftPageSafeArea()
             .coordinateSpace(name: SoundLibraryCoordinate.name)
             .onPreferenceChange(SoundLibrarySectionPositionKey.self) { positions in
                 let current = positions

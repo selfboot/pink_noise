@@ -232,6 +232,11 @@
 "Timer set for %@" = "已设置定时至 %@";
 "Ends at %@ · fades for %@" = "于 %@ 结束 · 渐弱 %@";
 "Start timer" = "启动定时器";
+"Play and start timer" = "播放并开始定时";
+"Current sound" = "当前声音";
+"Starts with timer" = "随定时开始播放";
+"Playback, preferences, and support." = "播放、偏好设置与支持。";
+"Unable to start audio. Please try again." = "无法启动音频，请重试。";
 "Ends at %@ · fades for %d minutes" = "%@ 结束 · 最后 %d 分钟渐弱";
 "End of day" = "今天结束时";
 "Custom" = "自定义";

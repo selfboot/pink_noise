@@ -16,7 +16,7 @@ struct SettingsView: View {
 
         NavigationStack {
             List {
-                Section {
+                    Section {
                     Toggle(isOn: $audio.mixWithOtherAudio) {
                         settingsLabel("Mix with other audio", symbol: "waveform")
                     }
@@ -177,44 +177,62 @@ struct SettingsView: View {
                         .accessibilityIdentifier("settings.diagnosticsDetail")
                 } header: { Text(AppLocalization.string("Diagnostics")) }
 
-                Text(AppLocalization.string("Works offline · Nothing to sync"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-            }
-            .scrollContentBackground(.hidden)
-            .listSectionSpacing(16)
-            .driftBackground()
-            .navigationTitle(AppLocalization.string("Settings"))
+                    Text(AppLocalization.string("Works offline · Nothing to sync"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
+                .scrollContentBackground(.hidden)
+                .listSectionSpacing(16)
+                .driftBackground()
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if !showsDoneButton {
+                        PageHeader(
+                            title: AppLocalization.string("Settings"),
+                            subtitle: AppLocalization.string("Playback, preferences, and support.")
+                        )
+                        .accessibilityIdentifier("pageHeader.settings")
+                        .padding(.horizontal, 18)
+                        // A List's safe-area inset already includes its 18-point
+                        // content margin; keep the visible title baseline aligned
+                        // with the ScrollView-based tabs.
+                        .padding(.top, 10)
+                        .padding(.bottom, 14)
+                        .background(DriftTheme.background)
+                    }
+                }
+                .alert(AppLocalization.string("Restore purchases"), isPresented: Binding(
+                    get: { restoreMessage != nil },
+                    set: { if !$0 { restoreMessage = nil } }
+                )) {
+                    Button(AppLocalization.string("OK")) { restoreMessage = nil }
+                } message: {
+                    Text(restoreMessage ?? "")
+                }
+                .alert(AppLocalization.string("Mail is not configured"), isPresented: $showsMailUnavailable) {
+                    Button(AppLocalization.string("Open feedback page")) {
+                        openURL(URL(string: "https://github.com/selfboot/pink_noise/issues")!)
+                    }
+                    Button(AppLocalization.string("Cancel"), role: .cancel) {}
+                } message: {
+                    Text(AppLocalization.string("Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page."))
+                }
+                .sheet(item: $feedbackMail) { payload in
+                    FeedbackMailView(payload: payload) {
+                        feedbackMail = nil
+                    }
+                        .ignoresSafeArea()
+                }
+            .navigationTitle(showsDoneButton ? AppLocalization.string("Settings") : "")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(showsDoneButton ? .visible : .hidden, for: .navigationBar)
             .toolbar {
                 if showsDoneButton {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(AppLocalization.string("Done")) { dismiss() }
                     }
                 }
-            }
-            .alert(AppLocalization.string("Restore purchases"), isPresented: Binding(
-                get: { restoreMessage != nil },
-                set: { if !$0 { restoreMessage = nil } }
-            )) {
-                Button(AppLocalization.string("OK")) { restoreMessage = nil }
-            } message: {
-                Text(restoreMessage ?? "")
-            }
-            .alert(AppLocalization.string("Mail is not configured"), isPresented: $showsMailUnavailable) {
-                Button(AppLocalization.string("Open feedback page")) {
-                    openURL(URL(string: "https://github.com/selfboot/pink_noise/issues")!)
-                }
-                Button(AppLocalization.string("Cancel"), role: .cancel) {}
-            } message: {
-                Text(AppLocalization.string("Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page."))
-            }
-            .sheet(item: $feedbackMail) { payload in
-                FeedbackMailView(payload: payload) {
-                    feedbackMail = nil
-                }
-                    .ignoresSafeArea()
             }
         }
         .environment(\.locale, model.appLanguage.locale)

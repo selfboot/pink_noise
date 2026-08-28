@@ -26,6 +26,18 @@ enum DriftTheme {
 
     static let subtle = Color(uiColor: .secondaryLabel)
     static let hairline = Color.primary.opacity(0.10)
+
+    static let primaryActionBackground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? .white
+            : UIColor(white: 0.035, alpha: 1)
+    })
+
+    static let primaryActionForeground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.027, green: 0.035, blue: 0.071, alpha: 1)
+            : .white
+    })
 }
 
 struct DriftBackground: ViewModifier {
@@ -38,4 +50,10 @@ struct DriftBackground: ViewModifier {
 
 extension View {
     func driftBackground() -> some View { modifier(DriftBackground()) }
+
+    /// Adds breathing room inside the system-provided safe area instead of
+    /// assuming a fixed status-bar or Dynamic Island height.
+    func driftPageSafeArea() -> some View {
+        safeAreaPadding(.top, 28)
+    }
 }

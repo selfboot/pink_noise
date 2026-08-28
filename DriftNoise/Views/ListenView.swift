@@ -45,6 +45,7 @@ struct ListenView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .driftPageSafeArea()
         .driftBackground()
         .accessibilityIdentifier("listen.screen")
     }
@@ -199,19 +200,12 @@ struct ListenView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(greeting).font(.caption).foregroundStyle(.secondary)
-                Text(model.currentTitle)
-                    .font(.system(size: 31, weight: .bold, design: .rounded))
-                    .tracking(-1)
-                Text(model.currentSubtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
-            }
-        }
-        .padding(.top, 10)
+        PageHeader(
+            title: model.currentTitle,
+            subtitle: model.currentSubtitle,
+            eyebrow: greeting
+        )
+        .accessibilityIdentifier("pageHeader.listen")
     }
 
     private var greeting: String {

@@ -82,7 +82,9 @@ final class AppModel {
         volumeReminderEnabled = UserDefaults.standard.object(forKey: Keys.volumeReminder) == nil
             ? true
             : UserDefaults.standard.bool(forKey: Keys.volumeReminder)
-        autoPlayOnLaunch = UserDefaults.standard.bool(forKey: Keys.autoPlayOnLaunch)
+        autoPlayOnLaunch = arguments.contains("-driftDisableAutoPlay")
+            ? false
+            : UserDefaults.standard.bool(forKey: Keys.autoPlayOnLaunch)
         if arguments.contains("-driftResetTimerRoutine") {
             UserDefaults.standard.removeObject(forKey: Keys.lastTimerRoutine)
         }
@@ -722,6 +724,7 @@ final class AppModel {
     }
 
     func startTimer(minutes: Int, fadeMinutes: Int) {
+        guard startPlaybackForTimerIfNeeded() else { return }
         rememberTimerRoutine(.duration(minutes: minutes, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record("timer.started duration=\(minutes) fade=\(fadeMinutes)")
         sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes) { [weak self] progress in
@@ -748,6 +751,7 @@ final class AppModel {
     }
 
     func startTimer(endingAt endDate: Date, fadeMinutes: Int) {
+        guard startPlaybackForTimerIfNeeded() else { return }
         rememberTimerRoutine(.clockTime(endDate, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record(
             "timer.started target=\(endDate.timeIntervalSince1970) fade=\(fadeMinutes)"
@@ -781,6 +785,18 @@ final class AppModel {
             self?.audio.resetRuntimeGain()
             self?.audio.setTimerPresentation(remainingText: nil)
         }
+    }
+
+    private func startPlaybackForTimerIfNeeded() -> Bool {
+        guard !audio.isPlaying else { return true }
+        audio.play()
+        guard audio.isPlaying else {
+            toastMessage = audio.lastError
+                ?? AppLocalization.string("Unable to start audio. Please try again.")
+            return false
+        }
+        presentVolumeReminderIfNeeded()
+        return true
     }
 
     private func rememberTimerRoutine(_ routine: TimerRoutine) {

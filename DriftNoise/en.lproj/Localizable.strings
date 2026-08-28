@@ -113,6 +113,11 @@
 "Timer set for %@" = "Timer set for %@";
 "Ends at %@ · fades for %@" = "Ends at %@ · fades for %@";
 "Start timer" = "Start timer";
+"Play and start timer" = "Play and start timer";
+"Current sound" = "Current sound";
+"Starts with timer" = "Starts with timer";
+"Playback, preferences, and support." = "Playback, preferences, and support.";
+"Unable to start audio. Please try again." = "Unable to start audio. Please try again.";
 "Ends at %@ · fades for %d minutes" = "Ends at %@ · fades for %d minutes";
 "End of day" = "End of day";
 "Custom" = "Custom";

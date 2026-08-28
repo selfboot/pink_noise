@@ -207,16 +207,22 @@ final class AudioEngineController {
         nextSceneHandler = next
     }
 
-    func setSceneNavigationEnabled(_ enabled: Bool) {
+    func setSceneNavigationEnabled(_: Bool) {
         let commands = MPRemoteCommandCenter.shared()
-        commands.previousTrackCommand.isEnabled = enabled
-        commands.nextTrackCommand.isEnabled = enabled
+        // Continuous noise has no meaningful previous or next track. Keep
+        // these commands unavailable even when saved scenes exist; presenting
+        // track semantics for a timer-based ambient session is misleading.
+        commands.previousTrackCommand.isEnabled = false
+        commands.nextTrackCommand.isEnabled = false
     }
 
-    func setSceneQueue(count: Int, index: Int?) {
-        queueCount = max(0, count)
-        queueIndex = index
-        setSceneNavigationEnabled(queueCount >= 2)
+    func setSceneQueue(count _: Int, index _: Int?) {
+        // Do not publish queue metadata. iOS owns the Now Playing layout, but
+        // omitting a media queue and disabling its commands is the clearest
+        // representation of a continuous noise session.
+        queueCount = 0
+        queueIndex = nil
+        setSceneNavigationEnabled(false)
         updateNowPlaying()
     }
 
@@ -528,6 +534,11 @@ final class AudioEngineController {
         commands.stopCommand.isEnabled = true
         commands.previousTrackCommand.isEnabled = false
         commands.nextTrackCommand.isEnabled = false
+        commands.skipBackwardCommand.isEnabled = false
+        commands.skipForwardCommand.isEnabled = false
+        commands.seekBackwardCommand.isEnabled = false
+        commands.seekForwardCommand.isEnabled = false
+        commands.changePlaybackPositionCommand.isEnabled = false
 
         commands.playCommand.addTarget { [weak self] _ in
             Task { @MainActor in self?.play() }
@@ -570,7 +581,7 @@ final class AudioEngineController {
         }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: presentation.title,
-            MPMediaItemPropertyArtist: presentation.sourceSummary,
+            MPMediaItemPropertyArtist: presentation.lockScreenSubtitle,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
@@ -579,8 +590,10 @@ final class AudioEngineController {
                 ?? "com.daemonzhao.driftnoise",
             MPNowPlayingInfoPropertyIsLiveStream: presentation.isLiveStream
         ]
-        if let timerSummary = presentation.timerSummary {
-            info[MPMediaItemPropertyAlbumTitle] = timerSummary
+        if presentation.timerSummary != nil {
+            // Preserve the mix description for destinations that expose album
+            // metadata while the visible artist line shows the timer.
+            info[MPMediaItemPropertyAlbumTitle] = presentation.sourceSummary
         }
         if let artwork = artwork(for: presentation.artworkSource) {
             info[MPMediaItemPropertyArtwork] = artwork

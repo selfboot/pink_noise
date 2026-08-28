@@ -14,16 +14,13 @@ struct SavedView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Saved")
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                        Text("Your quiet places, ready when you are.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            LazyVStack(alignment: .leading, spacing: 18) {
+                PageHeader(
+                    title: AppLocalization.string("Saved"),
+                    subtitle: AppLocalization.string("Your quiet places, ready when you are.")
+                )
+                .accessibilityIdentifier("pageHeader.saved")
+                .padding(.top, -18)
 
                 recommendedScenes
 
@@ -125,11 +122,13 @@ struct SavedView: View {
                     }
                 }
             }
-            .padding(18)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .driftPageSafeArea()
         .driftBackground()
         .accessibilityIdentifier("saved.screen")
         .alert("Rename scene", isPresented: Binding(
