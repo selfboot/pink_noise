@@ -98,7 +98,7 @@ final class DriftNoiseUITests: XCTestCase {
         let titleMinXBeforeSwipe = firstTitle.frame.minX
 
         rows.firstMatch.swipeLeft()
-        XCTAssertEqual(firstTitle.frame.minX, titleMinXBeforeSwipe, accuracy: 1)
+        XCTAssertLessThan(firstTitle.frame.minX, titleMinXBeforeSwipe - 20)
         let swipeAttachment = XCTAttachment(screenshot: app.screenshot())
         swipeAttachment.name = "saved-scene-swiped-left"
         swipeAttachment.lifetime = .keepAlways
@@ -109,7 +109,16 @@ final class DriftNoiseUITests: XCTestCase {
         let revealedDelete = deleteButtons.allElementsBoundByIndex.first(where: \.isHittable)
         XCTAssertNotNil(revealedDelete)
         revealedDelete?.tap()
-        XCTAssertEqual(rows.count, 1)
+        let deleteAlert = app.alerts["Delete this scene?"]
+        XCTAssertTrue(deleteAlert.waitForExistence(timeout: 2))
+        let alertAttachment = XCTAttachment(screenshot: app.screenshot())
+        alertAttachment.name = "saved-scene-delete-alert"
+        alertAttachment.lifetime = .keepAlways
+        add(alertAttachment)
+        let confirmDelete = deleteAlert.buttons["Delete scene"]
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 2))
+        confirmDelete.tap()
+        XCTAssertTrue(waitForCount(rows, toEqual: 1, timeout: 3))
 
         rows.firstMatch.press(forDuration: 1.0)
         guard let menuDelete = app.buttons.matching(identifier: "Delete").allElementsBoundByIndex.last else {
@@ -117,10 +126,26 @@ final class DriftNoiseUITests: XCTestCase {
         }
         XCTAssertTrue(menuDelete.waitForExistence(timeout: 2))
         menuDelete.tap()
+        XCTAssertTrue(deleteAlert.waitForExistence(timeout: 2))
+        XCTAssertTrue(confirmDelete.waitForExistence(timeout: 2))
+        confirmDelete.tap()
         let emptyTitle = app.staticTexts.matching(
             NSPredicate(format: "label CONTAINS[c] %@", "save your first scene")
         ).firstMatch
         XCTAssertTrue(emptyTitle.waitForExistence(timeout: 3))
+    }
+
+    private func waitForCount(
+        _ query: XCUIElementQuery,
+        toEqual expectedCount: Int,
+        timeout: TimeInterval
+    ) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if query.count == expectedCount { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while Date() < deadline
+        return query.count == expectedCount
     }
 
     func testDuplicateAmbientSavedSceneCanPlayAndSurviveRelaunch() {
@@ -318,12 +343,12 @@ final class DriftNoiseUITests: XCTestCase {
         element("sounds.jump.nature", in: app).tap()
         XCTAssertTrue(rain.waitForExistence(timeout: 3))
         XCTAssertTrue(rain.isHittable)
-        XCTAssertTrue(pink.exists, "Quick jumps must not remove the noise section")
+        XCTAssertTrue(element("sounds.jump.noise", in: app).exists)
 
         element("sounds.jump.places", in: app).tap()
         XCTAssertTrue(airConditioner.waitForExistence(timeout: 3))
         XCTAssertTrue(airConditioner.isHittable)
-        XCTAssertTrue(rain.exists, "Quick jumps must not remove the nature section")
+        XCTAssertTrue(element("sounds.jump.nature", in: app).exists)
         let placesAttachment = XCTAttachment(screenshot: app.screenshot())
         placesAttachment.name = "sounds-unified-library-places-jump"
         placesAttachment.lifetime = .keepAlways

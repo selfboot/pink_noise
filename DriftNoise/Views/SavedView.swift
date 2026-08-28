@@ -9,126 +9,95 @@ struct SavedView: View {
     @Query(sort: \SceneRecord.updatedAt, order: .reverse) private var scenes: [SceneRecord]
     @State private var sceneToRename: SceneRecord?
     @State private var renameText = ""
-    @State private var deletedScene: SoundSceneSnapshot?
     @State private var pendingDuplicate: SoundSceneSnapshot?
+    @State private var pendingDeleteScene: SceneRecord?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
-                PageHeader(
-                    title: AppLocalization.string("Saved"),
-                    subtitle: AppLocalization.string("Your quiet places, ready when you are.")
-                )
-                .accessibilityIdentifier("pageHeader.saved")
-                .padding(.top, -18)
+        List {
+            PageHeader(
+                title: AppLocalization.string("Saved"),
+                subtitle: AppLocalization.string("Your quiet places, ready when you are.")
+            )
+            .accessibilityIdentifier("pageHeader.saved")
+            .padding(.top, -18)
+            .savedListRow(bottom: 18)
 
-                recommendedScenes
+            recommendedScenes
+                .savedListRow(bottom: 18)
 
-                if scenes.isEmpty {
-                    VStack(spacing: 16) {
-                        FrequencyOrb(isPlaying: false, size: 128)
-                        Text("Save your first scene")
-                            .font(.title2.bold())
-                        Text("Open Studio, shape a mix, and keep it for later.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button("Open Studio") { model.showStudio = true }
-                            .buttonStyle(.borderedProminent)
-                            .tint(DriftTheme.pink)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 64)
-                } else {
-                    if let recentScene {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Recently played").font(.headline)
-                            Button { play(recentScene) } label: {
-                                HStack(spacing: 14) {
-                                    FrequencyOrb(isPlaying: model.audio.isPlaying, size: 58)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(recentScene.name).font(.headline)
-                                        Text(recentScene.layers.map(\.source.title).joined(separator: " · "))
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                            .lineLimit(1)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "play.fill")
-                                }
-                                .padding(14)
-                                .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 20))
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button(AppLocalization.string("Rename")) {
-                                    renameText = recentScene.name
-                                    sceneToRename = recentScene
-                                }
-                                Button(AppLocalization.string("Duplicate")) { duplicate(recentScene) }
-                                Button(AppLocalization.string("Delete"), role: .destructive) { delete(recentScene) }
-                            }
-                        }
-                    }
-
-                    HStack {
-                        Text("Your scenes").font(.headline)
-                        Spacer()
-                        Text(
-                            purchases.isPro
-                                ? AppLocalization.string("Unlimited")
-                                : String(
-                                    format: AppLocalization.string("%d of 1 free"),
-                                    scenes.count
-                                )
-                        )
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-
-                    VStack(spacing: 0) {
-                        ForEach(scenes) { scene in
-                            SavedSceneRow(
-                                scene: scene,
-                                play: { play(scene) },
-                                rename: {
-                                    renameText = scene.name
-                                    sceneToRename = scene
-                                },
-                                duplicate: { duplicate(scene) },
-                                delete: { delete(scene) }
+            if scenes.isEmpty {
+                VStack(spacing: 16) {
+                    FrequencyOrb(isPlaying: false, size: 128)
+                    Text("Save your first scene")
+                        .font(.title2.bold())
+                    Text("Open Studio, shape a mix, and keep it for later.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("Open Studio") { model.showStudio = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(DriftTheme.pink)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 64)
+                .savedListRow()
+            } else {
+                HStack {
+                    Text("Your scenes").font(.headline)
+                    Spacer()
+                    Text(
+                        purchases.isPro
+                            ? AppLocalization.string("Unlimited")
+                            : String(
+                                format: AppLocalization.string("%d of 1 free"),
+                                scenes.count
                             )
-                            if scene.id != scenes.last?.id { Divider().padding(.leading, 68) }
-                        }
-                    }
-                    .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(DriftTheme.hairline))
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+                .savedListRow(bottom: 10)
 
-                    if !purchases.isPro {
-                        Button("Unlock unlimited scenes") { model.showPaywall = true }
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
-                    }
-
-                    if let deletedScene {
-                        HStack {
-                            Text("Scene deleted").font(.caption)
-                            Spacer()
-                            Button("Undo") { restore(deletedScene) }
-                                .font(.caption.weight(.semibold))
+                ForEach(scenes) { scene in
+                    SavedSceneRow(
+                        scene: scene,
+                        play: { play(scene) },
+                        rename: {
+                            renameText = scene.name
+                            sceneToRename = scene
+                        },
+                        duplicate: { duplicate(scene) },
+                        requestDelete: { pendingDeleteScene = scene }
+                    )
+                    .savedListRow(bottom: 10)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            pendingDeleteScene = scene
+                        } label: {
+                            Label(AppLocalization.string("Delete"), systemImage: "trash")
                         }
-                        .padding(14)
-                        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+                        .tint(.red)
+                        .accessibilityIdentifier("saved.delete.\(scene.id.uuidString)")
                     }
                 }
+
+                if !purchases.isPro {
+                    Button("Unlock unlimited scenes") { model.showPaywall = true }
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+                        .savedListRow(top: 8, bottom: 8)
+                }
+
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
         }
+        .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
-        .driftPageSafeArea()
+        // Plain List contributes its own small top content inset. Compensate
+        // so the shared PageHeader baseline matches the other root tabs.
+        .safeAreaPadding(.top, 23)
         .driftBackground()
         .accessibilityIdentifier("saved.screen")
         .alert("Rename scene", isPresented: Binding(
@@ -138,6 +107,24 @@ struct SavedView: View {
             TextField("Scene name", text: $renameText)
             Button("Cancel", role: .cancel) { sceneToRename = nil }
             Button("Save") { renameSelectedScene() }
+        }
+        .alert(
+            AppLocalization.string("Delete this scene?"),
+            isPresented: Binding(
+                get: { pendingDeleteScene != nil },
+                set: { _ in }
+            )
+        ) {
+            Button(AppLocalization.string("Cancel"), role: .cancel) {
+                pendingDeleteScene = nil
+            }
+            Button(AppLocalization.string("Delete scene"), role: .destructive) {
+                guard let scene = pendingDeleteScene else { return }
+                pendingDeleteScene = nil
+                delete(scene)
+            }
+        } message: {
+            Text(AppLocalization.string("This permanently deletes the saved scene. This action cannot be undone."))
         }
         .onChange(of: purchases.isPro) { _, isPro in
             if isPro, let pendingDuplicate {
@@ -150,12 +137,6 @@ struct SavedView: View {
                 pendingDuplicate = nil
             }
         }
-    }
-
-    private var recentScene: SceneRecord? {
-        scenes
-            .filter { $0.lastPlayedAt != nil }
-            .max { ($0.lastPlayedAt ?? .distantPast) < ($1.lastPlayedAt ?? .distantPast) }
     }
 
     private var recommendedScenes: some View {
@@ -196,8 +177,10 @@ struct SavedView: View {
                 } else {
                     HStack(spacing: 14) {
                         Image(systemName: preset.symbol)
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(DriftTheme.pink)
-                            .frame(width: 44, height: 44)
+                            .frame(width: 40, height: 40)
+                            .background(DriftTheme.pink.opacity(0.12), in: Circle())
                         VStack(alignment: .leading, spacing: 4) {
                             Text(preset.name).font(.headline)
                             Text(preset.detail).font(.caption).foregroundStyle(.secondary)
@@ -217,7 +200,10 @@ struct SavedView: View {
     @ViewBuilder
     private func recommendedContent(_ preset: ListeningPreset) -> some View {
         Image(systemName: preset.symbol)
+            .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(DriftTheme.pink)
+            .frame(width: 30, height: 30)
+            .background(DriftTheme.pink.opacity(0.12), in: Circle())
         Text(preset.name)
             .font(.subheadline.weight(.semibold))
         Text(preset.detail)
@@ -277,21 +263,9 @@ struct SavedView: View {
     }
 
     private func delete(_ scene: SceneRecord) {
-        deletedScene = scene.snapshot
         model.sceneWasDeleted(id: scene.id)
         context.delete(scene)
         _ = saveContext(action: "delete")
-    }
-
-    private func restore(_ snapshot: SoundSceneSnapshot) {
-        context.insert(SceneRecord(
-            id: snapshot.id,
-            name: snapshot.name,
-            layers: snapshot.layers,
-            updatedAt: snapshot.updatedAt,
-            masterVolume: snapshot.masterVolume
-        ))
-        if saveContext(action: "restore") { deletedScene = nil }
     }
 
     private func renameSelectedScene() {
@@ -329,107 +303,95 @@ private struct SavedSceneRow: View {
     let play: () -> Void
     let rename: () -> Void
     let duplicate: () -> Void
-    let delete: () -> Void
-
-    @State private var settledOffset: CGFloat = 0
-    @GestureState private var dragOffset: CGFloat = 0
-
-    private let actionWidth: CGFloat = 94
+    let requestDelete: () -> Void
 
     var body: some View {
-        ZStack(alignment: .trailing) {
+        Button(action: play) {
             HStack(spacing: 12) {
-                Image(systemName: scene.layers.first?.source.symbol ?? "waveform")
-                    .foregroundStyle(DriftTheme.pink)
-                    .frame(width: 42, height: 42)
-                    .background(DriftTheme.pink.opacity(0.15), in: RoundedRectangle(cornerRadius: 13))
+                SceneThumbnail(isActive: false)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(scene.name)
                         .font(.headline)
                         .lineLimit(1)
                     Text(scene.layers.map(\.source.title).joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Spacer()
-                Image(systemName: "play.fill").font(.caption)
+                Spacer(minLength: 8)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 34, height: 34)
+                    .background(DriftTheme.secondarySurface, in: Circle())
             }
             .padding(.horizontal, 14)
-            .padding(.trailing, revealWidth)
-            .frame(minHeight: 70)
+            .frame(minHeight: 72)
             .background(DriftTheme.surface)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if settledOffset < 0 {
-                    withAnimation(.snappy(duration: 0.2)) { settledOffset = 0 }
-                } else {
-                    play()
-                }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(DriftTheme.hairline)
+                    .allowsHitTesting(false)
             }
-            .contextMenu {
-                Button(AppLocalization.string("Rename"), action: rename)
-                Button(AppLocalization.string("Duplicate"), action: duplicate)
-                Button(AppLocalization.string("Delete"), role: .destructive, action: delete)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("saved.scene.\(scene.id.uuidString)")
-
-            Button(role: .destructive) {
-                delete()
-            } label: {
-                VStack(spacing: 4) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 16, weight: .semibold))
-                    Text(AppLocalization.string("Delete"))
-                        .font(.caption2.weight(.semibold))
-                }
-                .foregroundStyle(Color.red)
-                .frame(width: actionWidth - 10, height: 58)
-                .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .stroke(Color.red.opacity(0.2))
-                }
-                .padding(.trailing, 4)
-            }
-            .buttonStyle(.plain)
-            .offset(x: actionWidth + rowOffset)
-            .opacity(revealProgress)
-            .allowsHitTesting(revealProgress > 0.72)
-            .accessibilityHidden(revealProgress <= 0.5)
-            .accessibilityLabel(AppLocalization.string("Delete"))
-            .accessibilityIdentifier("saved.delete.\(scene.id.uuidString)")
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .frame(minHeight: 70)
-        .clipped()
-        .simultaneousGesture(swipeGesture)
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(AppLocalization.string("Rename"), action: rename)
+            Button(AppLocalization.string("Duplicate"), action: duplicate)
+            Button(AppLocalization.string("Delete"), role: .destructive, action: requestDelete)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("saved.scene.\(scene.id.uuidString)")
     }
+}
 
-    private var rowOffset: CGFloat {
-        min(0, max(-actionWidth, settledOffset + dragOffset))
+private extension View {
+    func savedListRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
+        listRowInsets(EdgeInsets(top: top, leading: 18, bottom: bottom, trailing: 18))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
+}
 
-    private var revealWidth: CGFloat { -rowOffset }
+private struct SceneThumbnail: View {
+    let isActive: Bool
 
-    private var revealProgress: CGFloat {
-        min(1, max(0, revealWidth / actionWidth))
-    }
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    DriftTheme.pink.opacity(0.78),
+                    DriftTheme.sage.opacity(0.70),
+                    DriftTheme.amber.opacity(0.68)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
 
-    private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .updating($dragOffset) { value, state, _ in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                state = value.translation.width
-            }
-            .onEnded { value in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                withAnimation(.snappy(duration: 0.24)) {
-                    if settledOffset + value.translation.width < -actionWidth * 0.38 {
-                        settledOffset = -actionWidth
-                    } else {
-                        settledOffset = 0
-                    }
+            Circle()
+                .fill(.white.opacity(0.32))
+                .frame(width: 28, height: 28)
+                .blur(radius: 7)
+                .offset(x: -9, y: -8)
+
+            HStack(spacing: 2.5) {
+                ForEach([7.0, 14.0, 20.0, 13.0, 7.0], id: \.self) { height in
+                    Capsule()
+                        .fill(.white.opacity(0.86))
+                        .frame(width: 2.5, height: height)
+                        .scaleEffect(y: isActive ? 1 : 0.84)
                 }
             }
+        }
+        .frame(width: 44, height: 44)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(.white.opacity(0.28))
+        }
+        .accessibilityHidden(true)
     }
 }

@@ -74,6 +74,9 @@
 "Unlimited" = "不限数量";
 "Unlock unlimited scenes" = "解锁无限场景";
 "Delete" = "删除";
+"Delete scene" = "删除场景";
+"Delete this scene?" = "删除这个场景？";
+"This permanently deletes the saved scene. This action cannot be undone." = "这会永久删除已收藏的场景，且无法撤销。";
 
 "Cancel" = "取消";
 "Save" = "保存";
