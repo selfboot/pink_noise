@@ -55,6 +55,18 @@ struct SavedView: View {
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    Button(action: addScene) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Color.black)
+                            .frame(width: 38, height: 38)
+                            .background(DriftTheme.pink, in: Circle())
+                            .padding(3)
+                    }
+                    .buttonStyle(.plain)
+                    .contentShape(Circle())
+                    .accessibilityLabel(AppLocalization.string("Add scene"))
+                    .accessibilityIdentifier("saved.addScene")
                 }
                 .savedListRow(bottom: 10)
 
@@ -159,6 +171,14 @@ struct SavedView: View {
                 .scrollIndicators(.hidden)
             }
         }
+    }
+
+    private func addScene() {
+        guard purchases.isPro || scenes.isEmpty else {
+            model.showPaywall = true
+            return
+        }
+        model.showStudio = true
     }
 
     private func recommendedButton(

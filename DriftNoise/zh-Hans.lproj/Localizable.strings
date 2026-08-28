@@ -77,6 +77,7 @@
 "Delete scene" = "删除场景";
 "Delete this scene?" = "删除这个场景？";
 "This permanently deletes the saved scene. This action cannot be undone." = "这会永久删除已收藏的场景，且无法撤销。";
+"Add scene" = "新增场景";
 
 "Cancel" = "取消";
 "Save" = "保存";

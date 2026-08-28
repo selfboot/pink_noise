@@ -135,6 +135,21 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(emptyTitle.waitForExistence(timeout: 3))
     }
 
+    func testSavedScenesKeepAnAddSceneEntryWhenScenesAlreadyExist() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding",
+            "-driftProUnlocked",
+            "-driftSeedSavedScenes",
+            "-driftScreen", "saved"
+        ])
+
+        XCTAssertTrue(element("saved.screen", in: app).waitForExistence(timeout: 4))
+        let addScene = app.buttons["saved.addScene"]
+        XCTAssertTrue(addScene.waitForExistence(timeout: 2))
+        addScene.tap()
+        XCTAssertTrue(element("studio.screen", in: app).waitForExistence(timeout: 3))
+    }
+
     private func waitForCount(
         _ query: XCUIElementQuery,
         toEqual expectedCount: Int,
