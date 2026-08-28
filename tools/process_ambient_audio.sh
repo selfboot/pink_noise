@@ -65,6 +65,45 @@ render_campfire() {
     "${output_path}"
 }
 
+render_forest_stream() {
+  local input_path="${SOURCE_DIR}/stream.mp3"
+  local output_path="${OUTPUT_DIR}/forest_stream.m4a"
+  [[ -f "${input_path}" ]] || { printf 'Missing source: %s\n' "${input_path}" >&2; exit 66; }
+  printf '[audio] stream.mp3 -> forest_stream.m4a\n'
+
+  # The source contains several short close-mic broadband events that can be
+  # perceived as a person sighing over the water. Keep the natural stream bed
+  # on both sides of each event and bridge the edits with short crossfades so
+  # no voice-like foreground sound or edit click reaches the bundled loop.
+  ffmpeg -y -hide_banner -loglevel error \
+    -i "${input_path}" \
+    -filter_complex "\
+[0:a]atrim=start=0.40:end=15.45,asetpts=PTS-STARTPTS[s0];\
+[0:a]atrim=start=16.15:end=19.45,asetpts=PTS-STARTPTS[s1];\
+[0:a]atrim=start=20.10:end=20.75,asetpts=PTS-STARTPTS[s2];\
+[0:a]atrim=start=21.35:end=23.05,asetpts=PTS-STARTPTS[s3];\
+[0:a]atrim=start=23.75:end=32.50,asetpts=PTS-STARTPTS[s4];\
+[0:a]atrim=start=33.10:end=39.70,asetpts=PTS-STARTPTS[s5];\
+[0:a]atrim=start=40.40:end=55.90,asetpts=PTS-STARTPTS[s6];\
+[0:a]atrim=start=56.40:end=59.10,asetpts=PTS-STARTPTS[s7];\
+[0:a]atrim=start=59.90:end=63.40,asetpts=PTS-STARTPTS[s8];\
+[s0][s1]acrossfade=d=0.12:c1=tri:c2=tri[x1];\
+[x1][s2]acrossfade=d=0.12:c1=tri:c2=tri[x2];\
+[x2][s3]acrossfade=d=0.12:c1=tri:c2=tri[x3];\
+[x3][s4]acrossfade=d=0.12:c1=tri:c2=tri[x4];\
+[x4][s5]acrossfade=d=0.12:c1=tri:c2=tri[x5];\
+[x5][s6]acrossfade=d=0.12:c1=tri:c2=tri[x6];\
+[x6][s7]acrossfade=d=0.12:c1=tri:c2=tri[x7];\
+[x7][s8]acrossfade=d=0.12:c1=tri:c2=tri,highpass=f=25,loudnorm=I=-20:TP=-3:LRA=9[out]" \
+    -map "[out]" \
+    -ar 48000 \
+    -ac 2 \
+    -c:a aac \
+    -b:a "${TARGET_BITRATE}" \
+    -movflags +faststart \
+    "${output_path}"
+}
+
 # Existing CC0 recordings. The trims retain the previously reviewed stable
 # sections while the common loudness target removes the 8–12 dB mismatch that
 # made these scenes difficult to hear beside procedural noise colours.
@@ -86,7 +125,7 @@ render source_warm_laundry.mp3 warm_laundry 4 130 "highpass=f=25"
 # the leading sleep-sound apps. Longer stable excerpts reduce repetition; the
 # runtime renderer applies an equal-power overlap at the loop boundary.
 render summer_night.mp3 summer_night 0 150 "highpass=f=40"
-render stream.mp3 forest_stream 0 60 "highpass=f=25"
+render_forest_stream
 render_campfire
 render forest_birds.mp3 forest_morning 30 150 "highpass=f=40"
 

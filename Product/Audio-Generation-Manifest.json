@@ -91,10 +91,10 @@
       "sourceAuthor": "BurghRecords",
       "sourceURL": "https://freesound.org/people/BurghRecords/sounds/446019/",
       "sourceDurationSeconds": 63.685,
-      "bundledDurationSeconds": 60,
-      "processing": "first 60 s of a real stream field recording; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.2 LUFS measured integrated loudness; -3.1 dBTP; runtime 1.0 s equal-power loop overlap",
+      "bundledDurationSeconds": 56.8,
+      "processing": "56.8 s composite of clean stream-only sections; eight close-mic breath-like foreground events removed with 120 ms crossfades; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.2 LUFS measured integrated loudness; -4.3 dBTP; runtime 1.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "59a18db8c6fafbd3f3cec5c46bf5f878f5e55de76167a242119afcc4ac0f854e",
-      "processedSHA256": "dacc13f347389cde9077a13ccf98e57e5b6f8d88bc4ade4609f9839ea28ba3bd",
+      "processedSHA256": "23ec4d145b5af627f4356d89ba8d1b680bf98dd6a6b10c0dcb002c6630c85b02",
       "license": "CC0-1.0"
     },
     {

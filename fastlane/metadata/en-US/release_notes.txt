@@ -1,1 +1,1 @@
-Three new real-world Places: Air Conditioner, Quiet Café, and Warm Laundry. Each uses a distinct long-form CC0 field recording, calibrated offline playback, a smooth loop overlap, and matching animated scene artwork.
+Forest Stream no longer contains the stray breath-like sounds from its field recording. The Café name and description now match its lively atmosphere. This update also refines seamless looping and playback reliability.

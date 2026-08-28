@@ -161,7 +161,7 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .train: AppLocalization.string("Night Train")
         case .cabin: AppLocalization.string("Quiet Cabin")
         case .airConditioner: AppLocalization.string("Air Conditioner")
-        case .quietCafe: AppLocalization.string("Quiet Café")
+        case .quietCafe: AppLocalization.string("Café")
         case .warmLaundry: AppLocalization.string("Warm Laundry")
         }
     }
@@ -180,7 +180,7 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         case .train: AppLocalization.string("Low rhythmic motion")
         case .cabin: AppLocalization.string("Steady travel hush")
         case .airConditioner: AppLocalization.string("Low cooling hum")
-        case .quietCafe: AppLocalization.string("Soft distant café murmur")
+        case .quietCafe: AppLocalization.string("Lively conversation and clinking cups")
         case .warmLaundry: AppLocalization.string("Steady tumbling comfort")
         }
     }
