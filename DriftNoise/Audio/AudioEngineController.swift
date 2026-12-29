@@ -626,7 +626,7 @@ final class AudioEngineController {
         if let timerEndDate {
             components.append(String(
                 format: AppLocalization.string("Ends at %@"),
-                timerEndDate.formatted(date: .omitted, time: .shortened)
+                AppLocalization.language.shortTime(timerEndDate)
             ))
         }
         if let timerFadeMinutes {

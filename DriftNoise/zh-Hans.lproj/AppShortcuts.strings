@@ -1,0 +1,5 @@
+"Play a scene with ${applicationName}" = "用 ${applicationName} 播放场景";
+"Start noise with ${applicationName}" = "用 ${applicationName} 播放噪音";
+"Open my quiet scene in ${applicationName}" = "在 ${applicationName} 打开我的安静场景";
+"Play my saved scene with ${applicationName}" = "用 ${applicationName} 播放我保存的场景";
+"Start a saved noise scene in ${applicationName}" = "在 ${applicationName} 播放保存的噪音场景";

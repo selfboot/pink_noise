@@ -166,7 +166,7 @@ MVP 不提供订阅。只有在持续发布原创实地录音、并能够稳定�
 内容：
 
 - 欢迎页：说明 Offline、No ads、No account。
-- 使用目的：Sleep、Focus、Travel，可多选，可跳过。
+- 从 Sleep、Focus、Travel 中选择一个当前用途，默认选中 Sleep，可跳过。试听和完成引导后都使用所选用途。
 - 声音偏好：Bright、Balanced、Deep 三个连续谱试听。
 - 音量安全提示：默认低音量，可稍后在设置中关闭提醒。
 

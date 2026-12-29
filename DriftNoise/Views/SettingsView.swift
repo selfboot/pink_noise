@@ -6,7 +6,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var purchases: PurchaseManager
-    @State private var restoreMessage: String?
+    @State private var restoreResult: RestoreResult?
     @State private var feedbackMail: FeedbackMailPayload?
     @State private var showsMailUnavailable = false
 
@@ -32,7 +32,7 @@ struct SettingsView: View {
                     HStack {
                         settingsLabel("Master volume", symbol: "speaker.wave.2")
                         Spacer()
-                        Text("\(Int(audio.masterVolume * 100))%")
+                        Text(audio.masterVolume, format: .percent.precision(.fractionLength(0)))
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: $audio.masterVolume, in: 0.2...1)
@@ -51,7 +51,9 @@ struct SettingsView: View {
                         set: { model.appLanguage = $0 }
                     )) {
                         ForEach(AppLanguage.allCases) { language in
-                            Text(language.title).tag(language)
+                            Text(verbatim: language.menuTitle)
+                                .accessibilityLabel(language.title)
+                                .tag(language)
                         }
                     } label: {
                         settingsLabel("Language", symbol: "globe")
@@ -98,13 +100,7 @@ struct SettingsView: View {
                     }
 
                     Button {
-                        Task {
-                            switch await purchases.restore() {
-                            case .restored: restoreMessage = AppLocalization.string("Drift Pro was restored.")
-                            case .nothingToRestore: restoreMessage = AppLocalization.string("No active purchase was found.")
-                            case .failed(let message): restoreMessage = message
-                            }
-                        }
+                        Task { restoreResult = await purchases.restore() }
                     } label: {
                         HStack {
                             Spacer()
@@ -203,12 +199,12 @@ struct SettingsView: View {
                     }
                 }
                 .alert(AppLocalization.string("Restore purchases"), isPresented: Binding(
-                    get: { restoreMessage != nil },
-                    set: { if !$0 { restoreMessage = nil } }
+                    get: { restoreResult != nil },
+                    set: { if !$0 { restoreResult = nil } }
                 )) {
-                    Button(AppLocalization.string("OK")) { restoreMessage = nil }
+                    Button(AppLocalization.string("OK")) { restoreResult = nil }
                 } message: {
-                    Text(restoreMessage ?? "")
+                    Text(restoreResult?.message ?? "")
                 }
                 .alert(AppLocalization.string("Mail is not configured"), isPresented: $showsMailUnavailable) {
                     Button(AppLocalization.string("Open feedback page")) {
@@ -279,7 +275,7 @@ struct SettingsView: View {
         if let date = health.lastSuccessfulStart {
             parts.append(String(
                 format: AppLocalization.string("Last started %@"),
-                date.formatted(date: .abbreviated, time: .shortened)
+                date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(model.appLanguage.locale))
             ))
         }
         return parts.joined(separator: " · ")

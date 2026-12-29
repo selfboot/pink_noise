@@ -3,6 +3,7 @@ import SwiftUI
 
 struct StudioView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var purchases: PurchaseManager
@@ -16,6 +17,7 @@ struct StudioView: View {
     @State private var originalWasPlaying = false
 
     var body: some View {
+        let percentage = model.audio.masterVolume.formatted(.percent.precision(.fractionLength(0)).locale(locale))
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
@@ -25,7 +27,7 @@ struct StudioView: View {
                             Text("MASTER VOLUME")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
-                            Text("\(Int(model.audio.masterVolume * 100))%")
+                            Text(percentage)
                                 .font(.title.bold())
                             Text(
                                 activeLayerCount == 1
@@ -46,7 +48,7 @@ struct StudioView: View {
                         set: { model.audio.masterVolume = $0 }
                     ), in: 0.2...1)
                     .accessibilityLabel("Master volume")
-                    .accessibilityValue("\(Int(model.audio.masterVolume * 100)) percent")
+                    .accessibilityValue(percentage)
 
                     VStack(alignment: .leading, spacing: 9) {
                         HStack {
@@ -303,6 +305,7 @@ private struct RemovedLayer {
 }
 
 private struct LayerEditorCard: View {
+    @Environment(\.locale) private var locale
     @Binding var layer: SoundLayer
     let advancedControlsUnlocked: Bool
     let onRemove: () -> Void
@@ -352,7 +355,7 @@ private struct LayerEditorCard: View {
                     Image(systemName: layer.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 }
                 .foregroundStyle(layer.isMuted ? DriftTheme.amber : Color.secondary)
-                .accessibilityLabel(layer.isMuted ? "Unmute layer" : "Mute layer")
+                .accessibilityLabel(AppLocalization.string(layer.isMuted ? "Unmute layer" : "Mute layer"))
                 Button(role: .destructive, action: onRemove) {
                     Image(systemName: "minus.circle")
                 }
@@ -361,7 +364,7 @@ private struct LayerEditorCard: View {
                 )
             }
 
-            parameter(AppLocalization.string("Volume"), value: $layer.volume, display: "\(Int(layer.volume * 100))%")
+            parameter(AppLocalization.string("Volume"), value: $layer.volume, display: percentage(layer.volume))
             parameter(
                 AppLocalization.string("Tone"),
                 value: $layer.tone,
@@ -371,19 +374,23 @@ private struct LayerEditorCard: View {
             parameter(
                 AppLocalization.string("Warmth"),
                 value: $layer.warmth,
-                display: "\(Int(layer.warmth * 100))%",
+                display: percentage(layer.warmth),
                 locked: !advancedControlsUnlocked
             )
             parameter(
                 AppLocalization.string("Width"),
                 value: $layer.width,
-                display: "\(Int(layer.width * 100))%",
+                display: percentage(layer.width),
                 locked: !advancedControlsUnlocked
             )
         }
         .padding(15)
         .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(DriftTheme.hairline))
+    }
+
+    private func percentage(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 
     private var sourceColor: Color {

@@ -645,40 +645,66 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 enum AppLanguage: String, CaseIterable, Identifiable {
     case system
     case english = "en"
+    case german = "de"
+    case spanish = "es"
+    case french = "fr"
+    case japanese = "ja"
+    case korean = "ko"
     case simplifiedChinese = "zh-Hans"
+    case traditionalChinese = "zh-Hant"
 
     var id: String { rawValue }
 
     var locale: Locale {
-        switch self {
-        case .system: .autoupdatingCurrent
-        case .english: Locale(identifier: "en")
-        case .simplifiedChinese: Locale(identifier: "zh-Hans")
-        }
+        locale(preserving: .autoupdatingCurrent)
+    }
+
+    func locale(preserving systemLocale: Locale) -> Locale {
+        guard self != .system else { return systemLocale }
+        // A language choice should preserve the region and the user's 12/24-hour setting.
+        var components = Locale.Components(locale: systemLocale)
+        components.languageComponents = .init(identifier: rawValue)
+        components.languageComponents.region = systemLocale.region
+        components.hourCycle = systemLocale.hourCycle
+        return Locale(components: components)
     }
 
     var bundleLocalization: String? {
-        switch self {
-        case .system: nil
-        case .english: "en"
-        case .simplifiedChinese: "zh-Hans"
-        }
+        self == .system ? nil : rawValue
+    }
+
+    func shortTime(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
     }
 
     var title: String {
         switch self {
         case .system: AppLocalization.string("System")
         case .english: AppLocalization.string("English")
+        case .german: AppLocalization.string("German")
+        case .spanish: AppLocalization.string("Spanish")
+        case .french: AppLocalization.string("French")
+        case .japanese: AppLocalization.string("Japanese")
+        case .korean: AppLocalization.string("Korean")
         case .simplifiedChinese: AppLocalization.string("Simplified Chinese")
+        case .traditionalChinese: AppLocalization.string("Traditional Chinese")
         }
+    }
+
+    // Keep each option recognizable even if the current language is unfamiliar.
+    var menuTitle: String {
+        guard self != .system, let name = locale.localizedString(forIdentifier: rawValue) else { return title }
+        return name.prefix(1).uppercased(with: locale) + name.dropFirst()
     }
 }
 
 enum AppLocalization {
-    static func string(_ key: String) -> String {
+    static var language: AppLanguage {
         let rawValue = UserDefaults.standard.string(forKey: "drift.language") ?? AppLanguage.system.rawValue
-        let language = AppLanguage(rawValue: rawValue) ?? .system
+        return AppLanguage(rawValue: rawValue) ?? .system
+    }
 
+    static func string(_ key: String) -> String {
         guard let localization = language.bundleLocalization else {
             return Bundle.main.localizedString(forKey: key, value: key, table: nil)
         }

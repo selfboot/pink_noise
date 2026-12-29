@@ -4,7 +4,7 @@ struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var purchases: PurchaseManager
-    @State private var restoreMessage: String?
+    @State private var restoreResult: RestoreResult?
 
     var body: some View {
         ScrollView {
@@ -62,12 +62,7 @@ struct PaywallView: View {
                 .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18))
                 .overlay(RoundedRectangle(cornerRadius: 18).stroke(DriftTheme.hairline))
 
-                if let message = purchases.configurationMessage {
-                    Label(message, systemImage: "wrench.and.screwdriver")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 12)
-                } else if let error = purchases.errorMessage {
+                if let error = purchases.errorMessage {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.red)
@@ -104,16 +99,7 @@ struct PaywallView: View {
 
                 HStack(spacing: 18) {
                     Button("Restore") {
-                        Task {
-                            switch await purchases.restore() {
-                            case .restored:
-                                restoreMessage = AppLocalization.string("Drift Pro was restored.")
-                            case .nothingToRestore:
-                                restoreMessage = AppLocalization.string("No active Drift Pro purchase was found.")
-                            case .failed(let message):
-                                restoreMessage = message
-                            }
-                        }
+                        Task { restoreResult = await purchases.restore() }
                     }
                     Link("Privacy", destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!)
                     Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
@@ -137,12 +123,12 @@ struct PaywallView: View {
             }
         }
         .alert("Restore purchases", isPresented: Binding(
-            get: { restoreMessage != nil },
-            set: { if !$0 { restoreMessage = nil } }
+            get: { restoreResult != nil },
+            set: { if !$0 { restoreResult = nil } }
         )) {
-            Button("OK") { restoreMessage = nil }
+            Button("OK") { restoreResult = nil }
         } message: {
-            Text(restoreMessage ?? "")
+            Text(restoreResult?.message ?? "")
         }
     }
 

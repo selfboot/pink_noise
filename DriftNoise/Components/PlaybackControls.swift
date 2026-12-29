@@ -15,7 +15,7 @@ struct PlayButton: View {
                 .shadow(color: .black.opacity(0.22), radius: 18, y: 10)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isPlaying ? "Pause" : "Play")
+        .accessibilityLabel(AppLocalization.string(isPlaying ? "Pause" : "Play"))
         .accessibilityIdentifier("playback.toggle")
     }
 }
@@ -34,6 +34,7 @@ struct MiniPlayer: View {
                         Text(model.currentTitle)
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         Text(
                             model.sleepTimer.isActive
                                 ? String(
@@ -44,7 +45,9 @@ struct MiniPlayer: View {
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                     }
+                    .multilineTextAlignment(.leading)
                     Spacer()
                 }
                 .contentShape(Rectangle())

@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class DriftNoiseUITests: XCTestCase {
     override func setUp() {
@@ -8,6 +9,36 @@ final class DriftNoiseUITests: XCTestCase {
     func testOnboardingCanLaunchFromACompletedInstallation() {
         let app = launch(arguments: ["-driftForceOnboarding"])
         XCTAssertTrue(element("onboarding.screen", in: app).waitForExistence(timeout: 4))
+    }
+
+    func testFrenchOnboardingStacksChoicesAndSelectsOneAtLargeTextSizes() {
+        let app = launch(arguments: [
+            "-driftForceOnboarding", "-driftLanguage", "fr",
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue
+        ])
+        let sleep = app.buttons["onboarding.intent.sleep"]
+        let focus = app.buttons["onboarding.intent.focus"]
+        let travel = app.buttons["onboarding.intent.travel"]
+        XCTAssertTrue(sleep.waitForExistence(timeout: 4))
+        XCTAssertTrue(sleep.isSelected)
+        XCTAssertFalse(focus.isSelected)
+        XCTAssertEqual(focus.label, "Concentration")
+        XCTAssertLessThan(sleep.frame.maxY, focus.frame.minY)
+        XCTAssertLessThan(focus.frame.maxY, travel.frame.minY)
+
+        for _ in 0..<4 where !focus.isHittable { app.swipeUp() }
+        XCTAssertTrue(focus.isHittable)
+        focus.tap()
+        XCTAssertTrue(focus.isSelected)
+        XCTAssertFalse(sleep.isSelected)
+        XCTAssertFalse(travel.isSelected)
+        attachScreenshot(app, name: "onboarding-fr-large-text")
+
+        let next = app.buttons["Continuer"]
+        for _ in 0..<4 where !next.isHittable { app.swipeUp() }
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+        XCTAssertTrue(app.buttons["Commencer l’écoute"].waitForExistence(timeout: 3))
     }
 
     func testOnboardingPreviewStartsWithoutAudioError() {
@@ -337,11 +368,37 @@ final class DriftNoiseUITests: XCTestCase {
 
         let settings = launch(arguments: ["-driftSkipOnboarding", "-driftSheet", "settings"])
         let language = element("settings.language", in: settings)
+        for _ in 0..<5 where !language.isHittable { settings.swipeUp() }
         XCTAssertTrue(language.waitForExistence(timeout: 4))
         language.tap()
         XCTAssertTrue(settings.buttons["Simplified Chinese"].waitForExistence(timeout: 2))
+        for languageName in ["French", "German", "Spanish", "Japanese", "Korean", "Traditional Chinese"] {
+            XCTAssertTrue(settings.buttons[languageName].exists, languageName)
+        }
         settings.buttons["Simplified Chinese"].tap()
         XCTAssertTrue(settings.staticTexts["语言"].waitForExistence(timeout: 8))
+    }
+
+    func testSoundLibraryUsesSelectedLanguageOnAnEnglishDevice() {
+        let examples = [
+            ("fr", "Sons", "Bruit rose"),
+            ("de", "Klänge", "Rosa Rauschen"),
+            ("es", "Sonidos", "Ruido rosa"),
+            ("ja", "サウンド", "ピンクノイズ"),
+            ("ko", "소리", "핑크 노이즈"),
+            ("zh-Hant", "聲音", "粉紅噪音")
+        ]
+        for (language, heading, sound) in examples {
+            let app = launch(arguments: [
+                "-driftSkipOnboarding", "-driftDisableAutoPlay",
+                "-driftScreen", "sounds", "-driftLanguage", language
+            ])
+            XCTAssertTrue(app.staticTexts[heading].waitForExistence(timeout: 4), language)
+            let pink = app.buttons["sound.noise.pink"]
+            XCTAssertTrue(pink.label.contains(sound), "\(language): \(pink.label)")
+            attachScreenshot(app, name: "sounds-\(language)")
+            app.terminate()
+        }
     }
 
     func testUnifiedSoundLibraryUsesQuickJumpsWithoutHidingCategories() {
@@ -655,6 +712,13 @@ final class DriftNoiseUITests: XCTestCase {
 
         thunder.tap()
         XCTAssertEqual(rain.value as? String, "Not selected")
+    }
+
+    private func attachScreenshot(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func launch(arguments: [String]) -> XCUIApplication {

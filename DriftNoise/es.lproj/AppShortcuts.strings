@@ -1,0 +1,5 @@
+"Play a scene with ${applicationName}" = "Pon un ambiente con ${applicationName}";
+"Start noise with ${applicationName}" = "Pon ruido con ${applicationName}";
+"Open my quiet scene in ${applicationName}" = "Abre mi ambiente relajante en ${applicationName}";
+"Play my saved scene with ${applicationName}" = "Reproduce mi ambiente guardado en ${applicationName}";
+"Start a saved noise scene in ${applicationName}" = "Pon un ambiente que guardé en ${applicationName}";

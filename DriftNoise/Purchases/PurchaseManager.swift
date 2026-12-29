@@ -2,10 +2,69 @@ import Combine
 import Foundation
 import RevenueCat
 
+// Resolve the message at display time so a language change also updates past failures.
+enum PurchaseIssue: Equatable {
+    case optionsUnavailable
+    case statusUnavailable
+    case purchaseFailed
+    case restoreFailed
+    case connection
+    case restricted
+    case restoreNeeded
+    case busy
+    case refreshing
+
+    static func from(_ error: Error, fallback: Self) -> Self {
+        switch error as? ErrorCode {
+        case .networkError, .offlineConnectionError, .productRequestTimedOut, .apiEndpointBlockedError:
+            return .connection
+        case .purchaseNotAllowedError, .insufficientPermissionsError:
+            return .restricted
+        case .productAlreadyPurchasedError where fallback == .purchaseFailed:
+            return .restoreNeeded
+        case .operationAlreadyInProgressForProductError:
+            return .busy
+        default:
+            return error is URLError ? .connection : fallback
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .optionsUnavailable:
+            AppLocalization.string("Purchase options are unavailable. Please try again later.")
+        case .statusUnavailable:
+            AppLocalization.string("We couldn’t check your purchase status. Please try again later.")
+        case .purchaseFailed:
+            AppLocalization.string("We couldn’t complete your purchase. Please try again later.")
+        case .restoreFailed:
+            AppLocalization.string("We couldn’t restore your purchases. Please try again later.")
+        case .connection:
+            AppLocalization.string("Couldn’t connect to the store. Check your internet connection and try again.")
+        case .restricted:
+            AppLocalization.string("In-app purchases are restricted. Check your device and account settings.")
+        case .restoreNeeded:
+            AppLocalization.string("You’ve already purchased Pro. Try restoring your purchase to unlock it.")
+        case .busy:
+            AppLocalization.string("Another purchase operation is already in progress.")
+        case .refreshing:
+            AppLocalization.string("Purchase status is still refreshing. Please try again.")
+        }
+    }
+}
+
 enum RestoreResult: Equatable {
     case restored
     case nothingToRestore
-    case failed(String)
+    case failed(PurchaseIssue)
+
+    var message: String {
+        switch self {
+        case .restored: AppLocalization.string("Drift Pro was restored.")
+        case .nothingToRestore: AppLocalization.string("No active Drift Pro purchase was found.")
+        case .failed(let issue): issue.message
+        }
+    }
 }
 
 enum PurchaseOutcome: Equatable {
@@ -37,7 +96,9 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     @Published private(set) var lifetimePackage: Package?
     @Published private(set) var purchaseState: PurchaseFlowState = .idle
     @Published private(set) var entitlementResolution: PurchaseEntitlementResolution = .unknown
-    @Published var errorMessage: String?
+    @Published private var offeringsIssue: PurchaseIssue?
+    @Published private var statusIssue: PurchaseIssue?
+    @Published private var operationIssue: PurchaseIssue?
 
     private var entitlementID = "Drift Pro"
     private var didConfigure = false
@@ -55,13 +116,12 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
 
     var localizedPrice: String {
         lifetimePackage?.storeProduct.localizedPriceString
-            ?? AppLocalization.string("Loading price…")
+            ?? AppLocalization.string(isConfigured && offeringsIssue == nil ? "Loading price…" : "Price unavailable")
     }
 
-    var configurationMessage: String? {
-        isConfigured
-            ? nil
-            : AppLocalization.string("Add Drift's RevenueCat public SDK key to the REVENUECAT_API_KEY build setting.")
+    var errorMessage: String? {
+        guard isConfigured else { return PurchaseIssue.optionsUnavailable.message }
+        return (operationIssue ?? offeringsIssue ?? statusIssue)?.message
     }
 
     func configure() {
@@ -115,6 +175,7 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     func loadOfferings() async {
         guard isConfigured, !debugEntitlementOverride else { return }
         isLoading = true
+        offeringsIssue = nil
         defer { isLoading = false }
         do {
             let offerings = try await Purchases.shared.offerings()
@@ -126,15 +187,10 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
                 )
             }
             if lifetimePackage == nil {
-                errorMessage = AppLocalization.string("The current RevenueCat offering has no lifetime package.")
-            } else {
-                errorMessage = nil
+                offeringsIssue = .optionsUnavailable
             }
         } catch {
-            errorMessage = String(
-                format: AppLocalization.string("Purchase options could not load. %@"),
-                error.localizedDescription
-            )
+            offeringsIssue = .from(error, fallback: .optionsUnavailable)
         }
     }
 
@@ -153,10 +209,7 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
             apply(info)
         } catch {
             entitlementResolution = isPro ? .resolved : .unknown
-            errorMessage = String(
-                format: AppLocalization.string("Purchase status could not refresh. %@"),
-                error.localizedDescription
-            )
+            statusIssue = .from(error, fallback: .statusUnavailable)
         }
     }
 
@@ -164,7 +217,6 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     func purchaseLifetime() async -> PurchaseOutcome {
         if debugEntitlementOverride { return .purchased }
         guard isConfigured else {
-            errorMessage = configurationMessage
             purchaseState = .failed
             return .failed
         }
@@ -182,11 +234,12 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     func restore() async -> RestoreResult {
         if debugEntitlementOverride { return .restored }
         guard isConfigured else {
-            return .failed(configurationMessage ?? AppLocalization.string("RevenueCat is not configured."))
+            return .failed(.optionsUnavailable)
         }
         guard await beginStoreOperationWhenReady() else {
-            return .failed(AppLocalization.string("Another purchase operation is already in progress."))
+            return .failed(statusRefreshInProgress ? .refreshing : .busy)
         }
+        operationIssue = nil
         isLoading = true
         defer {
             isLoading = false
@@ -197,9 +250,9 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
             apply(info)
             return isPro ? .restored : .nothingToRestore
         } catch {
-            let message = error.localizedDescription
-            errorMessage = message
-            return .failed(message)
+            let issue = PurchaseIssue.from(error, fallback: .restoreFailed)
+            operationIssue = issue
+            return .failed(issue)
         }
     }
 
@@ -209,14 +262,14 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
 
     private func purchase(_ package: Package) async -> PurchaseOutcome {
         guard await beginStoreOperationWhenReady() else {
-            errorMessage = AppLocalization.string("Another purchase operation is already in progress.")
+            operationIssue = statusRefreshInProgress ? .refreshing : .busy
             purchaseState = .failed
             return .failed
         }
         isLoading = true
         purchaseState = .purchasing
         DiagnosticLog.shared.record("purchase.started")
-        errorMessage = nil
+        operationIssue = nil
         defer {
             isLoading = false
             finishStoreOperation()
@@ -240,10 +293,7 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
                 return .pending
             }
             guard isPro else {
-                errorMessage = String(
-                    format: AppLocalization.string("The purchase completed without the %@ entitlement."),
-                    entitlementID
-                )
+                operationIssue = .restoreNeeded
                 purchaseState = .failed
                 return .failed
             }
@@ -258,10 +308,7 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
             DiagnosticLog.shared.record("purchase.pending")
             return .pending
         } catch {
-            errorMessage = String(
-                format: AppLocalization.string("Purchase failed. %@"),
-                error.localizedDescription
-            )
+            operationIssue = .from(error, fallback: .purchaseFailed)
             purchaseState = .failed
             DiagnosticLog.shared.record("purchase.failed")
             return .failed
@@ -274,7 +321,9 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
             return
         }
         latestCustomerInfoRequestDate = info.requestDate
+        statusIssue = nil
         isPro = info.entitlements[entitlementID]?.isActive == true
+        if isPro { operationIssue = nil }
         UserDefaults.standard.set(isPro, forKey: cachedProKey)
         entitlementResolution = .resolved
         purchaseState = isPro ? .owned : (purchaseState == .owned ? .idle : purchaseState)

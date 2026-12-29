@@ -335,33 +335,76 @@ final class DriftNoiseTests: XCTestCase {
             }
         }
 
-        UserDefaults.standard.set("zh-Hans", forKey: key)
-        XCTAssertEqual(AmbientKind.rain.name, "轻柔雨声")
-        XCTAssertEqual(AppLocalization.string("Restore purchases"), "恢复购买")
+        let translations: [(AppLanguage, String, String)] = [
+            (.english, "Soft Rain", "Restore Purchases"),
+            (.french, "Pluie légère", "Restaurer les achats"),
+            (.german, "Sanfter Regen", "Käufe wiederherstellen"),
+            (.spanish, "Lluvia suave", "Restaurar compras"),
+            (.japanese, "やさしい雨", "購入を復元"),
+            (.korean, "잔잔한 빗소리", "구매 내역 복원"),
+            (.traditionalChinese, "綿綿細雨", "回復購買項目"),
+            (.simplifiedChinese, "轻柔雨声", "恢复购买")
+        ]
+        for (language, rain, restore) in translations {
+            UserDefaults.standard.set(language.rawValue, forKey: key)
+            XCTAssertEqual(AppLocalization.language, language)
+            XCTAssertEqual(AmbientKind.rain.name, rain)
+            XCTAssertEqual(AppLocalization.string("Restore purchases"), restore)
+        }
 
-        UserDefaults.standard.set("en", forKey: key)
-        XCTAssertEqual(AmbientKind.rain.name, "Soft Rain")
-        XCTAssertEqual(AppLocalization.string("Restore purchases"), "Restore Purchases")
+        UserDefaults.standard.set("unsupported", forKey: key)
+        XCTAssertEqual(AppLocalization.language, .system)
+        XCTAssertEqual(AmbientKind.rain.name, Bundle.main.localizedString(forKey: "Soft Rain", value: nil, table: nil))
     }
 
-    func testEnglishAndChineseLocalizationTablesHaveMatchingKeys() throws {
-        let bundle = Bundle.main
-        let enPath = try XCTUnwrap(bundle.path(
-            forResource: "Localizable",
-            ofType: "strings",
-            inDirectory: nil,
-            forLocalization: "en"
-        ))
-        let zhPath = try XCTUnwrap(bundle.path(
-            forResource: "Localizable",
-            ofType: "strings",
-            inDirectory: nil,
-            forLocalization: "zh-Hans"
-        ))
-        let en = try XCTUnwrap(NSDictionary(contentsOfFile: enPath) as? [String: String])
-        let zh = try XCTUnwrap(NSDictionary(contentsOfFile: zhPath) as? [String: String])
-        XCTAssertEqual(Set(en.keys), Set(zh.keys))
-        XCTAssertGreaterThanOrEqual(en.count, 250)
+    func testSelectingTheSystemLanguageAgainKeepsRegionalTimeFormatting() {
+        let time = Date(timeIntervalSinceReferenceDate: 61_200)
+        let style = Date.FormatStyle(date: .omitted, time: .shortened)
+        let cases: [(AppLanguage, String)] = [(.spanish, "es_MX"), (.english, "en_GB")]
+        for (language, identifier) in cases {
+            let system = Locale(identifier: identifier)
+            let selected = language.locale(preserving: system)
+            XCTAssertEqual(AppLanguage.system.locale(preserving: system), system)
+            XCTAssertEqual(selected.region, system.region)
+            XCTAssertEqual(selected.hourCycle, system.hourCycle)
+            XCTAssertEqual(time.formatted(style.locale(selected)), time.formatted(style.locale(system)))
+        }
+    }
+
+    func testLanguageSwitchHonorsCustomHourCycleAndChineseScript() {
+        for identifier in ["en_US@hours=h23", "en_GB@hours=h12"] {
+            let system = Locale(identifier: identifier)
+            let french = AppLanguage.french.locale(preserving: system)
+            XCTAssertEqual(french.language.languageCode?.identifier, "fr")
+            XCTAssertEqual(french.region, system.region)
+            XCTAssertEqual(french.hourCycle, system.hourCycle)
+        }
+
+        let simplified = AppLanguage.simplifiedChinese.locale(preserving: Locale(identifier: "zh_TW"))
+        let traditional = AppLanguage.traditionalChinese.locale(preserving: Locale(identifier: "zh_CN"))
+        XCTAssertEqual(simplified.language.script?.identifier, "Hans")
+        XCTAssertEqual(traditional.language.script?.identifier, "Hant")
+    }
+
+    func testEveryLanguageHasMatchingBundledResources() throws {
+        let locales = AppLanguage.allCases.compactMap(\.bundleLocalization)
+        XCTAssertEqual(Set(Bundle.main.localizations).subtracting(["Base"]), Set(locales))
+        XCTAssertEqual(Set(AppLanguage.allCases.map(\.menuTitle)).count, AppLanguage.allCases.count)
+
+        // Read each file directly so Bundle's English fallback cannot mask a missing table.
+        for table in ["Localizable", "InfoPlist", "AppShortcuts"] {
+            func keys(_ language: String) throws -> Set<String> {
+                let url = Bundle.main.bundleURL.appendingPathComponent("\(language).lproj/\(table).strings")
+                let entries = try PropertyListDecoder().decode([String: String].self, from: Data(contentsOf: url))
+                return Set(entries.keys)
+            }
+            let reference = try keys("en")
+            XCTAssertFalse(reference.isEmpty)
+            if table == "Localizable" { XCTAssertGreaterThanOrEqual(reference.count, 250) }
+            for locale in locales {
+                XCTAssertEqual(try keys(locale), reference, "\(locale)/\(table)")
+            }
+        }
     }
 
     @MainActor

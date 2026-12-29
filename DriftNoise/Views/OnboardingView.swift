@@ -2,8 +2,8 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
-    @State private var intents: Set<ListeningIntent> = [.sleep]
-    @State private var primaryIntent: ListeningIntent = .sleep
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var selectedIntent: ListeningIntent = .sleep
     @State private var step = 0
     @State private var preferredNoise: NoiseKind = .pink
 
@@ -12,44 +12,49 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                HStack {
-                    if step > 0 {
-                        Button {
-                            withAnimation(.easeInOut) { step = 0 }
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel("Back")
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: 0) {
+                    navigation
+                    Group {
+                        if step == 0 { intentStep } else { preferenceStep }
                     }
-                    Spacer()
-                    Button("Skip") {
-                        model.completeOnboarding(
-                            intent: resolvedIntent,
-                            preferredNoise: step > 0 ? preferredNoise : nil
-                        )
-                    }
-                    .accessibilityIdentifier("onboarding.skip")
-                        .foregroundStyle(DriftTheme.pink)
-                        .frame(minHeight: 44)
+                    .transition(.opacity.combined(with: .move(edge: step == 0 ? .leading : .trailing)))
                 }
-
-                Group {
-                    if step == 0 { intentStep } else { preferenceStep }
-                }
-                .transition(.opacity.combined(with: .move(edge: step == 0 ? .leading : .trailing)))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity, minHeight: viewport.size.height)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
-            .minHeight(UIScreen.main.bounds.height - 30)
+            .scrollIndicators(.hidden)
+            .clipped()
+            .accessibilityIdentifier("onboarding.screen")
         }
-        .scrollIndicators(.hidden)
         .driftBackground()
-        .accessibilityIdentifier("onboarding.screen")
+    }
+
+    private var navigation: some View {
+        HStack {
+            if step > 0 {
+                Button {
+                    withAnimation(.easeInOut) { step = 0 }
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Back")
+            }
+            Spacer()
+            Button("Skip") {
+                model.completeOnboarding(
+                    intent: selectedIntent,
+                    preferredNoise: step > 0 ? preferredNoise : nil
+                )
+            }
+            .accessibilityIdentifier("onboarding.skip")
+            .foregroundStyle(DriftTheme.pink)
+            .frame(minHeight: 44)
+        }
     }
 
     private var intentStep: some View {
@@ -62,59 +67,73 @@ struct OnboardingView: View {
                 .font(.caption2.weight(.semibold))
                 .tracking(1.4)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Text("What do you need\nright now?")
                 .font(.system(size: 36, weight: .bold, design: .rounded))
                 .tracking(-1.2)
                 .multilineTextAlignment(.center)
                 .padding(.top, 7)
-            Text("Choose a feeling. You can change everything later.")
+            Text("Pick one to get started. You can change the sounds later.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.top, 9)
 
-            HStack(spacing: 10) {
-                ForEach(ListeningIntent.allCases) { option in
-                    Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            if intents.contains(option), intents.count > 1 {
-                                intents.remove(option)
-                                if primaryIntent == option {
-                                    primaryIntent = ListeningIntent.allCases.first(where: intents.contains) ?? .sleep
-                                }
-                            } else {
-                                intents.insert(option)
-                                primaryIntent = option
-                            }
-                        }
-                    } label: {
-                        VStack(spacing: 10) {
-                            Image(systemName: option.symbol).font(.title3)
-                            Text(option.title).font(.caption.weight(.medium))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 92)
-                        .background(
-                            intents.contains(option) ? DriftTheme.pink.opacity(0.20) : DriftTheme.surface,
-                            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        )
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 20)
-                                .stroke(intents.contains(option) ? DriftTheme.pink.opacity(0.65) : DriftTheme.hairline)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(intents.contains(option) ? .isSelected : [])
-                }
-            }
-            .padding(.vertical, 24)
+            intentOptions
+                .padding(.vertical, 24)
 
             DriftPrimaryButton(title: AppLocalization.string("Continue")) {
                 withAnimation(.easeInOut) { step = 1 }
-                model.selectNoise(preferredNoise, isPro: true)
+                model.previewOnboarding(intent: selectedIntent, preferredNoise: preferredNoise)
             }
 
             privacyFooter
+        }
+    }
+
+    @ViewBuilder
+    private var intentOptions: some View {
+        let column = VStack(spacing: 10) { intentButtons(stacked: true) }
+        if dynamicTypeSize.isAccessibilitySize {
+            column
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { intentButtons(stacked: false) }
+                column
+            }
+        }
+    }
+
+    private func intentButtons(stacked: Bool) -> some View {
+        ForEach(ListeningIntent.allCases) { option in
+            let selected = selectedIntent == option
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { selectedIntent = option }
+            } label: {
+                VStack(spacing: 10) {
+                    if !stacked {
+                        Image(systemName: option.symbol).font(.title3)
+                            .accessibilityHidden(true)
+                    }
+                    Text(option.title)
+                        .font(.caption.weight(.medium))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: !stacked, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, minHeight: stacked ? 56 : 92)
+                .background(
+                    selected ? DriftTheme.pink.opacity(0.20) : DriftTheme.surface,
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20)
+                        .stroke(selected ? DriftTheme.pink.opacity(0.65) : DriftTheme.hairline)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("onboarding.intent.\(option.rawValue)")
         }
     }
 
@@ -126,6 +145,7 @@ struct OnboardingView: View {
                 .font(.caption2.weight(.semibold))
                 .tracking(1.4)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Text("How should it feel?")
                 .font(.system(size: 34, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
@@ -144,11 +164,12 @@ struct OnboardingView: View {
             .padding(.vertical, 24)
 
             DriftPrimaryButton(title: AppLocalization.string("Start listening")) {
-                model.completeOnboarding(intent: resolvedIntent, preferredNoise: preferredNoise)
+                model.completeOnboarding(intent: selectedIntent, preferredNoise: preferredNoise)
             }
             Text("Start low and keep the volume comfortable.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .padding(.top, 12)
             privacyFooter
         }
@@ -157,7 +178,7 @@ struct OnboardingView: View {
     private func preferenceButton(_ kind: NoiseKind, title: String, detail: String) -> some View {
         Button {
             preferredNoise = kind
-            model.selectNoise(kind, isPro: true)
+            model.previewOnboarding(intent: selectedIntent, preferredNoise: kind)
         } label: {
             HStack(spacing: 14) {
                 Circle().fill(kind.color).frame(width: 24, height: 24)
@@ -184,16 +205,7 @@ struct OnboardingView: View {
         Text("Offline · No account · No ads")
             .font(.caption2)
             .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
             .padding(.top, 14)
-    }
-
-    private var resolvedIntent: ListeningIntent {
-        intents.contains(primaryIntent) ? primaryIntent : intents.first ?? .sleep
-    }
-}
-
-private extension View {
-    func minHeight(_ height: CGFloat) -> some View {
-        frame(minHeight: height)
     }
 }

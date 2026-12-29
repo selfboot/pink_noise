@@ -24,6 +24,7 @@ enum TimerSchedule {
 struct TimerView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var timerMode: TimerMode = .duration
     @State private var durationCode = 60
@@ -254,12 +255,11 @@ struct TimerView: View {
 
     private var timerDescription: String {
         let end = effectiveEndDate
-        let endText: String
-        if Calendar.autoupdatingCurrent.isDateInToday(end) {
-            endText = end.formatted(date: .omitted, time: .shortened)
-        } else {
-            endText = end.formatted(date: .abbreviated, time: .shortened)
-        }
+        let endText = end.formatted(
+            Date.FormatStyle(date: Calendar.autoupdatingCurrent.isDateInToday(end) ? .omitted : .abbreviated,
+                             time: .shortened)
+                .locale(locale)
+        )
         let fadeText = String(
             format: AppLocalization.string("%d min"),
             min(fade, effectiveMinutes)

@@ -32,6 +32,12 @@ The `puzzle_ios` public key is deliberately not reused: RevenueCat SDK keys and 
 - `Product/Docs/` — PRD, technical spec, UI design spec and acceptance traceability.
 - `Product/Design/` — interactive HTML design, visual QA notes and reference screenshots.
 
+## Languages
+
+The app supports English, French, German, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. Settings → Language follows iOS by default. Choosing a language changes the app immediately and preserves saved scene names, the device region and the user's 12- or 24-hour clock preference. Siri, Control Center and the Home Screen use the language selected by iOS.
+
+Run `ruby tools/validate-localizations.rb` to check the app and control extension tables, including format arguments and Siri phrases. After adding a locale, run `xcodegen generate` to include its resources in both targets.
+
 ## Implementation map
 
 - `DriftNoise/Audio/` — AVAudioEngine, procedural DSP, timer and system audio handling.

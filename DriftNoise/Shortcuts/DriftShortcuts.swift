@@ -34,7 +34,11 @@ struct PlayDriftSceneIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         ShortcutRequestStore.request(scene.preset)
-        return .result(dialog: "Opening \(scene.preset.name) in Drift.")
+        // Use the same system localization as the surrounding Siri dialog.
+        let name = DriftShortcutScene.caseDisplayRepresentations[scene].map {
+            String(localized: $0.title)
+        } ?? scene.preset.name
+        return .result(dialog: "Opening \(name) in Drift.")
     }
 }
 

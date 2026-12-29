@@ -22,7 +22,7 @@ final class AppModel {
     var appLanguage: AppLanguage {
         didSet {
             UserDefaults.standard.set(appLanguage.rawValue, forKey: Keys.language)
-            audio.setSceneTitle(currentTitle)
+            audio.setSceneTitle(previewingSource.map(previewTitle) ?? currentTitle)
         }
     }
     var hasCompletedOnboarding: Bool {
@@ -224,18 +224,39 @@ final class AppModel {
         return String(format: AppLocalization.string("%@ · Available offline"), sources)
     }
 
-    func completeOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind? = nil) {
-        switch intent {
-        case .sleep:
-            applyPreset(.deepRest)
-        case .focus:
-            applyPreset(.softFocus)
-        case .travel:
-            applyPreset(.quietCabin)
+    func previewOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind?) {
+        let preset: ListeningPreset = switch intent {
+        case .sleep: .deepRest
+        case .focus: .softFocus
+        case .travel: .quietCabin
         }
-        if let preferredNoise { applyNoise(preferredNoise) }
+        var mix = preset.layers
+        if let preferredNoise, !preferredNoise.isPro {
+            // Keep the supporting layer distinct when the chosen color is
+            // already part of the travel preset.
+            if mix.count == 2, mix[1].source == .noise(preferredNoise) {
+                mix.swapAt(0, 1)
+            } else if mix[0].source != .noise(preferredNoise) {
+                mix[0] = .calibrated(source: .noise(preferredNoise))
+            }
+        }
+        stopPreview()
+        // Keep unchanged layers running across preference changes and
+        // completion, including the current playback position in the rain.
+        for index in mix.indices where layers.indices.contains(index) && layers[index].source == mix[index].source {
+            mix[index].id = layers[index].id
+        }
+        activeSceneID = nil
+        activeSceneName = nil
+        persistActiveSceneIdentity()
+        layers = mix
+        if case .noise(let kind) = mix[0].source { selectedNoise = kind }
+        syncAudio(playIfNeeded: true)
+    }
+
+    func completeOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind? = nil) {
+        previewOnboarding(intent: intent, preferredNoise: preferredNoise)
         hasCompletedOnboarding = true
-        audio.play()
         presentVolumeReminderIfNeeded()
         notifySuccess()
     }
@@ -563,6 +584,10 @@ final class AppModel {
         audio.play()
     }
 
+    private func previewTitle(_ source: SoundSource) -> String {
+        String(format: AppLocalization.string("%@ preview"), source.title)
+    }
+
     func previewLockedSource(_ source: SoundSource, durationSeconds: Double = 30) {
         guard source.isPro else { return }
         if previewingSource == source {
@@ -596,7 +621,7 @@ final class AppModel {
             previewLayer = SoundLayer(source: source, volume: 0.56, tone: 0.5, warmth: 0.5, width: 0.62)
         }
         audio.setScene(
-            title: String(format: AppLocalization.string("%@ preview"), source.title),
+            title: previewTitle(source),
             layers: [previewLayer]
         )
         audio.play()
@@ -774,7 +799,7 @@ final class AppModel {
         showTimer = false
         toastMessage = String(
             format: AppLocalization.string("Timer set for %@"),
-            endDate.formatted(date: .omitted, time: .shortened)
+            appLanguage.shortTime(endDate)
         )
         notifySuccess()
     }

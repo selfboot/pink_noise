@@ -12,11 +12,15 @@ struct DriftPrimaryButton: View {
                 if isLoading {
                     ProgressView().tint(DriftTheme.primaryActionForeground)
                 } else {
-                    Text(title).fontWeight(.bold)
+                    Text(title)
+                        .fontWeight(.bold)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 56)
+            .frame(minHeight: 56)
             .foregroundStyle(DriftTheme.primaryActionForeground)
             .background(
                 DriftTheme.primaryActionBackground,
@@ -24,6 +28,7 @@ struct DriftPrimaryButton: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
         .disabled(disabled || isLoading)
         .opacity(disabled ? 0.55 : 1)
     }

@@ -14,6 +14,7 @@ struct RootView: View {
         ZStack {
             if model.hasCompletedOnboarding {
                 MainTabView()
+                    .id(model.appLanguage)
             } else {
                 OnboardingView()
                     .transition(.opacity)

@@ -82,7 +82,7 @@ struct ListenView: View {
                         .frame(width: 36, height: 36)
                         .background(DriftTheme.pink.opacity(0.13), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(AppLocalization.string("Play last"))
+                        Text(quickTimerTitle)
                             .font(.subheadline.weight(.semibold))
                         Text(lastRoutineSummary)
                             .font(.caption2)
@@ -130,6 +130,13 @@ struct ListenView: View {
         }
     }
 
+    private var quickTimerTitle: String {
+        if model.sleepTimer.isActive {
+            return AppLocalization.string(model.audio.isPlaying ? "Replace timer" : "Play and replace timer")
+        }
+        return AppLocalization.string(model.audio.isPlaying ? "Start timer" : "Play with timer")
+    }
+
     private var lastRoutineSummary: String {
         guard let routine = model.lastTimerRoutine else {
             return AppLocalization.string("Current mix · 60 min")
@@ -144,7 +151,7 @@ struct ListenView: View {
             let date = routine.nextEndDate()
             return String(
                 format: AppLocalization.string("Current mix · until %@"),
-                date.formatted(date: .omitted, time: .shortened)
+                model.appLanguage.shortTime(date)
             )
         }
     }

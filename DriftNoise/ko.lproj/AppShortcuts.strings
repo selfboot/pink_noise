@@ -1,0 +1,5 @@
+"Play a scene with ${applicationName}" = "${applicationName}에서 프리셋 재생해 줘";
+"Start noise with ${applicationName}" = "${applicationName}에서 소리 틀어 줘";
+"Open my quiet scene in ${applicationName}" = "${applicationName}에서 조용한 프리셋 열어 줘";
+"Play my saved scene with ${applicationName}" = "${applicationName}에서 저장한 프리셋 틀어 줘";
+"Start a saved noise scene in ${applicationName}" = "${applicationName}에서 저장한 믹스 재생해 줘";
