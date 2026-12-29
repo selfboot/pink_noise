@@ -58,6 +58,18 @@ export type TextElement = {
 export type Slide = {
   id: string;
   layout: SlideLayout;
+  // Illustrated slides can show a framed device or a detail of the original UI.
+  cover?: {
+    style: "moon" | "forest" | "silk";
+    artwork: string;
+    artWidth: number;
+    artTop: number;
+    composition?: "player" | "opening" | "panoramaLeft" | "panoramaRight" | "closing";
+    // Shared sky behind the UI, with an optional offset for a two-page landscape.
+    horizon?: { sky: string; left?: number };
+    crop?: { x: number; y: number; width: number; height: number };
+    cropHeights?: Record<string, number>;
+  };
   label: LocalizedText;       // tiny uppercase caption above headline, per locale
   headline: LocalizedText;    // multi-line; newlines are intentional, per locale
   screenshot: string;         // path under /screenshots/ — may contain {locale}

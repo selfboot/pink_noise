@@ -134,6 +134,26 @@ export const THEMES: Record<string, Theme> = {
     accent: "#B8794A",
     muted: "#65736B",
   },
+  "drift-calm": {
+    id: "drift-calm",
+    name: "Drift Calm",
+    bg: "#F7F2EC",
+    bgAlt: "#15172A",
+    fg: "#171827",
+    fgAlt: "#FFF9F5",
+    accent: "#F28FAA",
+    muted: "#746E78",
+  },
+  "drift-halo": {
+    id: "drift-halo",
+    name: "Drift Halo",
+    bg: "#F6EFFB",
+    bgAlt: "#100E1E",
+    fg: "#271C3D",
+    fgAlt: "#FFF9FF",
+    accent: "#FFB6D4",
+    muted: "#564468",
+  },
 };
 
 export function themeById(themeId: string | undefined): Theme {

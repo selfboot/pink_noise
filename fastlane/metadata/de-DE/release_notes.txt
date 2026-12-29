@@ -1,0 +1,3 @@
+• Im neuen Player bewegt sich während der Wiedergabe ein Sternenhimmel. Tippe auf die Sterne, um die Wiedergabe zu starten oder anzuhalten.
+• Die Klangbibliothek, das Studio und der Einschlaftimer haben ein neues Design.
+• Pink Noise ist jetzt auch auf Deutsch, Französisch, Spanisch, Japanisch, Koreanisch und in traditionellem Chinesisch verfügbar.

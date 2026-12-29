@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Store 1.4 · 商品页预览</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#20213b;background:#f7f7fb;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1550px;width:94%;margin:auto;padding:24px 0 38px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,2vw,33px);letter-spacing:-.02em;line-height:1.3;overflow-wrap:anywhere}
+h2{font-size:18px;letter-spacing:-.01em}
+h2 small,header small,#code,footer{font:500 13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;color:#64647d}
+h2 small{margin-left:10px}
+a,button{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{text-decoration:none;color:#514c8a}a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible{outline:3px solid #8d8be7;outline-offset:3px}
+header,nav,footer,#links,.controls,.identity{display:flex;align-items:center;flex-wrap:wrap;gap:8px 15px}
+header,footer{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #dfdfe9}
+header strong{display:block;font-size:19px;line-height:1.35}
+nav{gap:4px}nav button{padding:7px 13px;border-radius:10px;color:#50506b;font-size:14px;font-weight:550}
+nav button:hover{background:#ebebf5}nav button[aria-pressed=true]{color:#fff2db;background:#202047}
+.identity{justify-content:space-between;padding:24px 0 22px}
+#subtitle{font-size:17px;color:#555673;margin-top:3px}
+#code{font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,.8vw,14px);margin:10px 0 24px}
+#ipad{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row button{border-radius:10px;overflow:hidden;background:#111134;cursor:zoom-in;box-shadow:0 4px 12px #15133b13}
+.row button:hover{box-shadow:0 0 0 3px #a19ad9}
+.row img{width:100%;aspect-ratio:1320/2868;display:block}#ipad img{aspect-ratio:3/4}
+.copy{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}
+aside{display:grid;gap:16px}
+article{padding:clamp(18px,2.1vw,32px);border-radius:16px;background:white;border:1px solid #e4e3ee}
+article h2{font-size:15px;color:#5c5982;margin-bottom:8px}
+article p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75}
+footer{margin-top:24px}
+dialog{color:white;padding:0;background:#161630;border:0;border-radius:14px;max-width:96vw;max-height:97vh}
+dialog::backdrop{background:#07081de0}
+body:has(dialog[open]){overflow:hidden}
+#large{display:block;max-width:94vw;height:79vh;height:79dvh;object-fit:contain;margin:auto}
+.controls{justify-content:space-between;flex-wrap:nowrap;gap:4px;padding:8px 10px;font-size:13px}
+.controls button,.controls a{white-space:nowrap;padding:6px 8px;color:white;border-radius:7px}
+.controls button:hover{background:#ffffff22}
+@media(max-width:900px){
+ main{padding-top:16px}header{gap:10px}.identity{padding:16px 0}nav button{padding:6px 10px}
+ .row{grid-template-columns:repeat(3,minmax(0,1fr))}#ipad{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .copy{grid-template-columns:1fr}.row button{border-radius:7px}.controls{padding:6px 4px;font-size:12px}
+ .controls button,.controls a{padding:7px 5px}#large{height:74vh;height:74dvh}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div><strong>Pink Noise <small>1.4</small></strong><small>App Store 商品页预览</small></div><nav id="languages" aria-label="切换商店语言"></nav></header>
+<section class="identity"><div aria-live="polite"><h1 data-field="name"></h1><p id="subtitle" data-field="subtitle"></p></div><span id="code"></span></section>
+<section><h2>iPhone<small>1320 × 2868　6 张</small></h2><div id="iphone" class="row"></div></section>
+<section><h2>iPad<small>2064 × 2752　4 张</small></h2><div id="ipad" class="row"></div></section>
+<section class="copy">
+<article><h2>应用描述</h2><p data-field="description"></p></article>
+<aside>
+<article><h2>推广文本</h2><p data-field="promotional_text"></p></article>
+<article><h2>关键词</h2><p data-field="keywords"></p></article>
+<article><h2>此版本的新功能</h2><p data-field="release_notes"></p></article>
+</aside>
+</section>
+<footer><span data-field="copyright"></span><div id="links"></div></footer>
+</main>
+<dialog aria-label="原图预览">
+<img id="large" alt="">
+<div class="controls">
+<button id="prev" aria-label="上一张">←</button><span id="position" aria-live="polite"></span><button id="next" aria-label="下一张">→</button>
+<a id="source" target="_blank" rel="noopener noreferrer">原图 ↗</a><button id="close">关闭</button>
+</div>
+</dialog>
+<script>(function gallery(data) {
+  const $ = selector => document.querySelector(selector)
+  const modal = $('dialog')
+  const localeBar = $('#languages')
+  const fields = document.querySelectorAll('[data-field]')
+  let current, index
+  const name = i => (i < 6 ? 'iPhone' : 'iPad') + ' · ' + (i < 6 ? i + 1 : i - 5) + ' / ' + (i < 6 ? 6 : 4)
+
+  function zoom(i) {
+    index = (i + 10) % 10
+    const entry = data[current]
+    const image = $('#large')
+    image.alt = entry.label + ' ' + name(index)
+    $('#position').textContent = image.alt
+    image.src = entry.screens[index]
+    $('#source').href = entry.screens[index]
+    if (!modal.open) modal.showModal()
+  }
+
+  function render() {
+    const hash = location.hash.slice(1)
+    const locale = Object.hasOwn(data, hash) ? hash : 'zh-Hans'
+    if (current === locale) return
+    if (modal.open) modal.close()
+    current = locale
+    const entry = data[locale]
+    for (const button of localeBar.children) {
+      button.setAttribute('aria-pressed', String(button.dataset.locale === locale))
+    }
+    document.title = entry.name + ' · App Store 1.4'
+    $('#code').textContent = locale
+    fields.forEach(node => {
+      node.textContent = entry[node.dataset.field]
+      node.lang = locale
+    })
+    $('#links').replaceChildren()
+    for (const [key, title] of [['support_url','技术支持'], ['marketing_url','产品网站'], ['privacy_url','隐私政策']]) {
+      const link = document.createElement('a')
+      link.textContent = title + ' ↗'
+      if (/^https?:\/\//i.test(entry[key])) link.href = entry[key]
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.title = entry[key]
+      $('#links').append(link)
+    }
+    $('#iphone').replaceChildren()
+    $('#ipad').replaceChildren()
+    entry.screens.forEach((src, i) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.setAttribute('aria-label', '查看 ' + name(i))
+      const image = document.createElement('img')
+      image.alt = entry.label + ' ' + name(i)
+      image.decoding = 'async'
+      image.src = src
+      button.append(image)
+      button.onclick = () => zoom(i)
+      $(i < 6 ? '#iphone' : '#ipad').append(button)
+    })
+  }
+
+  for (const [locale, entry] of Object.entries(data)) {
+    const button = document.createElement('button')
+    button.dataset.locale = locale
+    button.lang = locale
+    button.textContent = entry.label
+    button.onclick = () => { location.hash = locale }
+    localeBar.append(button)
+  }
+  $('#prev').onclick = () => zoom(index - 1)
+  $('#next').onclick = () => zoom(index + 1)
+  $('#close').onclick = () => modal.close()
+  modal.onclick = event => { if (event.target === modal) modal.close() }
+  modal.onkeydown = event => {
+    if (event.key === 'ArrowLeft') zoom(index - 1)
+    if (event.key === 'ArrowRight') zoom(index + 1)
+  }
+  modal.onclose = () => { $('#large').removeAttribute('src') }
+  window.addEventListener('hashchange', render)
+  render()
+})({"zh-Hans":{"label":"简体中文","name":"粉红噪音：白噪音与助眠","subtitle":"棕噪音、雨声与专注","promotional_text":"六种颜色噪音、沉浸自然实录、双声混音和柔和定时；离线播放，不需要账号，也没有广告。","keywords":"睡眠,放松,海浪,风扇,自然声,环境音,学习,离线,冥想,噪音机,睡觉,平静,雷雨,飞机,火车,入睡,工作,海洋,咖啡馆,机舱","description":"粉红噪音 是一台可离线使用的声音机，为睡眠、专注、阅读和安静片刻而设计。\n\n找到适合你的颜色噪音\n自由选择白噪音、粉红噪音、棕噪音、绿噪音、灰噪音和蓝噪音。每种频谱都有不同的听感，从明亮均匀到低沉稳定。\n\n聆听环境声\n实地录音与生成的环境声交织，带来雨声、海浪、远雷、夜风、夏夜虫鸣、林间溪流、温暖篝火、清晨鸟鸣、火车、机舱、风扇、空调、咖啡馆和暖烘衣房等 14 种场景。经过细致的循环处理，声音可以连续播放，不会出现明显的重新开始。\n\n调出你的专属混音\n在混音室最多叠加三种声音，分别调节音量。把喜欢的组合保存成场景，下次一键开始。\n\n柔和地进入安静\n定时最低可设为 1 分钟，也可以指定准确的截止时间，并选择自然淡出。支持后台播放和隔空播放。\n\n隐私优先\n无需账号，没有广告，不追踪用户；核心声音均可离线使用。\n\n粉红噪音 专业版为可选的一次性买断，可永久解锁全部声音、高级混音控制、自定义淡出、无限收藏场景和快捷指令支持。没有订阅。","release_notes":"新版播放器用星图呈现声音的变化。声音库、混音室和睡眠定时器也换了新布局，挑选声音、分层调节音量和设置淡出都更方便。\n\n新增繁体中文、日语、韩语、德语、法语和西班牙语。","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/zh-Hans/01-hero.png","../../../fastlane/screenshots/zh-Hans/02-device-bottom.png","../../../fastlane/screenshots/zh-Hans/03-device-top.png","../../../fastlane/screenshots/zh-Hans/04-device-bottom.png","../../../fastlane/screenshots/zh-Hans/05-device-top.png","../../../fastlane/screenshots/zh-Hans/06-device-bottom.png","../../../fastlane/screenshots/zh-Hans/07-ipad-hero.png","../../../fastlane/screenshots/zh-Hans/08-ipad-device-bottom.png","../../../fastlane/screenshots/zh-Hans/09-ipad-device-top.png","../../../fastlane/screenshots/zh-Hans/10-ipad-device-bottom.png"]},"zh-Hant":{"label":"繁體中文","name":"粉紅噪音－白噪音與助眠音效","subtitle":"雨聲、棕色噪音與睡眠計時器","promotional_text":"在粉紅噪音裡加一點細雨，分別調整兩條音軌的音量。睡前設好計時器，讓聲音慢慢淡出。離線也能播放，全程無廣告。","keywords":"專注,讀書,放鬆,入睡,冥想,風扇,海浪,雷雨,環境音,離線,咖啡廳,自然聲,混音","description":"睡前想聽點雨聲？在粉紅噪音裡加一點綿綿細雨。讀書或工作時，試試低沉平穩的棕色噪音。把喜歡的組合存成情境，下次輕點一下就能播放。\n\n六種噪音，14 種環境音\n從清亮的白噪音、柔和的粉紅噪音到低沉的棕色噪音，還有綠色、灰色和藍色噪音可選。打開聲音庫，也能聽見海浪、林間小溪、營火劈啪聲、咖啡廳裡的交談聲，以及夜間列車行駛的規律節奏。\n\n調出喜歡的聲音\n免費版提供白噪音、粉紅噪音、棕色噪音和綿綿細雨。你可以在混音室搭配兩種聲音，分別調整音量，並儲存一個情境。\n\n睡前定時，輕柔淡出\n選擇播放多久，或直接指定結束時間。你也可以讓音量在最後 5 分鐘逐漸降低，直到完全安靜。\n\n離線播放，沒有廣告\n鎖定螢幕或切換到其他 App，聲音都能繼續播放。你也可以透過 AirPlay 在喇叭上播放。無須註冊帳號，沒有廣告，也不會追蹤你的活動。\n\n粉紅噪音 Pro\n每種 Pro 音效都能試聽 30 秒。一次購買即可解鎖所有聲音、第三條音軌、進階混音設定、自訂淡出時間和「捷徑」支援，還能儲存不限數量的情境。無須訂閱。","release_notes":"• 播放畫面換上全新星空，播放時星光會緩緩流動。\n• 重新設計聲音庫、混音室和計時器，挑選聲音、調整音量和設定淡出時間更方便。\n• 新增繁體中文、日文、韓文、德文、法文及西班牙文，現在可以在設定中切換八種語言。","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/zh-Hant/01-hero.png","../../../fastlane/screenshots/zh-Hant/02-device-bottom.png","../../../fastlane/screenshots/zh-Hant/03-device-top.png","../../../fastlane/screenshots/zh-Hant/04-device-bottom.png","../../../fastlane/screenshots/zh-Hant/05-device-top.png","../../../fastlane/screenshots/zh-Hant/06-device-bottom.png","../../../fastlane/screenshots/zh-Hant/07-ipad-hero.png","../../../fastlane/screenshots/zh-Hant/08-ipad-device-bottom.png","../../../fastlane/screenshots/zh-Hant/09-ipad-device-top.png","../../../fastlane/screenshots/zh-Hant/10-ipad-device-bottom.png"]},"en-US":{"label":"English","name":"Pink Noise: Sleep & Focus","subtitle":"Brown, White & Fan Sounds","promotional_text":"Find your calm with six noise colors, immersive nature recordings, custom mixes, gentle timers, and offline background playback.","keywords":"green,rain,ocean,ambient,calm,study,offline,relax,thunder,airplane,train,machine,timer,deep,reading","description":"Pink Noise is an offline sound machine designed for sleep, focus, reading, and quiet moments.\n\nFIND YOUR NOISE COLOR\nChoose white, pink, brown, green, grey, or blue noise. Each spectrum has its own balance, from bright and even to deep and steady.\n\nHEAR REAL PLACES\nSettle into soundscapes that blend field recordings with generated ambience. Choose rain, ocean, thunder, wind, summer crickets, a forest stream, campfire, morning birds, train travel, an airplane cabin, a steady fan, air conditioning, a lively café, or a warm laundry room. Careful looping keeps the sound continuous without obvious restarts.\n\nCREATE YOUR OWN MIX\nLayer up to three sounds in the Mix Studio and adjust each volume independently. Save favorite scenes so they are ready whenever you need them.\n\nFADE INTO QUIET\nStart a timer from one minute, choose an exact end time, and select a gentle fade. Pink Noise also supports background playback and AirPlay.\n\nPRIVATE BY DESIGN\nPink Noise works without an account, contains no ads, and does not track you. Core sounds work offline.\n\nPink Noise Pro is an optional one-time purchase that permanently unlocks all sounds, advanced mixing controls, custom fades, unlimited saved scenes, and Shortcuts support. No subscription.","release_notes":"The redesigned player brings your sounds to life with a moving star map. Browse the sound library, adjust each layer of your mix, and set a sleep timer with a gentle fade.\n\nPink Noise now also speaks German, Spanish, French, Japanese, Korean, and Traditional Chinese.","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/en-US/01-hero.png","../../../fastlane/screenshots/en-US/02-device-bottom.png","../../../fastlane/screenshots/en-US/03-device-top.png","../../../fastlane/screenshots/en-US/04-device-bottom.png","../../../fastlane/screenshots/en-US/05-device-top.png","../../../fastlane/screenshots/en-US/06-device-bottom.png","../../../fastlane/screenshots/en-US/07-ipad-hero.png","../../../fastlane/screenshots/en-US/08-ipad-device-bottom.png","../../../fastlane/screenshots/en-US/09-ipad-device-top.png","../../../fastlane/screenshots/en-US/10-ipad-device-bottom.png"]},"ja":{"label":"日本語","name":"ピンクノイズ - 睡眠と集中のための環境音","subtitle":"ホワイトノイズ、雨音、波の音とおやすみタイマー","promotional_text":"眠る前に、ピンクノイズに雨音を少し。音量はそれぞれ調整でき、タイマーで静かにフェードアウトします。広告なしで、画面をロックしてもオフラインで聴けます。","keywords":"ブラウンノイズ,勉強,作業用BGM,読書,焚き火,せせらぎ,瞑想,リラックス","description":"眠る前はピンクノイズにやさしい雨音を重ねて。読書や勉強に集中したいときは、低く穏やかなブラウンノイズを。好きな音を組み合わせて、その日の気分に合う音を作れます。\n\n6色のノイズと14種類の環境音\nホワイト、ピンク、ブラウン、グリーン、グレー、ブルーの6種類のノイズを聴き比べてみましょう。雨音や波の音、森のせせらぎ、焚き火、カフェのざわめき、夜行列車の走行音など、自然や暮らしの音も楽しめます。\n\n自分だけの音を作る\n無料で使えるのは、ホワイトノイズ、ピンクノイズ、ブラウンノイズと雨音です。スタジオでは2つの音を重ねて、音量を別々に調整できます。お気に入りの組み合わせをシーンとして1つ保存しておけば、次回もすぐに再生できます。\n\nおやすみタイマー\n再生時間は1分から設定でき、終了時刻の指定もできます。最後の5分間で少しずつ音量を下げて、静かに再生を終えることもできます。\n\nいつでもオフラインで\nアカウント登録は不要。広告やトラッキングもありません。画面をロックしたり、別のアプリを開いたりしても再生が続きます。AirPlayにも対応しています。\n\nピンクノイズ Pro\nProの音はそれぞれ30秒間試聴できます。1回の購入ですべての音が使えるようになり、3つの音を重ねたり、音色やフェードアウトの長さを細かく調整したりできます。シーンの保存数も無制限になり、ショートカットからの再生にも対応します。月額・年額の料金はかかりません。","release_notes":"・再生画面を一新しました。音に合わせて星空がゆっくりと動きます。\n・音を探すライブラリや、ミックスの音量とタイマーを調整する画面を見直しました。\n・日本語、韓国語、繁体字中国語、ドイツ語、フランス語、スペイン語に新たに対応しました。","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/ja/01-hero.png","../../../fastlane/screenshots/ja/02-device-bottom.png","../../../fastlane/screenshots/ja/03-device-top.png","../../../fastlane/screenshots/ja/04-device-bottom.png","../../../fastlane/screenshots/ja/05-device-top.png","../../../fastlane/screenshots/ja/06-device-bottom.png","../../../fastlane/screenshots/ja/07-ipad-hero.png","../../../fastlane/screenshots/ja/08-ipad-device-bottom.png","../../../fastlane/screenshots/ja/09-ipad-device-top.png","../../../fastlane/screenshots/ja/10-ipad-device-bottom.png"]},"ko":{"label":"한국어","name":"핑크 노이즈 - 수면과 집중을 위한 백색소음","subtitle":"빗소리와 파도 소리, 취침 타이머","promotional_text":"잠들기 전 핑크 노이즈에 잔잔한 빗소리를 더해 보세요. 두 소리의 크기를 따로 조절하고 타이머로 서서히 줄일 수 있어요. 화면을 꺼도 광고 없이 오프라인으로 재생돼요.","keywords":"화이트노이즈,브라운노이즈,자연의소리,공부,명상,숙면,휴식,모닥불,ASMR","description":"잠들기 전에는 핑크 노이즈에 잔잔한 빗소리를 더하고, 책을 읽거나 공부할 때는 낮고 차분한 브라운 노이즈를 들어 보세요. 원하는 소리를 골라 지금 이 순간에 어울리는 조합을 만들 수 있어요.\n\n여섯 가지 컬러 노이즈와 열네 가지 환경음\n화이트, 핑크, 브라운, 그린, 그레이, 블루 노이즈를 비교해 보세요. 빗소리와 파도 소리, 숲속 시냇물, 모닥불, 카페의 말소리, 야간 열차가 달리는 소리까지 자연과 일상의 소리도 담았어요.\n\n나만의 소리 조합\n화이트 노이즈, 핑크 노이즈, 브라운 노이즈와 빗소리를 무료로 들을 수 있어요. 스튜디오에서 두 소리를 섞고 각각의 음량을 조절해 보세요. 마음에 드는 조합 하나를 프리셋으로 저장해 두면 다음에도 바로 들을 수 있어요.\n\n취침 타이머\n재생 시간을 1분부터 설정하거나 소리가 멈출 시각을 직접 고르세요. 재생이 끝나기 전 마지막 5분 동안 소리가 서서히 줄어들도록 설정할 수도 있어요.\n\n광고 없는 오프라인 재생\n회원 가입이 필요 없고 광고나 사용자 추적도 없어요. 인터넷에 연결하지 않아도 소리를 들을 수 있고, 화면을 끄거나 다른 앱을 열어도 재생이 이어져요. AirPlay도 지원해요.\n\n핑크 노이즈 Pro\nPro 소리는 각각 30초 동안 미리 들어 볼 수 있어요. 한 번 구매하면 모든 소리를 이용할 수 있고, 세 가지 소리를 섞거나 음색과 페이드아웃 시간을 세밀하게 조절할 수 있어요. 프리셋을 개수 제한 없이 저장하고 단축어로 재생할 수도 있어요. 정기 구독료는 없어요.","release_notes":"• 재생 화면을 새롭게 꾸몄어요. 소리에 맞춰 별빛이 천천히 움직여요.\n• 사운드 라이브러리와 스튜디오, 타이머 화면을 다듬어 소리를 찾고 음량과 재생 시간을 조절하기가 더 편해졌어요.\n• 한국어, 일본어, 중국어 번체, 독일어, 프랑스어, 스페인어를 새로 지원해요.","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/ko/01-hero.png","../../../fastlane/screenshots/ko/02-device-bottom.png","../../../fastlane/screenshots/ko/03-device-top.png","../../../fastlane/screenshots/ko/04-device-bottom.png","../../../fastlane/screenshots/ko/05-device-top.png","../../../fastlane/screenshots/ko/06-device-bottom.png","../../../fastlane/screenshots/ko/07-ipad-hero.png","../../../fastlane/screenshots/ko/08-ipad-device-bottom.png","../../../fastlane/screenshots/ko/09-ipad-device-top.png","../../../fastlane/screenshots/ko/10-ipad-device-bottom.png"]},"de-DE":{"label":"Deutsch","name":"Pink Noise – Rosa Rauschen","subtitle":"Weißes Rauschen zum Schlafen","promotional_text":"Mische sanften Regen mit rosa Rauschen. Stell den Einschlaftimer und lass beide Klänge langsam ausklingen. Auch offline und bei gesperrtem Bildschirm.","keywords":"braunes,regen,meeresrauschen,lernen,konzentration,natur,ventilator,timer,entspannung,offline","description":"Ein leiser Regenschauer zum Lesen, gleichmäßiges Rauschen zum Arbeiten oder Wellen zum Einschlafen. Mit Pink Noise stellst du dir deine eigene Klangkulisse zusammen. Die Wiedergabe funktioniert offline, ohne Werbung und ohne Konto.\n\nSechs Klangfarben\nWeißes Rauschen klingt hell und gleichmäßig, rosa Rauschen etwas weicher. Für mehr Tiefe probiere braunes Rauschen. In der Klangbibliothek findest du auch grünes, graues und blaues Rauschen.\n\n14 Klänge aus Natur und Alltag\nHör einem Waldbach zu, setz dich ans knisternde Lagerfeuer oder fahr im Nachtzug mit. Für jede Klangkulisse haben wir Aufnahmen vor Ort mit weiteren Klängen kombiniert. Eine Hörprobe von 30 Sekunden gibt dir einen Eindruck von jedem Pro-Klang.\n\nDein eigener Mix\nKombiniere im Studio zwei Klänge und regle die Lautstärke für jede Spur einzeln. Soll der Regen im Vordergrund stehen oder gerade noch zu hören sein? Speichere deinen Lieblingsmix als Szene und rufe ihn später wieder auf.\n\nEin ruhiger Ausklang\nLege die Spieldauer oder eine Uhrzeit für das Ende fest. Der Einschlaftimer blendet den Ton auf Wunsch sanft aus. Die Klänge laufen auch bei gesperrtem Bildschirm weiter. Über AirPlay kannst du sie auf einem kompatiblen Lautsprecher abspielen.\n\nPink Noise Pro\nMit einem optionalen Einmalkauf schaltest du alle Klänge, eine dritte Spur, erweiterte Klangregler, eigene Ausblendzeiten und Kurzbefehle frei. Du kannst beliebig viele Szenen speichern. Es gibt kein Abo.","release_notes":"• Im neuen Player bewegt sich während der Wiedergabe ein Sternenhimmel. Tippe auf die Sterne, um die Wiedergabe zu starten oder anzuhalten.\n• Die Klangbibliothek, das Studio und der Einschlaftimer haben ein neues Design.\n• Pink Noise ist jetzt auch auf Deutsch, Französisch, Spanisch, Japanisch, Koreanisch und in traditionellem Chinesisch verfügbar.","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/de-DE/01-hero.png","../../../fastlane/screenshots/de-DE/02-device-bottom.png","../../../fastlane/screenshots/de-DE/03-device-top.png","../../../fastlane/screenshots/de-DE/04-device-bottom.png","../../../fastlane/screenshots/de-DE/05-device-top.png","../../../fastlane/screenshots/de-DE/06-device-bottom.png","../../../fastlane/screenshots/de-DE/07-ipad-hero.png","../../../fastlane/screenshots/de-DE/08-ipad-device-bottom.png","../../../fastlane/screenshots/de-DE/09-ipad-device-top.png","../../../fastlane/screenshots/de-DE/10-ipad-device-bottom.png"]},"fr-FR":{"label":"Français","name":"Pink Noise – Bruit rose","subtitle":"Bruit blanc, sommeil et pluie","promotional_text":"Ajoutez une pluie légère au bruit rose, puis laissez le son s’estomper avec le minuteur. L’écoute continue hors ligne, même quand l’écran est verrouillé.","keywords":"brun,dormir,concentration,nature,mer,vagues,ventilateur,minuteur,détente,lecture,hors ligne","description":"Une pluie légère pour lire, le va-et-vient des vagues pour vous endormir ou un fond sonore régulier pour vous concentrer. Avec Pink Noise, composez votre ambiance et écoutez-la hors ligne, sans publicité ni compte à créer.\n\nSix couleurs de bruit\nPassez du bruit blanc, clair et régulier, au souffle plus doux du bruit rose. Pour des sons plus graves, essayez le bruit brun. La bibliothèque propose aussi les bruits vert, gris et bleu.\n\n14 ambiances entre nature et quotidien\nRetrouvez le clapotis d’un ruisseau en forêt, le crépitement d’un feu de camp ou le roulement d’un train de nuit. Chaque ambiance mêle des enregistrements sur le terrain à des sons créés en studio. Vous pouvez écouter un extrait de 30 secondes de chaque son Pro.\n\nUn mix à votre goût\nDans le studio, superposez deux sons et réglez le volume de chaque piste. Faites ressortir la pluie ou gardez-la en arrière-plan. Enregistrez votre ambiance préférée pour la retrouver en un geste.\n\nUn arrêt en douceur\nChoisissez une durée ou une heure de fin. Le minuteur peut réduire progressivement le volume avant l’arrêt. La lecture continue en arrière-plan, même quand l’écran est verrouillé. Avec AirPlay, diffusez votre mix sur une enceinte compatible.\n\nPink Noise Pro\nUn achat unique et facultatif débloque tous les sons, une troisième piste, les réglages avancés, les durées de fondu personnalisées et les raccourcis. Vous pouvez aussi enregistrer autant d’ambiances que vous le souhaitez. Aucun abonnement.","release_notes":"• Un ciel étoilé s’anime pendant l’écoute. Touchez les étoiles pour lancer la lecture ou la mettre en pause.\n• La bibliothèque de sons, le studio et le minuteur ont fait peau neuve.\n• Pink Noise est désormais disponible en français, en allemand, en espagnol, en japonais, en coréen et en chinois traditionnel.","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/fr-FR/01-hero.png","../../../fastlane/screenshots/fr-FR/02-device-bottom.png","../../../fastlane/screenshots/fr-FR/03-device-top.png","../../../fastlane/screenshots/fr-FR/04-device-bottom.png","../../../fastlane/screenshots/fr-FR/05-device-top.png","../../../fastlane/screenshots/fr-FR/06-device-bottom.png","../../../fastlane/screenshots/fr-FR/07-ipad-hero.png","../../../fastlane/screenshots/fr-FR/08-ipad-device-bottom.png","../../../fastlane/screenshots/fr-FR/09-ipad-device-top.png","../../../fastlane/screenshots/fr-FR/10-ipad-device-bottom.png"]},"es-ES":{"label":"Español","name":"Pink Noise - Dormir y estudiar","subtitle":"Ruido blanco, rosa y marrón","promotional_text":"Combina el ruido rosa con la lluvia, ajusta el volumen de cada sonido y deja que la mezcla se apague poco a poco. Escucha sin conexión y sin anuncios.","keywords":"lluvia,olas,relajación,sueño,concentración,sonidos,ventilador,temporizador,ambiente,calma,fuego","description":"Antes de dormir, prueba a mezclar el ruido rosa con unas gotas de lluvia. Para leer o estudiar, elige el tono grave y constante del ruido marrón. Con Pink Noise puedes guardar tu mezcla favorita y volver a escucharla con un toque.\n\nSeis colores de ruido y 14 sonidos ambientales\nCompara el ruido blanco, rosa, marrón, verde, gris y azul. En la biblioteca de sonidos también encontrarás las olas del mar, el murmullo de un arroyo, el crepitar de una hoguera, las voces de una cafetería o el traqueteo de un tren nocturno.\n\nTu propia mezcla\nLa versión gratuita incluye el ruido blanco, rosa y marrón, además de la lluvia suave. Combina dos pistas en el Estudio, ajusta el volumen de cada una y guarda un ambiente para la próxima vez.\n\nTemporizador para dormir\nElige cuánto tiempo quieres escuchar o a qué hora debe terminar la reproducción. Si activas el fundido de cinco minutos, el volumen bajará poco a poco hasta llegar al silencio.\n\nSin conexión y sin anuncios\nPuedes apagar la pantalla, cambiar de app o usar AirPlay. No hace falta crear una cuenta. Pink Noise no incluye anuncios ni rastrea tu actividad.\n\nPink Noise Pro\nPuedes probar cada sonido Pro durante 30 segundos. Con una sola compra desbloqueas todos los sonidos, una tercera pista, los controles avanzados de mezcla, los fundidos personalizados y la integración con Atajos. También puedes guardar tantos ambientes como quieras. No hay suscripciones.","release_notes":"• El reproductor estrena un cielo estrellado que se mueve suavemente al reproducir tus sonidos.\n• Hemos renovado la biblioteca de sonidos, el Estudio y el temporizador. Ahora es más fácil elegir las pistas, ajustar la mezcla y programar el final de la reproducción.\n• Pink Noise ya está disponible en español, alemán, francés, japonés, coreano y chino tradicional.","support_url":"https://github.com/selfboot/pink_noise/issues","marketing_url":"https://github.com/selfboot/pink_noise","privacy_url":"https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md","copyright":"2026 Fei Zhao","screens":["../../../fastlane/screenshots/es-ES/01-hero.png","../../../fastlane/screenshots/es-ES/02-device-bottom.png","../../../fastlane/screenshots/es-ES/03-device-top.png","../../../fastlane/screenshots/es-ES/04-device-bottom.png","../../../fastlane/screenshots/es-ES/05-device-top.png","../../../fastlane/screenshots/es-ES/06-device-bottom.png","../../../fastlane/screenshots/es-ES/07-ipad-hero.png","../../../fastlane/screenshots/es-ES/08-ipad-device-bottom.png","../../../fastlane/screenshots/es-ES/09-ipad-device-top.png","../../../fastlane/screenshots/es-ES/10-ipad-device-bottom.png"]}})</script>
+</body>
+</html>

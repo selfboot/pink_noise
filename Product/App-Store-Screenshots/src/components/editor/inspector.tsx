@@ -82,7 +82,7 @@ export function Inspector({
   // When the active locale is empty, surface the fallback (typically en) as
   // the placeholder so the user sees what they're translating from.
   const headlineDefault = isFeatureGraphic ? "Your tagline." : "One idea\nper slide.";
-  const labelPlaceholder = localeLabel ? "FEATURE 01" : pickText(slide.label, locale) || "FEATURE 01";
+  const labelPlaceholder = localeLabel ? "A short supporting slogan." : pickText(slide.label, locale) || "A short supporting slogan.";
   const headlinePlaceholder = localeHeadline
     ? headlineDefault
     : pickText(slide.headline, locale) || headlineDefault;
@@ -137,17 +137,6 @@ export function Inspector({
           </Select>
         </div>
 
-        {!isFeatureGraphic && (
-          <div className="space-y-1.5">
-            <Label className="text-xs">Label</Label>
-            <Input
-              value={localeLabel}
-              onChange={(e) => setLocaleField("label", e.target.value)}
-              placeholder={labelPlaceholder}
-            />
-          </div>
-        )}
-
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
             <Label className="text-xs">{isFeatureGraphic ? "Tagline" : "Headline"}</Label>
@@ -160,6 +149,18 @@ export function Inspector({
             placeholder={headlinePlaceholder}
           />
         </div>
+
+        {!isFeatureGraphic && (
+          <div className="space-y-1.5">
+            <Label className="text-xs">Slogan</Label>
+            <Textarea
+              value={localeLabel}
+              onChange={(e) => setLocaleField("label", e.target.value)}
+              rows={2}
+              placeholder={labelPlaceholder}
+            />
+          </div>
+        )}
 
         {!isFeatureGraphic && !isNoDevice && (
           <div className="space-y-1.5">

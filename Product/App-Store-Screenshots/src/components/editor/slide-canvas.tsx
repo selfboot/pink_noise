@@ -206,7 +206,7 @@ function EditableText({
   );
 }
 
-// ---------- Caption (label + headline) ----------
+// ---------- Caption (headline + supporting slogan) ----------
 
 function Caption({
   cW,
@@ -232,28 +232,55 @@ function Caption({
   onFocus?: () => void;
 }) {
   const fg = inverted ? theme.fgAlt : theme.fg;
-  const accent = theme.accent;
   // Scale typography off the *shorter* dimension so landscape layouts don't
   // produce headlines so tall they overlap the device frame.
   const unit = Math.min(cW, cH);
+  const halo = theme.id === "drift-halo";
+  const chinese = locale.startsWith("zh");
+  const headlineColor = inverted ? theme.accent : "#74479E";
+  if (slide.cover) {
+    const tablet = cW === CANVAS.ipad.w;
+    const forest = slide.cover.style === "forest";
+    const moon = slide.cover.style === "moon";
+    const ink = forest ? "#133B30" : moon ? "#FFFAEE" : "#2F1C2A";
+    const accent = forest ? "#284D39" : moon ? "#FFE0AE" : "#B84364";
+    const title = pickText(slide.headline, locale);
+    const night = !!slide.cover.horizon;
+    const feature = !!slide.cover.composition;
+    const cjk = chinese || locale === "ja" || locale === "ko";
+    const phoneTitle = chinese ? 158 : locale === "ja" ? 130 : locale === "ko" ? 121 : 126;
+    const size = night
+      ? (tablet ? (chinese ? 180 : 162) : phoneTitle)
+      : feature
+      ? (tablet ? (chinese ? 167 : 155) : (chinese ? 161 : forest ? 123 : 133))
+      : (tablet ? (chinese ? 157 : 141) : (chinese ? 178 : forest ? 171 : 163));
+    return (
+      <div lang={locale} style={{ width: "100%", textAlign: forest && !tablet && !feature ? "left" : "center" }}>
+        <EditableText value={title} editable={editable} multiline onChange={edit?.onHeadlineChange}
+          onFocus={onFocus} placeholder="Headline goes here"
+          style={{
+            fontFamily: forest ? (chinese ? '"Songti SC", serif' : 'Georgia, serif') : undefined,
+            fontSize: size, fontWeight: forest && chinese ? 900 : forest ? 700 : 760,
+            lineHeight: cjk ? 1.17 : 1.06, letterSpacing: chinese ? "0.015em" : cjk ? "-0.015em" : "-0.045em",
+            color: ink,
+            ...(!forest && title.includes("\n") && {
+              backgroundImage: `linear-gradient(180deg, ${ink} 49%, ${accent} 50%)`,
+              backgroundClip: "text", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
+              caretColor: ink,
+            }),
+          }} />
+        <EditableText value={pickText(slide.label, locale)} editable={editable} multiline
+          onChange={edit?.onLabelChange} onFocus={onFocus} placeholder="Slogan goes here"
+          style={{
+            fontSize: tablet ? 71 : night ? 64 : feature ? 59 : 58, fontWeight: 500, lineHeight: 1.32,
+            letterSpacing: chinese ? "0.045em" : "-0.015em", marginTop: tablet ? 35 : night || feature ? 40 : 52,
+            color: night ? accent : forest ? "#305944" : moon ? "#DDDDFB" : "#694356",
+          }} />
+      </div>
+    );
+  }
   return (
     <div style={{ textAlign: align, position: "relative", width: "100%" }}>
-      <EditableText
-        value={pickText(slide.label, locale)}
-        editable={editable}
-        onChange={edit?.onLabelChange}
-        onFocus={onFocus}
-        placeholder="LABEL"
-        style={{
-          fontSize: unit * 0.028,
-          fontWeight: 600,
-          letterSpacing: unit * 0.0015,
-          color: accent,
-          textTransform: "uppercase",
-          marginBottom: unit * 0.018,
-          minHeight: unit * 0.03,
-        }}
-      />
       <EditableText
         value={pickText(slide.headline, locale)}
         editable={editable}
@@ -264,9 +291,41 @@ function Caption({
         style={{
           fontSize: unit * 0.092,
           fontWeight: 700,
-          lineHeight: 0.96,
+          lineHeight: 1.04,
           letterSpacing: -unit * 0.001,
           color: fg,
+          ...(halo && {
+            fontSize: unit * (cW === CANVAS.ipad.w ? 0.078 : 0.1),
+            fontWeight: 750,
+            letterSpacing: chinese ? 0 : -unit * 0.003,
+            lineHeight: chinese ? 1.16 : 1.05,
+            backgroundImage: `linear-gradient(to bottom, ${headlineColor} 49%, ${fg} 50%)`,
+            backgroundClip: "text",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            caretColor: fg,
+          }),
+        }}
+      />
+      <EditableText
+        value={pickText(slide.label, locale)}
+        editable={editable}
+        multiline
+        onChange={edit?.onLabelChange}
+        onFocus={onFocus}
+        placeholder="Slogan goes here"
+        style={{
+          fontSize: unit * 0.038,
+          fontWeight: 500,
+          lineHeight: 1.35,
+          letterSpacing: 0,
+          color: inverted ? fg : theme.muted,
+          marginTop: unit * 0.032,
+          ...(halo && {
+            color: inverted ? "#E5D9F7" : theme.muted,
+            fontSize: unit * (cW === CANVAS.ipad.w ? 0.033 : 0.041),
+            marginTop: unit * 0.026,
+          }),
         }}
       />
     </div>
@@ -721,6 +780,101 @@ function SlideBackground({
   theme: Theme;
 }) {
   const inverted = !!slide.inverted;
+  if (slide.cover) {
+    const { style, artwork, artWidth, artTop, composition, horizon } = slide.cover;
+    if (horizon) {
+      return (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#090B2D" }}>
+          <img src={img(horizon.sky)} alt="" style={{
+            position: "absolute", width: "100%", height: "100%", inset: 0,
+            maskImage: "linear-gradient(transparent 14%, #0005 48%, #0009 70%, black 94%)",
+          }} />
+          {artwork !== horizon.sky && (
+            <img src={img(artwork)} alt="" style={{
+              position: "absolute", width: artWidth, maxWidth: "none", height: "auto",
+              top: artTop, left: horizon.left ?? (cW - artWidth) / 2,
+              maskImage: artWidth < cW
+                ? "radial-gradient(ellipse 50% 46% at 50% 49%, black 69%, transparent)"
+                : "linear-gradient(transparent, black 33%)",
+            }} />
+          )}
+        </div>
+      );
+    }
+    const [sky, ground] = {
+      moon: ["#090A2D", "#11133A"],
+      forest: ["#FFF1DC", "#142419"],
+      silk: ["#FFF8F6", "#FCE3E3"],
+    }[style];
+    if (composition) {
+      const player = composition === "player";
+      const left = composition === "panoramaLeft" ? 0
+        : composition === "panoramaRight" ? cW - artWidth : (cW - artWidth) / 2;
+      const shades = {
+        moon: ["#090B2D", "#19163D"],
+        forest: ["#FFF2DE", "#EFEBDA"],
+        silk: ["#FFF9F7", "#F9DFE2"],
+      }[style];
+      const mask = {
+        player: "none",
+        opening: "linear-gradient(black 77%, transparent)",
+        closing: "linear-gradient(transparent, black 15%)",
+        panoramaLeft: "linear-gradient(transparent, black 14%, black 80%, transparent)",
+        panoramaRight: "linear-gradient(transparent, black 14%, black 80%, transparent)",
+      }[composition];
+      return (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden",
+          background: `linear-gradient(${shades[0]},${shades[1]})` }}>
+          <img src={img(artwork)} alt="" style={{
+            position: "absolute", width: artWidth, maxWidth: "none", height: "auto",
+            top: artTop, left, maskImage: mask,
+          }} />
+          {player && <div style={{ position: "absolute", inset: 0,
+            background: `linear-gradient(${sky} 0%,${sky}D9 13%,${sky}00 29%,${ground}12)` }} />}
+        </div>
+      );
+    }
+    return (
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: `linear-gradient(${sky},${ground})` }}>
+        <img src={img(artwork)} alt="" style={{
+          position: "absolute", width: artWidth, maxWidth: "none", height: "auto",
+          top: artTop, left: (cW - artWidth) / 2,
+          maskImage: "linear-gradient(transparent,black 8%,black 90%,transparent)",
+        }} />
+        {(artTop < 0 || style === "forest") && <div style={{ position: "absolute", inset: 0,
+          background: style === "forest"
+            ? `linear-gradient(${sky}CA 4%, ${sky}A0 17%, ${sky}AC 23%, transparent 34%)`
+            : `linear-gradient(${sky} 2%, ${sky}E6 10%, transparent 26%)` }} />}
+      </div>
+    );
+  }
+  if (theme.id === "drift-halo") {
+    const dark = theme.bgAlt;
+    const lowerCaption = slide.layout === "device-top";
+    const glow = lowerCaption ? "37%" : "62%";
+    const atmosphere = inverted
+      ? `radial-gradient(ellipse at 5% ${glow}, #743B69 0%, transparent 52%),
+         radial-gradient(ellipse at 100% ${glow}, #474387 0%, transparent 55%),
+         linear-gradient(145deg, #25192F, ${dark} 62%)`
+      : `radial-gradient(ellipse at 0% ${glow}, #F9C9DF 0%, transparent 58%),
+         radial-gradient(ellipse at 100% ${glow}, #CAC1F6 0%, transparent 58%),
+         linear-gradient(155deg, #FFF7F2, ${theme.bg})`;
+    // Each isolated panel continues the player's fine lines beyond the bezel.
+    return (
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: atmosphere }}>
+        <svg
+          aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none"
+          style={{ width: "100%", height: "100%", transform: lowerCaption ? "rotate(180deg)" : undefined }}
+          fill="none" stroke={inverted ? "#FFE3FD" : "#8860AF"}
+          strokeWidth={0.8} strokeOpacity={inverted ? 0.25 : 0.2}
+        >
+          {Array.from({ length: 32 }, (_, i) => (
+            <path key={i} d={`M-30 ${510 + i * 5} C200 ${855 - i * 4} 640 ${230 + i * 11} 1030 ${550 - i * 4}`} />
+          ))}
+        </svg>
+      </div>
+    );
+  }
   return (
     <div
       style={{
@@ -970,11 +1124,18 @@ function SlideElements({
 
   function renderDevice(id: "device" | "deviceSecondary", rect: Rect, src: string, extraStyle?: React.CSSProperties) {
     const saved = slide.transforms?.[id];
+    const baseCrop = slide.cover?.crop;
+    const height = slide.cover?.cropHeights?.[locale];
+    // Wrapped rows can shift the last visible line in a localized capture.
+    const crop = baseCrop && height ? { ...baseCrop, height } : baseCrop;
+    const frame = crop && height
+      ? { ...rect, height: Math.round(rect.width * crop.height / crop.width) }
+      : rect;
     const rotation = saved?.rotation ?? 0;
     const zIndex = saved?.zIndex ?? (id === "deviceSecondary" ? 2 : 3);
     return (
       <Movable
-        rect={toGlobal(rect)}
+        rect={toGlobal(frame)}
         boundsW={boundsW}
         boundsH={boundsH}
         editable={editable}
@@ -990,17 +1151,32 @@ function SlideElements({
             }),
           )
         }
-        lockAspectRatio={frameAspect}
+        lockAspectRatio={crop ? crop.width / crop.height : frameAspect}
         zIndex={zIndex}
         allowOverflow
         selected={selectedElementId === id}
         onSelect={() => edit?.onSelectElement?.(id)}
       >
-        <Frame
+        {crop ? (
+          <div style={{
+            position: "relative", width: "100%", height: "100%", overflow: "hidden",
+            borderRadius: cW * (slide.cover?.horizon ? 0.063 : 0.052),
+            boxShadow: slide.cover?.horizon
+              ? "0 38px 95px #07082C85, 0 0 0 4px #FFDFCE55, 0 0 0 13px #07091C8C"
+              : slide.cover?.style === "silk"
+              ? "0 50px 100px #99465F2B, 0 12px 30px #85445412"
+              : "0 50px 95px #05091F52, 0 0 0 3px #FFFFFF38",
+          }}>
+            <img alt="" src={img(src)} style={{
+              position: "absolute", maxWidth: "none", width: `${100 * cW / crop.width}%`,
+              height: "auto", left: `${-100 * crop.x / crop.width}%`, top: `${-100 * crop.y / crop.height}%`,
+            }} />
+          </div>
+        ) : <Frame
           src={src}
           hideEmpty={hideEmpty}
           style={{ width: "100%", height: "100%", ...extraStyle }}
-        />
+        />}
       </Movable>
     );
   }

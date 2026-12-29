@@ -1,0 +1,3 @@
+• El reproductor estrena un cielo estrellado que se mueve suavemente al reproducir tus sonidos.
+• Hemos renovado la biblioteca de sonidos, el Estudio y el temporizador. Ahora es más fácil elegir las pistas, ajustar la mezcla y programar el final de la reproducción.
+• Pink Noise ya está disponible en español, alemán, francés, japonés, coreano y chino tradicional.

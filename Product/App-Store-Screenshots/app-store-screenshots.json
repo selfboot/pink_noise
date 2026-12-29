@@ -1,113 +1,576 @@
 {
   "schemaVersion": 2,
-  "appName": "Drift",
-  "themeId": "dark-bold",
+  "appName": "Pink Noise",
+  "themeId": "drift-halo",
   "connectedCanvas": false,
   "locales": [
     "en-US",
-    "zh-Hans"
+    "zh-Hans",
+    "zh-Hant",
+    "ja",
+    "ko",
+    "de-DE",
+    "fr-FR",
+    "es-ES"
   ],
-  "locale": "en-US",
-  "device": "ipad",
+  "locale": "zh-Hans",
+  "device": "iphone",
   "orientation": "portrait",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
     "iphone": [
       {
-        "id": "iphone-listen",
+        "id": "iphone-moon-v2-01-listen",
         "layout": "hero",
-        "label": {
-          "en-US": "SLEEP · FOCUS · CALM",
-          "zh-Hans": "睡眠 · 专注 · 放松"
-        },
         "headline": {
-          "en-US": "Sleep, focus,\nor simply breathe.",
-          "zh-Hans": "睡眠、专注\n或只是放松"
+          "zh-Hans": "听粉红噪音入睡",
+          "en-US": "Sleep to pink noise",
+          "zh-Hant": "聽粉紅噪音入睡",
+          "ja": "眠りにピンクノイズ",
+          "ko": "잠들기 전 핑크 노이즈",
+          "de-DE": "Rosa Rauschen",
+          "fr-FR": "Bruit rose",
+          "es-ES": "Para dormir"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/01-listen.png"
+        "label": {
+          "zh-Hans": "锁屏也能听，离线无广告",
+          "en-US": "Listen offline, without ads.",
+          "zh-Hant": "鎖定螢幕也能聽，離線無廣告",
+          "ja": "広告なし、オフラインで再生",
+          "ko": "광고 없이 오프라인으로 들어요",
+          "de-DE": "Offline einschlafen, ohne Werbung.",
+          "fr-FR": "Pour dormir. Hors ligne, sans pub.",
+          "es-ES": "Ruido rosa sin conexión ni anuncios"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/01-listen.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-2.png",
+          "artWidth": 1320,
+          "artTop": 2248,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 110,
+            "y": 528,
+            "width": 1100,
+            "height": 2241
+          }
+        }
       },
       {
-        "id": "iphone-colors",
-        "layout": "device-bottom",
-        "label": {
-          "en-US": "SIX NOISE COLORS",
-          "zh-Hans": "六种颜色噪音"
-        },
+        "id": "iphone-moon-v2-06-timer",
+        "layout": "hero",
         "headline": {
-          "en-US": "White to blue.\nFind your frequency.",
-          "zh-Hans": "从白到蓝\n找到你的频率"
+          "zh-Hans": "定时轻柔淡出",
+          "en-US": "Sleep timer",
+          "zh-Hant": "睡前定時淡出",
+          "ja": "おやすみタイマー",
+          "ko": "취침 타이머",
+          "de-DE": "Einschlaftimer",
+          "fr-FR": "Minuteur",
+          "es-ES": "Temporizador"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/02-colors.png"
+        "label": {
+          "zh-Hans": "最后 5 分钟，声音慢慢变轻",
+          "en-US": "Fade out over the last 5 minutes.",
+          "zh-Hant": "最後 5 分鐘，聲音慢慢變輕",
+          "ja": "最後の5分でゆっくりフェードアウト",
+          "ko": "마지막 5분간 소리가 서서히 줄어요",
+          "de-DE": "Sanft ausblenden in 5 Minuten.",
+          "fr-FR": "Fondu en douceur sur 5 minutes.",
+          "es-ES": "El sonido se apaga poco a poco"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/06-timer.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A.png",
+          "artWidth": 871,
+          "artTop": 1878,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 0,
+            "y": 195,
+            "width": 1320,
+            "height": 1790
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 102,
+            "y": 583,
+            "width": 1116,
+            "height": 1513
+          }
+        }
       },
       {
-        "id": "iphone-nature",
-        "layout": "device-top",
-        "label": {
-          "en-US": "IMMERSIVE NATURE",
-          "zh-Hans": "沉浸自然声"
-        },
+        "id": "iphone-moon-v2-03-nature",
+        "layout": "hero",
         "headline": {
-          "en-US": "Real rain.\nLong, natural recordings.",
-          "zh-Hans": "真实雨声\n长时间自然实录"
+          "zh-Hans": "从细雨到海浪",
+          "en-US": "From rain to waves",
+          "zh-Hant": "從細雨到海浪",
+          "ja": "雨音から波音まで",
+          "ko": "빗소리부터 파도까지",
+          "de-DE": "Regen und Meer",
+          "fr-FR": "Pluie et vagues",
+          "es-ES": "Lluvia y olas"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/03-nature.png",
-        "inverted": true
+        "label": {
+          "zh-Hans": "还有溪流、篝火和夏夜虫鸣",
+          "en-US": "Explore streams, campfires and more.",
+          "zh-Hant": "還有溪流、營火和夏夜蟲鳴",
+          "ja": "森のせせらぎ、焚き火、夏の虫の声も",
+          "ko": "시냇물과 모닥불, 여름밤 풀벌레 소리",
+          "de-DE": "Auch Bach, Lagerfeuer und Grillen.",
+          "fr-FR": "Ruisseau, feu de camp et grillons.",
+          "es-ES": "Arroyos, hogueras y grillos de noche"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/03-nature.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-3.png",
+          "artWidth": 1386,
+          "artTop": 1944,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 0,
+            "y": 304,
+            "width": 1320,
+            "height": 1802
+          },
+          "cropHeights": {
+            "en-US": 1824,
+            "de-DE": 1824
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 102,
+            "y": 583,
+            "width": 1116,
+            "height": 1524
+          }
+        }
       },
       {
-        "id": "iphone-places",
-        "layout": "device-bottom",
-        "label": {
-          "en-US": "DISTINCT PLACES",
-          "zh-Hans": "真实场所声"
-        },
+        "id": "iphone-moon-v2-02-colors",
+        "layout": "hero",
         "headline": {
-          "en-US": "Train, cabin, fan.\nEach place feels real.",
-          "zh-Hans": "火车、机舱、风扇\n场景各有真实质感"
+          "zh-Hans": "听见六种颜色",
+          "en-US": "Six noise colors",
+          "zh-Hant": "聽見六種顏色",
+          "ja": "6色のノイズ",
+          "ko": "여섯 가지 노이즈",
+          "de-DE": "Sechs Klangfarben",
+          "fr-FR": "Six couleurs",
+          "es-ES": "6 tipos de ruido"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/04-places.png"
+        "label": {
+          "zh-Hans": "从清亮的白噪音到低沉的棕噪音",
+          "en-US": "From bright white to deep brown.",
+          "zh-Hant": "從清亮的白噪音到低沉的棕色噪音",
+          "ja": "軽やかなホワイトから深いブラウンまで",
+          "ko": "맑은 화이트부터 묵직한 브라운까지",
+          "de-DE": "Von weißem bis zu braunem Rauschen.",
+          "fr-FR": "Du bruit blanc au bruit brun.",
+          "es-ES": "Del blanco al marrón más grave"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/02-colors.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-45.png",
+          "artWidth": 2640,
+          "artTop": 1954,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png",
+            "left": 0
+          },
+          "crop": {
+            "x": 0,
+            "y": 304,
+            "width": 1320,
+            "height": 1910
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 102,
+            "y": 583,
+            "width": 1116,
+            "height": 1615
+          }
+        }
       },
       {
-        "id": "iphone-studio",
-        "layout": "device-top",
-        "label": {
-          "en-US": "YOUR OWN MIX",
-          "zh-Hans": "你的专属混音"
-        },
+        "id": "iphone-moon-v2-04-places",
+        "layout": "hero",
         "headline": {
-          "en-US": "Mix two sounds.\nMake it yours.",
-          "zh-Hans": "双声自由混音\n调出你的声音"
+          "zh-Hans": "坐上夜行列车",
+          "en-US": "Night train",
+          "zh-Hant": "搭上夜間列車",
+          "ja": "夜行列車に乗って",
+          "ko": "야간 열차를 타고",
+          "de-DE": "Im Nachtzug",
+          "fr-FR": "Train de nuit",
+          "es-ES": "Tren nocturno"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/05-studio.png",
-        "inverted": true
+        "label": {
+          "zh-Hans": "专业版场所声，可试听 30 秒",
+          "en-US": "Preview Pro sounds for 30 seconds.",
+          "zh-Hant": "每種 Pro 音效可試聽 30 秒",
+          "ja": "Proの音を30秒間試聴できます",
+          "ko": "Pro 소리를 30초간 미리 들어요",
+          "de-DE": "Pro-Klänge 30 Sekunden anhören.",
+          "fr-FR": "30 s d’écoute pour chaque son Pro.",
+          "es-ES": "Prueba cada sonido Pro durante 30 s"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/04-places.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-45.png",
+          "artWidth": 2640,
+          "artTop": 1954,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png",
+            "left": -1320
+          },
+          "crop": {
+            "x": 0,
+            "y": 304,
+            "width": 1320,
+            "height": 1870
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 102,
+            "y": 583,
+            "width": 1116,
+            "height": 1581
+          }
+        }
       },
       {
-        "id": "iphone-timer",
-        "layout": "device-bottom",
-        "label": {
-          "en-US": "GENTLE TIMER",
-          "zh-Hans": "柔和定时"
-        },
+        "id": "iphone-moon-v2-03-mix",
+        "layout": "hero",
         "headline": {
-          "en-US": "Fade gently.\nOr stop at a time.",
-          "zh-Hans": "柔和淡出\n也可指定截止时间"
+          "zh-Hans": "混入一点雨声",
+          "en-US": "Mix in soft rain",
+          "zh-Hant": "加一點雨聲",
+          "ja": "雨音をひとさじ",
+          "ko": "빗소리를 더해요",
+          "de-DE": "Ein Hauch Regen",
+          "fr-FR": "Un peu de pluie",
+          "es-ES": "Añade lluvia"
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/06-timer.png"
+        "label": {
+          "zh-Hans": "两层声音，音量分别调节",
+          "en-US": "Set the volume of each sound.",
+          "zh-Hant": "兩條音軌，音量分開調整",
+          "ja": "2つの音の音量を別々に調整",
+          "ko": "두 소리의 음량을 따로 조절해요",
+          "de-DE": "Beide Lautstärken getrennt regeln.",
+          "fr-FR": "Réglez le volume de chaque piste.",
+          "es-ES": "Ajusta el volumen de cada pista"
+        },
+        "screenshot": "/screenshots/1.4-52/iphone/{locale}/03-mix.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-6.png",
+          "artWidth": 1320,
+          "artTop": 2022,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 0,
+            "y": 195,
+            "width": 1320,
+            "height": 1830
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 124,
+            "width": 1256,
+            "height": 390
+          },
+          "device": {
+            "x": 102,
+            "y": 583,
+            "width": 1116,
+            "height": 1547
+          }
+        }
       }
     ],
     "android": [],
     "ipad": [
       {
-        "id": "ipad-listen",
+        "id": "ipad-moon-v2-01-listen",
         "layout": "hero",
-        "label": {
-          "en-US": "DRIFT FOR IPAD",
-          "zh-Hans": "DRIFT IPAD 版"
-        },
         "headline": {
-          "en-US": "Calm, across\nthe whole room.",
-          "zh-Hans": "让整个空间\n安静下来"
+          "zh-Hans": "听粉红噪音入睡",
+          "en-US": "Sleep to pink noise",
+          "zh-Hant": "聽粉紅噪音入睡",
+          "ja": "眠りにピンクノイズ",
+          "ko": "잠들기 전 핑크 노이즈",
+          "de-DE": "Rosa Rauschen",
+          "fr-FR": "Bruit rose",
+          "es-ES": "Para dormir"
         },
-        "screenshot": "/screenshots/apple/ipad/{locale}/01-listen.png"
+        "label": {
+          "zh-Hans": "锁屏也能听，离线无广告",
+          "en-US": "Listen offline, without ads.",
+          "zh-Hant": "鎖定螢幕也能聽，離線無廣告",
+          "ja": "広告なし、オフラインで再生",
+          "ko": "광고 없이 오프라인으로 들어요",
+          "de-DE": "Offline einschlafen, ohne Werbung.",
+          "fr-FR": "Pour dormir. Hors ligne, sans pub.",
+          "es-ES": "Ruido rosa sin conexión ni anuncios"
+        },
+        "screenshot": "/screenshots/1.4-52/ipad/{locale}/01-listen.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-2.png",
+          "artWidth": 2064,
+          "artTop": 1868,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 105,
+            "width": 2000,
+            "height": 390
+          },
+          "device": {
+            "x": 247,
+            "y": 526,
+            "width": 1570,
+            "height": 2039
+          }
+        }
+      },
+      {
+        "id": "ipad-moon-v2-06-timer",
+        "layout": "hero",
+        "headline": {
+          "zh-Hans": "定时轻柔淡出",
+          "en-US": "Sleep timer",
+          "zh-Hant": "睡前定時淡出",
+          "ja": "おやすみタイマー",
+          "ko": "취침 타이머",
+          "de-DE": "Einschlaftimer",
+          "fr-FR": "Minuteur",
+          "es-ES": "Temporizador"
+        },
+        "label": {
+          "zh-Hans": "最后 5 分钟，声音慢慢变轻",
+          "en-US": "Fade out over the last 5 minutes.",
+          "zh-Hant": "最後 5 分鐘，聲音慢慢變輕",
+          "ja": "最後の5分でゆっくりフェードアウト",
+          "ko": "마지막 5분간 소리가 서서히 줄어요",
+          "de-DE": "Sanft ausblenden in 5 Minuten.",
+          "fr-FR": "Fondu en douceur sur 5 minutes.",
+          "es-ES": "El sonido se apaga poco a poco"
+        },
+        "screenshot": "/screenshots/1.4-52/ipad/{locale}/06-timer.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A.png",
+          "artWidth": 845,
+          "artTop": 1864,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 455,
+            "y": 708,
+            "width": 1154,
+            "height": 1314
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 105,
+            "width": 2000,
+            "height": 390
+          },
+          "device": {
+            "x": 382,
+            "y": 570,
+            "width": 1300,
+            "height": 1480
+          }
+        }
+      },
+      {
+        "id": "ipad-moon-v2-03-nature",
+        "layout": "hero",
+        "headline": {
+          "zh-Hans": "从细雨到海浪",
+          "en-US": "From rain to waves",
+          "zh-Hant": "從細雨到海浪",
+          "ja": "雨音から波音まで",
+          "ko": "빗소리부터 파도까지",
+          "de-DE": "Regen und Meer",
+          "fr-FR": "Pluie et vagues",
+          "es-ES": "Lluvia y olas"
+        },
+        "label": {
+          "zh-Hans": "还有溪流、篝火和夏夜虫鸣",
+          "en-US": "Explore streams, campfires and more.",
+          "zh-Hant": "還有溪流、營火和夏夜蟲鳴",
+          "ja": "森のせせらぎ、焚き火、夏の虫の声も",
+          "ko": "시냇물과 모닥불, 여름밤 풀벌레 소리",
+          "de-DE": "Auch Bach, Lagerfeuer und Grillen.",
+          "fr-FR": "Ruisseau, feu de camp et grillons.",
+          "es-ES": "Arroyos, hogueras y grillos de noche"
+        },
+        "screenshot": "/screenshots/1.4-52/ipad/{locale}/03-nature.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-3.png",
+          "artWidth": 2064,
+          "artTop": 1456,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 410,
+            "y": 136,
+            "width": 1244,
+            "height": 1180
+          },
+          "cropHeights": {
+            "en-US": 1210,
+            "de-DE": 1210,
+            "es-ES": 1210,
+            "fr-FR": 1242
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 105,
+            "width": 2000,
+            "height": 390
+          },
+          "device": {
+            "x": 292,
+            "y": 570,
+            "width": 1480,
+            "height": 1404
+          }
+        }
+      },
+      {
+        "id": "ipad-moon-v2-03-mix",
+        "layout": "hero",
+        "headline": {
+          "zh-Hans": "混入一点雨声",
+          "en-US": "Mix in soft rain",
+          "zh-Hant": "加一點雨聲",
+          "ja": "雨音をひとさじ",
+          "ko": "빗소리를 더해요",
+          "de-DE": "Ein Hauch Regen",
+          "fr-FR": "Un peu de pluie",
+          "es-ES": "Añade lluvia"
+        },
+        "label": {
+          "zh-Hans": "两层声音，音量分别调节",
+          "en-US": "Set the volume of each sound.",
+          "zh-Hant": "兩條音軌，音量分開調整",
+          "ja": "2つの音の音量を別々に調整",
+          "ko": "두 소리의 음량을 따로 조절해요",
+          "de-DE": "Beide Lautstärken getrennt regeln.",
+          "fr-FR": "Réglez le volume de chaque piste.",
+          "es-ES": "Ajusta el volumen de cada pista"
+        },
+        "screenshot": "/screenshots/1.4-52/ipad/{locale}/03-mix.png",
+        "inverted": true,
+        "cover": {
+          "style": "moon",
+          "artwork": "/screenshots/concepts-1.4/A-6.png",
+          "artWidth": 2064,
+          "artTop": 1600,
+          "horizon": {
+            "sky": "/screenshots/concepts-1.4/A-2.png"
+          },
+          "crop": {
+            "x": 455,
+            "y": 708,
+            "width": 1154,
+            "height": 910
+          }
+        },
+        "transforms": {
+          "caption": {
+            "x": 32,
+            "y": 105,
+            "width": 2000,
+            "height": 390
+          },
+          "device": {
+            "x": 222,
+            "y": 570,
+            "width": 1620,
+            "height": 1277
+          }
+        }
       }
     ],
     "android-7": [],

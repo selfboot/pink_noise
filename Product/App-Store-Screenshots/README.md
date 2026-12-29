@@ -2,6 +2,19 @@
 
 A pre-built Next.js + ShadCN editor for generating App Store and Google Play screenshots. Scaffolded by the `app-store-screenshots` skill.
 
+## Pink Noise 1.4 · A2 · 2026-12-29
+
+Open the [offline gallery](Preview-1.4-A2/index.html) to compare all eight localizations and their store copy. The gallery reads the original PNGs from the Fastlane tree. Select a language, then click an image to inspect it at full size.
+
+The A2 deck uses the 1.4 (52) star map player in dark mode and real localized captures. Moonlit landscapes frame the timer, library and mixer. The free tier shows the 30-second previews and the optional Pro features. Per-language crop heights keep wrapped captions visible in the nature library.
+
+| Device | Upload size | Screen order in each language |
+| --- | --- | --- |
+| iPhone | 1320 × 2868 | Player, timer, nature, noise colors, places, mixer |
+| iPad | 2064 × 2752 | Player, timer, nature, mixer |
+
+The eight locales are `en-US`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de-DE`, `fr-FR` and `es-ES`. The [editor project](app-store-screenshots.json) uses `public/screenshots/1.4-52/{iphone,ipad}/{locale}/` for the native captures and `public/screenshots/concepts-1.4/` for the illustrations. The [Fastlane exports](../../fastlane/screenshots) use numeric prefixes 01–06 for iPhone and 07–10 for iPad.
+
 ## Quick start
 
 ```bash

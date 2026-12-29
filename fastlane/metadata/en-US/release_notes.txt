@@ -1,1 +1,3 @@
-Forest Stream no longer contains the stray breath-like sounds from its field recording. The Café name and description now match its lively atmosphere. This update also refines seamless looping and playback reliability.
+The redesigned player brings your sounds to life with a moving star map. Browse the sound library, adjust each layer of your mix, and set a sleep timer with a gentle fade.
+
+Pink Noise now also speaks German, Spanish, French, Japanese, Korean, and Traditional Chinese.
