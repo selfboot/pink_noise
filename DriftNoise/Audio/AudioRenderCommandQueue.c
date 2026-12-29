@@ -3,17 +3,32 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 
-#define DRIFT_AUDIO_COMMAND_CAPACITY 256
+#define DRIFT_AUDIO_MAILBOX_DIRTY 4U
+#define DRIFT_AUDIO_MAILBOX_SLOT_MASK 3U
 
 struct DriftAudioCommandQueue {
-    _Atomic uint32_t readIndex;
-    _Atomic uint32_t writeIndex;
+    _Atomic uint32_t publishedCommand;
+    uint32_t commandWriteSlot;
+    uint32_t commandReadSlot;
+    DriftAudioRenderCommand commands[3];
+    _Atomic uint32_t publishedRenderState;
+    uint32_t renderStateWriteSlot;
+    uint32_t renderStateReadSlot;
+    DriftAudioRenderState renderStates[3];
     _Atomic uint64_t renderEpoch;
-    DriftAudioRenderCommand commands[DRIFT_AUDIO_COMMAND_CAPACITY];
+    _Atomic bool fadeInPending;
 };
 
 DriftAudioCommandQueue *DriftAudioCommandQueueCreate(void) {
-    return calloc(1, sizeof(DriftAudioCommandQueue));
+    DriftAudioCommandQueue *queue = calloc(1, sizeof(DriftAudioCommandQueue));
+    if (queue == NULL) { return NULL; }
+    atomic_init(&queue->publishedCommand, 1U);
+    queue->commandReadSlot = 2U;
+    atomic_init(&queue->publishedRenderState, 1U);
+    queue->renderStateReadSlot = 2U;
+    atomic_init(&queue->renderEpoch, 0);
+    atomic_init(&queue->fadeInPending, false);
+    return queue;
 }
 
 void DriftAudioCommandQueueDestroy(DriftAudioCommandQueue *queue) {
@@ -70,13 +85,25 @@ bool DriftAudioCommandQueueEnqueue(
     const DriftAudioRenderCommand *command
 ) {
     if (queue == NULL || command == NULL) { return false; }
-    uint32_t write = atomic_load_explicit(&queue->writeIndex, memory_order_relaxed);
-    uint32_t next = (write + 1U) % DRIFT_AUDIO_COMMAND_CAPACITY;
-    uint32_t read = atomic_load_explicit(&queue->readIndex, memory_order_acquire);
-    if (next == read) { return false; }
-    queue->commands[write] = *command;
-    atomic_store_explicit(&queue->writeIndex, next, memory_order_release);
+    DriftAudioCommandQueuePublish(queue, command);
     return true;
+}
+
+uint64_t DriftAudioCommandQueuePublish(
+    DriftAudioCommandQueue *queue,
+    const DriftAudioRenderCommand *command
+) {
+    if (queue == NULL || command == NULL) { return 0; }
+    uint32_t slot = queue->commandWriteSlot;
+    queue->commands[slot] = *command;
+    uint32_t previous = atomic_exchange_explicit(
+        &queue->publishedCommand,
+        slot | DRIFT_AUDIO_MAILBOX_DIRTY,
+        memory_order_acq_rel
+    );
+    queue->commandWriteSlot = previous & DRIFT_AUDIO_MAILBOX_SLOT_MASK;
+    return (previous & DRIFT_AUDIO_MAILBOX_DIRTY) != 0
+        ? queue->commands[queue->commandWriteSlot].generation : 0;
 }
 
 bool DriftAudioCommandQueueDequeue(
@@ -84,16 +111,76 @@ bool DriftAudioCommandQueueDequeue(
     DriftAudioRenderCommand *command
 ) {
     if (queue == NULL || command == NULL) { return false; }
-    uint32_t read = atomic_load_explicit(&queue->readIndex, memory_order_relaxed);
-    uint32_t write = atomic_load_explicit(&queue->writeIndex, memory_order_acquire);
-    if (read == write) { return false; }
-    *command = queue->commands[read];
-    atomic_store_explicit(
-        &queue->readIndex,
-        (read + 1U) % DRIFT_AUDIO_COMMAND_CAPACITY,
-        memory_order_release
+    uint32_t published = atomic_load_explicit(&queue->publishedCommand, memory_order_acquire);
+    if ((published & DRIFT_AUDIO_MAILBOX_DIRTY) == 0) { return false; }
+    uint32_t previous = atomic_exchange_explicit(
+        &queue->publishedCommand,
+        queue->commandReadSlot,
+        memory_order_acq_rel
     );
+    queue->commandReadSlot = previous & DRIFT_AUDIO_MAILBOX_SLOT_MASK;
+    *command = queue->commands[queue->commandReadSlot];
     return true;
+}
+
+DriftAudioRenderState DriftAudioRenderStateMake(uint64_t generation) {
+    DriftAudioRenderState state = {0};
+    state.generation = generation;
+    return state;
+}
+
+void DriftAudioRenderStateAddSample(DriftAudioRenderState *state, uintptr_t pointer) {
+    if (state == NULL || pointer == 0 || state->sampleCount >= DRIFT_AUDIO_MAX_RUNTIMES) { return; }
+    state->samplePointers[state->sampleCount++] = pointer;
+}
+
+uintptr_t DriftAudioRenderStateGetSample(const DriftAudioRenderState *state, uint32_t index) {
+    if (state == NULL || index >= state->sampleCount || index >= DRIFT_AUDIO_MAX_RUNTIMES) { return 0; }
+    return state->samplePointers[index];
+}
+
+void DriftAudioCommandQueuePublishRenderState(
+    DriftAudioCommandQueue *queue,
+    const DriftAudioRenderState *state
+) {
+    if (queue == NULL || state == NULL) { return; }
+    uint32_t slot = queue->renderStateWriteSlot;
+    queue->renderStates[slot] = *state;
+    uint32_t previous = atomic_exchange_explicit(
+        &queue->publishedRenderState,
+        slot | DRIFT_AUDIO_MAILBOX_DIRTY,
+        memory_order_acq_rel
+    );
+    queue->renderStateWriteSlot = previous & DRIFT_AUDIO_MAILBOX_SLOT_MASK;
+}
+
+bool DriftAudioCommandQueueReadRenderState(
+    DriftAudioCommandQueue *queue,
+    DriftAudioRenderState *state
+) {
+    if (queue == NULL || state == NULL) { return false; }
+    uint32_t published = atomic_load_explicit(&queue->publishedRenderState, memory_order_acquire);
+    if ((published & DRIFT_AUDIO_MAILBOX_DIRTY) == 0) { return false; }
+    uint32_t previous = atomic_exchange_explicit(
+        &queue->publishedRenderState,
+        queue->renderStateReadSlot,
+        memory_order_acq_rel
+    );
+    queue->renderStateReadSlot = previous & DRIFT_AUDIO_MAILBOX_SLOT_MASK;
+    *state = queue->renderStates[queue->renderStateReadSlot];
+    return true;
+}
+
+void DriftAudioCommandQueueRequestFadeIn(DriftAudioCommandQueue *queue) {
+    if (queue == NULL) { return; }
+    atomic_store_explicit(&queue->fadeInPending, true, memory_order_release);
+}
+
+bool DriftAudioCommandQueueTakeFadeIn(DriftAudioCommandQueue *queue) {
+    if (queue == NULL || !atomic_load_explicit(&queue->fadeInPending, memory_order_acquire)) {
+        return false;
+    }
+    return atomic_exchange_explicit(&queue->fadeInPending, false, memory_order_acq_rel);
 }
 
 void DriftAudioCommandQueueMarkRender(DriftAudioCommandQueue *queue) {

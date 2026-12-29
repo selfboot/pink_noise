@@ -398,7 +398,3 @@
 "Couldn’t connect to the store. Check your internet connection and try again." = "Impossible de se connecter à la boutique. Vérifiez votre connexion Internet et réessayez.";
 "In-app purchases are restricted. Check your device and account settings." = "Les achats intégrés sont restreints. Vérifiez les réglages de votre appareil et de votre compte.";
 "You’ve already purchased Pro. Try restoring your purchase to unlock it." = "Vous avez déjà acheté la version Pro. Essayez de restaurer votre achat pour y accéder.";
-"A small library, shaped for how you want to feel." = "Quelques sons choisis pour chaque envie.";
-"Your quiet places, ready when you are." = "Retrouvez vos ambiances préférées à tout moment.";
-"Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "Votre appareil génère les bruits colorés. Les sons de la nature et des lieux proviennent d’enregistrements de terrain sous licence CC0 intégrés à l’app. Tout s’écoute hors ligne.";
-"Source: %@ · License: CC0 1.0" = "Source : %@ · Licence : CC0 1.0";

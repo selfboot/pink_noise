@@ -398,7 +398,3 @@
 "Couldn’t connect to the store. Check your internet connection and try again." = "無法連上商店，請檢查網路連線後再試一次。";
 "In-app purchases are restricted. Check your device and account settings." = "App 內購買功能受到限制，請檢查裝置和帳號設定。";
 "You’ve already purchased Pro. Try restoring your purchase to unlock it." = "你已購買 Pro，請試著回復購買項目來解鎖。";
-"A small library, shaped for how you want to feel." = "挑一段適合此刻心情的聲音。";
-"Your quiet places, ready when you are." = "想靜一靜時，隨時都能回到這裡。";
-"Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "各種色彩噪音都由裝置即時合成。自然聲和環境音則採用 App 內建的 CC0 實地錄音，所有聲音都能離線播放。";
-"Source: %@ · License: CC0 1.0" = "來源：%@ · 授權條款：CC0 1.0";

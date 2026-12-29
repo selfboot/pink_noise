@@ -4,224 +4,28 @@ struct SettingsView: View {
     var showsDoneButton = true
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var restoreResult: RestoreResult?
-    @State private var feedbackMail: FeedbackMailPayload?
-    @State private var showsMailUnavailable = false
+    @State private var showsFeedback = false
 
     var body: some View {
-        @Bindable var model = model
-        @Bindable var audio = model.audio
-
         NavigationStack {
             List {
-                    Section {
-                    Toggle(isOn: $audio.mixWithOtherAudio) {
-                        settingsLabel("Mix with other audio", symbol: "waveform")
-                    }
-                    Toggle(isOn: $audio.pauseWhenHeadphonesDisconnect) {
-                        settingsLabel("Pause instead of switching to speaker", symbol: "headphones")
-                    }
-                    Toggle(isOn: $audio.resumeAfterInterruptionEnabled) {
-                        settingsLabel("Resume after interruption", symbol: "phone.arrow.up.right")
-                    }
-                    Toggle(isOn: $model.autoPlayOnLaunch) {
-                        settingsLabel("Play automatically on launch", symbol: "play.circle")
-                    }
-                    HStack {
-                        settingsLabel("Master volume", symbol: "speaker.wave.2")
-                        Spacer()
-                        Text(audio.masterVolume, format: .percent.precision(.fractionLength(0)))
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(value: $audio.masterVolume, in: 0.2...1)
-                        .accessibilityLabel(AppLocalization.string("Master volume"))
-                } header: {
-                    Text(AppLocalization.string("Playback"))
-                } footer: {
-                    Text(AppLocalization.string(
-                        "Keep Mix with Other Audio off for reliable Lock Screen and Control Center playback controls."
-                    ))
-                }
+                membershipSection
+                playbackSection
+                experienceSection
+                aboutSection
 
-                Section {
-                    Picker(selection: Binding(
-                        get: { model.appLanguage },
-                        set: { model.appLanguage = $0 }
-                    )) {
-                        ForEach(AppLanguage.allCases) { language in
-                            Text(verbatim: language.menuTitle)
-                                .accessibilityLabel(language.title)
-                                .tag(language)
-                        }
-                    } label: {
-                        settingsLabel("Language", symbol: "globe")
-                    }
-                    .accessibilityIdentifier("settings.language")
-                    Picker(selection: Binding(
-                        get: { model.appearance },
-                        set: { model.appearance = $0 }
-                    )) {
-                        ForEach(AppAppearance.allCases) { appearance in
-                            Text(appearance.title).tag(appearance)
-                        }
-                    } label: {
-                        settingsLabel("Appearance", symbol: "circle.lefthalf.filled")
-                    }
-                    Toggle(isOn: $model.hapticsEnabled) {
-                        settingsLabel("Haptics", symbol: "hand.tap")
-                    }
-                    Toggle(isOn: $model.volumeReminderEnabled) {
-                        settingsLabel("Volume reminder", symbol: "ear.badge.checkmark")
-                    }
-                } header: { Text(AppLocalization.string("Experience")) }
-
-                Section {
-                    Button {
-                        if purchases.isPro {
-                            model.toastMessage = AppLocalization.string("Drift Pro is active")
-                        } else {
-                            dismiss()
-                            model.showPaywall = true
-                        }
-                    } label: {
-                        HStack {
-                            settingsValueLabel(
-                                purchases.isPro
-                                    ? AppLocalization.string("Drift Pro unlocked")
-                                    : AppLocalization.string("Unlock every color"),
-                                symbol: "sparkles"
-                            )
-                            Spacer()
-                            Text(purchases.isPro ? AppLocalization.string("Owned") : purchases.localizedPrice)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Button {
-                        Task { restoreResult = await purchases.restore() }
-                    } label: {
-                        HStack {
-                            Spacer()
-                            Label(AppLocalization.string("Restore purchases"), systemImage: "arrow.clockwise")
-                                .font(.subheadline.weight(.semibold))
-                        }
-                    }
-                    .disabled(!purchases.isConfigured || purchases.isLoading)
-                    .accessibilityIdentifier("settings.restore")
-                } header: { Text(AppLocalization.string("Drift Pro")) }
-
-                Section {
-                    NavigationLink {
-                        AudioLicensesView()
-                    } label: {
-                        settingsLabel("Audio licenses", symbol: "music.note.list")
-                    }
-                    SettingsDetailRow(
-                        symbol: "lock",
-                        title: "Privacy",
-                        detail: "No account, ads, tracking, microphone access, or cloud sync. RevenueCat processes purchase history only for Pro access and purchase analytics.",
-                        identifier: "settings.privacy"
-                    )
-                    SettingsDetailRow(
-                        symbol: "ear",
-                        title: "Listening safety",
-                        detail: "Drift is not a medical product. Keep the volume comfortable and pause if you feel discomfort.",
-                        identifier: "settings.safety"
-                    )
-                } header: { Text(AppLocalization.string("Audio & privacy")) }
-
-                Section {
-                    Link(destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!) {
-                        settingsLabel("Privacy policy", symbol: "lock.doc")
-                    }
-                    Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
-                        settingsLabel("Terms of use", symbol: "doc.text")
-                    }
-                    Button {
-                        presentFeedback()
-                    } label: {
-                        settingsLabel("Feedback", symbol: "envelope")
-                    }
-                    .accessibilityIdentifier("settings.feedback")
-                    HStack {
-                        settingsLabel("Version", symbol: "info.circle")
-                        Spacer()
-                        Text(version).foregroundStyle(.secondary)
-                    }
-                } header: { Text(AppLocalization.string("About")) }
-
-                Section {
-                    SettingsDetailRow(
-                        symbol: model.audio.playbackHealth.failureCount == 0
-                            ? "checkmark.shield" : "exclamationmark.triangle",
-                        title: "Playback status",
-                        detail: playbackHealthDetail,
-                        identifier: "settings.playbackHealth"
-                    )
-                    ShareLink(
-                        item: DiagnosticsExport(contents: diagnosticsText),
-                        preview: SharePreview("Drift Diagnostics")
-                    ) {
-                        settingsLabel("Export diagnostics", symbol: "square.and.arrow.up")
-                    }
-                    .accessibilityIdentifier("settings.exportDiagnostics")
-                    Text(AppLocalization.string("Includes app, device, audio route and playback recovery details plus up to 200 local technical events. Scene names and other user text are never included."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("settings.diagnosticsDetail")
-                } header: { Text(AppLocalization.string("Diagnostics")) }
-
-                    Text(AppLocalization.string("Works offline · Nothing to sync"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                }
-                .scrollContentBackground(.hidden)
-                .listSectionSpacing(16)
-                .driftBackground()
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if !showsDoneButton {
-                        PageHeader(
-                            title: AppLocalization.string("Settings"),
-                            subtitle: AppLocalization.string("Playback, preferences, and support.")
-                        )
-                        .accessibilityIdentifier("pageHeader.settings")
-                        .padding(.horizontal, 18)
-                        // A List's safe-area inset already includes its 18-point
-                        // content margin; keep the visible title baseline aligned
-                        // with the ScrollView-based tabs.
-                        .padding(.top, 10)
-                        .padding(.bottom, 14)
-                        .background(DriftTheme.background)
-                    }
-                }
-                .alert(AppLocalization.string("Restore purchases"), isPresented: Binding(
-                    get: { restoreResult != nil },
-                    set: { if !$0 { restoreResult = nil } }
-                )) {
-                    Button(AppLocalization.string("OK")) { restoreResult = nil }
-                } message: {
-                    Text(restoreResult?.message ?? "")
-                }
-                .alert(AppLocalization.string("Mail is not configured"), isPresented: $showsMailUnavailable) {
-                    Button(AppLocalization.string("Open feedback page")) {
-                        openURL(URL(string: "https://github.com/selfboot/pink_noise/issues")!)
-                    }
-                    Button(AppLocalization.string("Cancel"), role: .cancel) {}
-                } message: {
-                    Text(AppLocalization.string("Set up an account in Apple Mail to send feedback with diagnostics attached, or use the feedback page."))
-                }
-                .sheet(item: $feedbackMail) { payload in
-                    FeedbackMailView(payload: payload) {
-                        feedbackMail = nil
-                    }
-                        .ignoresSafeArea()
-                }
-            .navigationTitle(showsDoneButton ? AppLocalization.string("Settings") : "")
-            .navigationBarTitleDisplayMode(.inline)
+                Text(AppLocalization.string("Works offline · Nothing to sync"))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .driftSettingsList()
+            .contentMargins(.top, showsDoneButton ? nil : DriftTheme.tabTopSpacing, for: .scrollContent)
+            .driftNavigationTitle(showsDoneButton ? AppLocalization.string("Settings") : "")
             .toolbar(showsDoneButton ? .visible : .hidden, for: .navigationBar)
             .toolbar {
                 if showsDoneButton {
@@ -230,156 +34,345 @@ struct SettingsView: View {
                     }
                 }
             }
+            .alert(AppLocalization.string("Restore purchases"), isPresented: Binding(
+                get: { restoreResult != nil },
+                set: { if !$0 { restoreResult = nil } }
+            )) {
+                Button(AppLocalization.string("OK")) { restoreResult = nil }
+            } message: {
+                Text(restoreResult?.message ?? "")
+            }
+            .sheet(isPresented: $showsFeedback) {
+                NavigationStack { FeedbackView() }
+                    .presentationDetents([.large])
+            }
         }
         .environment(\.locale, model.appLanguage.locale)
         .id(model.appLanguage)
         .accessibilityIdentifier("settings.screen")
     }
 
-    private var version: String {
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "\(version) (\(build))"
-    }
+    private var membershipSection: some View {
+        Section {
+            Group {
+                if purchases.isPro {
+                    membershipRow
+                } else {
+                    Button {
+                        if showsDoneButton { dismiss() }
+                        model.showPaywall = true
+                    } label: {
+                        membershipRow
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .accessibilityIdentifier("settings.membership")
 
-    private var diagnosticsText: String {
-        DiagnosticLog.shared.exportText(contextLines: model.audio.diagnosticContextLines)
-    }
-
-    private func presentFeedback() {
-        let canSendMail = FeedbackMailView.canSendMail
-        DiagnosticLog.shared.record("feedback.composer_requested mail_available=\(canSendMail)")
-        guard canSendMail else {
-            showsMailUnavailable = true
-            return
+            Button {
+                Task { restoreResult = await purchases.restore() }
+            } label: {
+                HStack(spacing: 12) {
+                    SettingsRowLabel("Restore purchases", symbol: "arrow.clockwise")
+                    Spacer(minLength: 8)
+                    if purchases.isRestoring {
+                        ProgressView().tint(.primary)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(!purchases.isConfigured || purchases.isLoading)
+            .accessibilityIdentifier("settings.restore")
         }
-        feedbackMail = FeedbackMailPayload.make(
-            diagnostics: diagnosticsText,
-            version: version
-        )
+        .driftSettingsSection()
     }
 
-    private var playbackHealthDetail: String {
-        let health = model.audio.playbackHealth
-        var parts = [health.lastEvent.title]
-        parts.append(String(
-            format: AppLocalization.string("%d automatic recoveries"),
-            health.recoveryCount
-        ))
-        if health.failureCount > 0 {
-            parts.append(String(
-                format: AppLocalization.string("%d start failures"),
-                health.failureCount
+    private var membershipRow: some View {
+        HStack(spacing: 12) {
+            SettingsRowLabel(
+                "Drift Pro",
+                symbol: purchases.isPro ? "checkmark.seal.fill" : "sparkles",
+                detail: purchases.isPro ? "Drift Pro unlocked" : "One-time purchase · No subscription"
+            )
+            Spacer(minLength: 8)
+            if purchases.isPro {
+                Text(AppLocalization.string("Owned"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var playbackSection: some View {
+        @Bindable var model = model
+        @Bindable var audio = model.audio
+
+        return Section {
+            Toggle(isOn: $audio.mixWithOtherAudio) {
+                SettingsRowLabel("Mix with other audio", symbol: "waveform")
+            }
+            Toggle(isOn: $audio.pauseWhenHeadphonesDisconnect) {
+                SettingsRowLabel("Pause instead of switching to speaker", symbol: "headphones")
+            }
+            Toggle(isOn: $audio.resumeAfterInterruptionEnabled) {
+                SettingsRowLabel("Resume after interruption", symbol: "phone.arrow.up.right")
+            }
+            Toggle(isOn: $model.autoPlayOnLaunch) {
+                SettingsRowLabel("Play automatically on launch", symbol: "play.circle")
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    SettingsRowLabel("Master volume", symbol: "speaker.wave.2")
+                    Spacer(minLength: 8)
+                    Text(audio.masterVolume, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Slider(value: $audio.masterVolume, in: SoundSceneSafety.masterVolumeRange)
+                    .accessibilityLabel(AppLocalization.string("Master volume"))
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text(AppLocalization.string("Playback"))
+        } footer: {
+            Text(AppLocalization.string(
+                "Keep Mix with Other Audio off for reliable Lock Screen and Control Center playback controls."
             ))
         }
-        if let date = health.lastSuccessfulStart {
-            parts.append(String(
-                format: AppLocalization.string("Last started %@"),
-                date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(model.appLanguage.locale))
-            ))
-        }
-        return parts.joined(separator: " · ")
+        .driftSettingsSection()
     }
 
-    private func settingsLabel(_ title: String, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(DriftTheme.pink)
-                .frame(width: 24, alignment: .center)
-            Text(AppLocalization.string(title))
+    private var experienceSection: some View {
+        @Bindable var model = model
+
+        return Section {
+            SettingsPickerRow("Language", symbol: "globe", selection: $model.appLanguage,
+                              selectedTitle: model.appLanguage.title) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(verbatim: language.menuTitle)
+                        .accessibilityLabel(language.title)
+                        .tag(language)
+                }
+            }
+            .accessibilityIdentifier("settings.language")
+
+            SettingsPickerRow("Appearance", symbol: "circle.lefthalf.filled", selection: $model.appearance,
+                              selectedTitle: model.appearance.title) {
+                ForEach(AppAppearance.allCases) { appearance in
+                    Text(appearance.title).tag(appearance)
+                }
+            }
+            .accessibilityIdentifier("settings.appearance")
+
+            Toggle(isOn: $model.hapticsEnabled) {
+                SettingsRowLabel("Haptics", symbol: "hand.tap")
+            }
+            Toggle(isOn: $model.volumeReminderEnabled) {
+                SettingsRowLabel("Volume reminder", symbol: "ear.badge.checkmark")
+            }
+        } header: {
+            Text(AppLocalization.string("Experience"))
         }
+        .driftSettingsSection()
     }
 
-    private func settingsValueLabel(_ title: String, symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(DriftTheme.pink)
-                .frame(width: 24, alignment: .center)
-            Text(title)
+    private var aboutSection: some View {
+        Section {
+            Button { showsFeedback = true } label: {
+                SettingsActionLabel("Feedback", symbol: "envelope")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.feedback")
+
+            Link(destination: DriftAppLinks.review) {
+                SettingsActionLabel("Rate this app", symbol: "star")
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings.rateApp")
+
+            NavigationLink {
+                AudioCreditsView()
+            } label: {
+                SettingsRowLabel("Audio licenses", symbol: "waveform.badge.magnifyingglass")
+            }
+            .accessibilityIdentifier("settings.audioCredits")
+
+            Link(destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!) {
+                SettingsActionLabel("Privacy policy", symbol: "lock.doc")
+            }
+            .buttonStyle(.plain)
+
+            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
+                SettingsActionLabel("Terms of use", symbol: "doc.text")
+            }
+            .buttonStyle(.plain)
+
+            HStack(spacing: 12) {
+                SettingsRowLabel("Version", symbol: "info.circle")
+                Spacer(minLength: 8)
+                Text(FeedbackSystemInfo.current.appVersion)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text(AppLocalization.string("About"))
+        }
+        .driftSettingsSection()
+    }
+}
+
+private struct AudioCreditsView: View {
+    var body: some View {
+        List {
+            Text(AppLocalization.string("Offline sound design"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .listRowBackground(Color.clear)
+            Section {
+                ForEach(AmbientKind.allCases) { kind in
+                    Link(destination: kind.recordingSourceURL) {
+                        HStack(spacing: 12) {
+                            Image(systemName: kind.symbol)
+                                .foregroundStyle(DriftTheme.accent)
+                                .frame(width: 24)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(kind.name)
+                                Text(kind.recordingAttribution)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption)
+                                .accessibilityHidden(true)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("credits.\(kind.rawValue)")
+                    .buttonStyle(.plain)
+                }
+            } header: {
+                Text(AppLocalization.string("Field recordings · CC0 1.0"))
+            }
+            .driftSettingsSection()
+        }
+        .driftSettingsList()
+        .driftNavigationTitle(AppLocalization.string("Audio licenses"))
+        .toolbar(.visible, for: .navigationBar)
+    }
+}
+
+struct SettingsPickerRow<Selection: Hashable, Options: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+    let symbol: String
+    @Binding var selection: Selection
+    let selectedTitle: String
+    @ViewBuilder let options: () -> Options
+
+    init(_ title: String, symbol: String, selection: Binding<Selection>, selectedTitle: String,
+         @ViewBuilder options: @escaping () -> Options) {
+        self.title = title
+        self.symbol = symbol
+        self._selection = selection
+        self.selectedTitle = selectedTitle
+        self.options = options
+    }
+
+    var body: some View {
+        Menu {
+            Picker(AppLocalization.string(title), selection: $selection, content: options)
+                .labelsHidden()
+        } label: {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    SettingsRowLabel(title, symbol: symbol)
+                    selectionLabel.padding(.leading, 36)
+                }
+            } else {
+                HStack(spacing: 12) {
+                    SettingsRowLabel(title, symbol: symbol)
+                    Spacer(minLength: 8)
+                    selectionLabel
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(AppLocalization.string(title))
+        .accessibilityValue(selectedTitle)
+    }
+
+    private var selectionLabel: some View {
+        HStack(spacing: 8) {
+            Text(selectedTitle)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
     }
 }
 
-private struct SettingsDetailRow: View {
-    let symbol: String
+struct SettingsRowLabel: View {
     let title: String
-    let detail: String
-    let identifier: String
+    let symbol: String
+    var detail: String?
+
+    init(_ title: String, symbol: String, detail: String? = nil) {
+        self.title = title
+        self.symbol = symbol
+        self.detail = detail
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(DriftTheme.pink)
-                .frame(width: 24, height: 22, alignment: .center)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(DriftTheme.accent)
+                .frame(width: 24, alignment: .center)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(AppLocalization.string(title))
                     .font(.body)
-                Text(AppLocalization.string(detail))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.primary)
+                if let detail {
+                    Text(AppLocalization.string(detail))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 3)
-        .accessibilityIdentifier(identifier)
     }
 }
 
-private struct AudioLicensesView: View {
-    var body: some View {
-        List {
-            Section {
-                Text(AppLocalization.string("Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+struct SettingsActionLabel: View {
+    let title: String
+    let symbol: String
 
-            Section {
-                ForEach(NoiseKind.allCases) { kind in
-                    licenseRow(title: kind.displayName, detail: kind.subtitle)
-                }
-            } header: { Text(AppLocalization.string("Noise colors")) }
-
-            Section {
-                Text(AppLocalization.string("Green and grey noise do not have one universal industry curve. Drift uses a documented, simplified spectral shape for a natural midrange and perceptually even listening; these are sound-design choices, not medical standards."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } header: { Text(AppLocalization.string("Green & grey noise")) }
-
-            Section {
-                ForEach(AmbientKind.allCases) { kind in
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(kind.name).font(.headline)
-                        Text(kind.subtitle).font(.caption).foregroundStyle(.secondary)
-                        Link(destination: kind.recordingSourceURL) {
-                            Text(
-                                String(
-                                    format: AppLocalization.string("Source: %@ · License: CC0 1.0"),
-                                    kind.recordingAttribution
-                                )
-                            )
-                            .font(.caption2)
-                        }
-                    }
-                    .padding(.vertical, 3)
-                }
-            } header: { Text(AppLocalization.string("Nature & places")) }
-        }
-        .navigationTitle(AppLocalization.string("Audio licenses"))
+    init(_ title: String, symbol: String) {
+        self.title = title
+        self.symbol = symbol
     }
 
-    private func licenseRow(title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.headline)
-            Text(detail).font(.caption).foregroundStyle(.secondary)
-            Text(AppLocalization.string("Source: Drift procedural generator · License: App-owned code"))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsRowLabel(title, symbol: symbol)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 3)
+        .contentShape(Rectangle())
     }
 }

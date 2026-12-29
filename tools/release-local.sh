@@ -100,6 +100,9 @@ fi
 info "generating Xcode project"
 (cd "${ROOT_DIR}" && xcodegen generate)
 
+info "validating release resources"
+(cd "${ROOT_DIR}" && ruby tools/validate-localizations.rb && bash tools/validate_audio_manifest.sh)
+
 mkdir -p "$(dirname "${ARCHIVE_PATH}")" "${EXPORT_PATH}" "${DERIVED_DATA_PATH}" "${PACKAGE_CACHE_DIR}"
 
 AUTH_ARGS=(

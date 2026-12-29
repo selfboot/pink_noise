@@ -293,8 +293,6 @@ enum AmbientKind: String, CaseIterable, Codable, Identifiable, Hashable {
         }
     }
 
-    var previewVolume: Double { min(0.94, mixVolume * 1.12) }
-
     var defaultTone: Double {
         switch self {
         case .rain: 0.58
@@ -500,6 +498,8 @@ struct SoundLayer: Identifiable, Codable, Hashable {
     var width: Double
     var isMuted: Bool
 
+    var isAudible: Bool { !isMuted && volume > 0 && !source.isUnavailable }
+
     init(
         id: UUID = UUID(),
         source: SoundSource,
@@ -571,6 +571,28 @@ struct SoundLayer: Identifiable, Codable, Hashable {
 }
 
 enum SoundSceneSafety {
+    static func maximumLayerCount(isPro: Bool) -> Int { isPro ? 3 : 2 }
+
+    static func accessibleLayers(_ layers: [SoundLayer], isPro: Bool) -> [SoundLayer] {
+        let normalized = normalizedLayers(layers)
+        guard !isPro else { return normalized }
+        return normalized.prefix(maximumLayerCount(isPro: false)).map { original in
+            var layer = original
+            switch layer.source {
+            case .noise(let kind) where kind.isPro:
+                layer.replaceSourceWithCalibration(.noise(.pink))
+            case .ambient(let kind) where kind.isPro:
+                layer.replaceSourceWithCalibration(.ambient(.rain))
+            default:
+                return original
+            }
+            // A background entitlement refresh must never turn up a quiet
+            // layer. Explicit sound selection still uses its full calibration.
+            layer.volume = min(original.volume, layer.volume)
+            return layer
+        }
+    }
+
     static func normalizedLayers(_ layers: [SoundLayer]) -> [SoundLayer] {
         var usedIDs = Set<UUID>()
         return layers.prefix(3).map { original in
@@ -586,8 +608,10 @@ enum SoundSceneSafety {
         }
     }
 
+    static let masterVolumeRange = 0.01...1.0
+
     static func normalizedMasterVolume(_ value: Double) -> Double {
-        normalized(value, fallback: 0.78, range: 0.2...1)
+        normalized(value, fallback: 0.78, range: masterVolumeRange)
     }
 
     private static func normalized(

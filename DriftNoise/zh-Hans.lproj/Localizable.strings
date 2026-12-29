@@ -409,7 +409,3 @@
 "Couldn’t connect to the store. Check your internet connection and try again." = "无法连接商店，请检查网络连接后重试。";
 "In-app purchases are restricted. Check your device and account settings." = "应用内购买受限，请检查设备和账号设置。";
 "You’ve already purchased Pro. Try restoring your purchase to unlock it." = "你已购买专业版，请尝试恢复购买以解锁。";
-"A small library, shaped for how you want to feel." = "精选声音，陪你进入想要的状态。";
-"Your quiet places, ready when you are." = "你的安静空间，随时待命。";
-"Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "颜色噪音由设备实时合成；自然声和场所声使用内置的 CC0 实地录音，因此所有声音都能离线播放。";
-"Source: %@ · License: CC0 1.0" = "来源：%@ · 许可：CC0 1.0";

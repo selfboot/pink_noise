@@ -398,7 +398,3 @@
 "Couldn’t connect to the store. Check your internet connection and try again." = "스토어에 연결할 수 없어요. 인터넷 연결을 확인한 후 다시 시도해 주세요.";
 "In-app purchases are restricted. Check your device and account settings." = "앱 내 구입이 제한되어 있어요. 기기와 계정 설정을 확인해 주세요.";
 "You’ve already purchased Pro. Try restoring your purchase to unlock it." = "이미 Pro를 구매하셨어요. 구매 내역을 복원해 Pro를 활성화해 보세요.";
-"A small library, shaped for how you want to feel." = "지금 기분에 어울리는 소리를 골라 보세요.";
-"Your quiet places, ready when you are." = "좋아하는 소리를 언제든 다시 들어 보세요.";
-"Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "컬러 노이즈는 기기에서 직접 만들어요. 자연의 소리와 공간별 소리는 앱에 포함된 CC0 현장 녹음 파일을 사용해요. 모든 소리를 오프라인으로 들을 수 있어요.";
-"Source: %@ · License: CC0 1.0" = "출처: %@ · 라이선스: CC0 1.0";

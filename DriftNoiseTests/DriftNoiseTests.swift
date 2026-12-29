@@ -48,18 +48,43 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertFalse(AudioRoutePolicy.removedPersonalAudioOutput([]))
     }
 
-    func testFeedbackMailPayloadContainsDiagnosticsAttachment() {
+    func testFeedbackMailPayloadIncludesDraftSystemInfoAndSelectedScreenshots() {
+        let screenshot = FeedbackAttachment(data: Data([1, 2, 3]), mimeType: "image/jpeg", fileName: "screen.jpg")
         let payload = FeedbackMailPayload.make(
-            diagnostics: "audio.route_handoff_continued",
-            version: "1.1.0 (26)"
+            kind: .bug, title: "  Playback pauses \n", details: "  After changing the output.  ",
+            systemInfo: FeedbackSystemInfo(appVersion: "1.2.0 (44)", device: "iPhone", systemVersion: "26.3", locale: "zh_CN"),
+            attachments: [screenshot]
         )
         XCTAssertEqual(payload.recipients, ["xuezaigds@gmail.com"])
-        XCTAssertTrue(payload.subject.contains("1.1.0 (26)"))
-        XCTAssertEqual(payload.diagnosticsFileName, "Drift-Diagnostics.txt")
-        XCTAssertEqual(
-            String(data: payload.diagnostics, encoding: .utf8),
-            "audio.route_handoff_continued"
+        XCTAssertEqual(payload.subject, "[Bug] Pink Noise · Playback pauses")
+        XCTAssertTrue(payload.body.contains("After changing the output."))
+        XCTAssertTrue(payload.body.contains("1.2.0 (44)"))
+        XCTAssertEqual(payload.attachments.count, 1)
+        XCTAssertEqual(payload.attachments.first?.data, screenshot.data)
+        XCTAssertEqual(payload.attachments.first?.mimeType, "image/jpeg")
+        XCTAssertFalse(payload.attachments.contains { $0.fileName.contains("Diagnostics") })
+    }
+
+    func testFeedbackEmailFallbackPreservesReservedCharactersAndDoesNotAddRecipients() throws {
+        let payload = FeedbackMailPayload.make(
+            kind: .feature, title: "雨声 & 风声 + #1?", details: "Line 1\n&cc=other@example.com\n100% calm + soft",
+            systemInfo: FeedbackSystemInfo(appVersion: "1.2.0", device: "iPad", systemVersion: "26.3", locale: "en_US")
         )
+        let components = try XCTUnwrap(URLComponents(url: XCTUnwrap(payload.mailtoURL), resolvingAgainstBaseURL: false))
+        XCTAssertEqual(components.scheme, "mailto")
+        XCTAssertEqual(components.path, "xuezaigds@gmail.com")
+        XCTAssertEqual(components.queryItems?.map(\.name), ["subject", "body"])
+        XCTAssertEqual(components.queryItems?.first?.value, payload.subject)
+        XCTAssertEqual(components.queryItems?.last?.value, payload.body)
+        XCTAssertTrue(payload.copyText.contains(payload.subject))
+        XCTAssertTrue(payload.copyText.contains(payload.body))
+    }
+
+    func testManualAppReviewLinkTargetsDriftNoiseWriteReview() {
+        let url = URLComponents(url: DriftAppLinks.review, resolvingAgainstBaseURL: false)
+        XCTAssertEqual(url?.host, "apps.apple.com")
+        XCTAssertEqual(url?.path, "/app/id6804721972")
+        XCTAssertEqual(url?.queryItems, [URLQueryItem(name: "action", value: "write-review")])
     }
 
     func testNowPlayingMigrationDisablesMixingExactlyOnce() {
@@ -1320,9 +1345,171 @@ final class DriftNoiseTests: XCTestCase {
         ))
     }
 
+
+    @MainActor
+    private func routeController(
+        currentPorts: @escaping () -> [AVAudioSession.Port] = { [.builtInSpeaker] }
+    ) -> AudioEngineController {
+        let suite = "DriftNoise.RouteTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
+        return AudioEngineController(defaults: defaults, currentPorts: currentPorts)
+    }
+
+    @MainActor
+    private func interrupt(
+        _ type: AVAudioSession.InterruptionType,
+        reason: AVAudioSession.InterruptionReason? = nil,
+        shouldResume: Bool = false
+    ) async throws {
+        var info = [AVAudioSessionInterruptionTypeKey: type.rawValue]
+        if let reason { info[AVAudioSessionInterruptionReasonKey] = reason.rawValue }
+        if shouldResume {
+            info[AVAudioSessionInterruptionOptionKey] = AVAudioSession.InterruptionOptions.shouldResume.rawValue
+        }
+        NotificationCenter.default.post(name: AVAudioSession.interruptionNotification, object: nil, userInfo: info)
+        try await Task.sleep(for: .milliseconds(65))
+    }
+
+    @MainActor
+    func testHeadphoneLossDuringCallWithoutRouteNotificationHonorsPause() async throws {
+        var ports: [AVAudioSession.Port] = [.bluetoothA2DP]
+        let audio = routeController { ports }
+        defer { audio.stop() }
+        audio.pauseWhenHeadphonesDisconnect = true
+        audio.play()
+        XCTAssertTrue(audio.isPlaying)
+        try await interrupt(.began, reason: .default)
+        ports = [.builtInSpeaker]
+        try await interrupt(.ended, shouldResume: true)
+        audio.verifyPlaybackHealth()
+        XCTAssertEqual(audio.output, .local)
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .pausedForRouteChange)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+    }
+
+    @MainActor
+    func testReportedSystemInterruptionBlocksHeadsetHandoffUntilPermission() async throws {
+        for allow in [false, true] {
+            var ports: [AVAudioSession.Port] = [.headphones]
+            let audio = routeController { ports }
+            defer { audio.stop() }
+            audio.play()
+            XCTAssertFalse(audio.pauseWhenHeadphonesDisconnect)
+            try await interrupt(.began, reason: .default)
+            ports = [.builtInSpeaker]
+            audio.handleRouteDisconnect(previousOutputTypes: [.headphones])
+            try await Task.sleep(for: .milliseconds(190))
+            XCTAssertFalse(audio.isPlaying)
+            XCTAssertTrue(audio.isSessionInterrupted)
+            try await interrupt(.ended, shouldResume: allow)
+            try await Task.sleep(for: .milliseconds(300))
+            audio.verifyPlaybackHealth()
+            XCTAssertEqual(audio.isPlaying, allow)
+            XCTAssertFalse(audio.isRouteHandoffInProgress)
+        }
+    }
+
+    @MainActor
+    func testDisabledInterruptionRecoveryCannotBeOverriddenByBluetoothRemoval() async throws {
+        let audio = routeController()
+        defer { audio.stop() }
+        audio.resumeAfterInterruptionEnabled = false
+        audio.play()
+        try await interrupt(.began)
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        try await Task.sleep(for: .milliseconds(180))
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertTrue(audio.isSessionInterrupted)
+        try await interrupt(.ended, shouldResume: true)
+        audio.verifyPlaybackHealth()
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+    }
+
+    @MainActor
+    func testHeadphoneToHeadphoneSwitchDoesNotPauseOrAdvertiseSpeaker() async throws {
+        var ports: [AVAudioSession.Port] = [.headphones]
+        let audio = routeController { ports }
+        defer { audio.stop() }
+        audio.pauseWhenHeadphonesDisconnect = true
+        audio.play()
+        XCTAssertEqual(audio.output, .headphones)
+        ports = [.bluetoothLE]
+        audio.handleRouteDisconnect(previousOutputTypes: [.headphones])
+        try await Task.sleep(for: .milliseconds(260))
+        XCTAssertTrue(audio.isPlaying)
+        XCTAssertEqual(audio.output, .bluetooth)
+        XCTAssertNil(audio.noticeMessage)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+    }
+
+    @MainActor
+    func testStandaloneRouteInterruptionUsesDisconnectSetting() async throws {
+        for pause in [true, false] {
+            let audio = routeController()
+            defer { audio.stop() }
+            audio.pauseWhenHeadphonesDisconnect = pause
+            audio.play()
+            try await interrupt(.began, reason: .routeDisconnected)
+            try await Task.sleep(for: .milliseconds(240))
+            XCTAssertEqual(audio.isPlaying, !pause)
+            XCTAssertFalse(audio.isSessionInterrupted)
+            XCTAssertFalse(audio.isRouteHandoffInProgress)
+        }
+    }
+
+    @MainActor
+    func testEnablingDisconnectPauseCancelsPendingHandoffAndKeepsRemoteControlsUsable() async throws {
+        let audio = routeController()
+        defer { audio.stop() }
+        audio.play()
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        XCTAssertTrue(audio.isRouteHandoffInProgress)
+        audio.pauseWhenHeadphonesDisconnect = true
+        try await Task.sleep(for: .milliseconds(200))
+        audio.verifyPlaybackHealth()
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .pausedForRouteChange)
+        audio.play()
+        XCTAssertNil(audio.noticeMessage)
+        audio.pauseFromRemoteCommand()
+        XCTAssertFalse(audio.isPlaying)
+    }
+
+    @MainActor
+    func testExplicitPauseOrTimerStopCancelsQueuedSpeakerHandoff() async throws {
+        let audio = routeController()
+        defer { audio.stop() }
+        audio.play()
+        audio.handleRouteDisconnect(previousOutputTypes: [.bluetoothA2DP])
+        audio.pause()
+        try await Task.sleep(for: .milliseconds(250))
+        audio.verifyPlaybackHealth()
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .userPaused)
+        XCTAssertFalse(audio.isRouteHandoffInProgress)
+        XCTAssertNil(audio.noticeMessage)
+    }
+
+    @MainActor
+    func testMissedRemovalDetectedOnForegroundCannotRecoverToSpeaker() {
+        var ports: [AVAudioSession.Port] = [.headphones]
+        let audio = routeController { ports }
+        defer { audio.stop() }
+        audio.pauseWhenHeadphonesDisconnect = true
+        audio.play()
+        ports = [.builtInSpeaker]
+        audio.verifyPlaybackHealth()
+        XCTAssertFalse(audio.isPlaying)
+        XCTAssertEqual(audio.playbackHealth.lastEvent, .pausedForRouteChange)
+    }
+
     @MainActor
     func testIdleInterruptionDoesNotOverwriteExplicitPauseHealth() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pause()
 
         NotificationCenter.default.post(
@@ -1339,7 +1526,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testIdleRouteDisconnectDoesNotOverwriteExplicitPauseHealth() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pause()
 
         NotificationCenter.default.post(
@@ -1358,7 +1545,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testRouteDisconnectKeepsPlaybackAliveWhenSpeakerHandoffIsEnabled() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1383,7 +1570,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testAirPodsCasePauseBeforeDisconnectHandsPlaybackToSpeaker() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1410,7 +1597,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testLateAirPodsAutoPauseCannotCancelAnActiveRouteHandoff() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1429,7 +1616,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testAirPodsAutoPauseRemainsPausedWhenDisconnectPauseIsEnabled() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = true
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1450,7 +1637,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testGenuineRemotePauseDoesNotRestartWithoutRouteRemoval() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1469,7 +1656,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testConfirmedBluetoothDisconnectRepairsStaleInterruptionAndContinues() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1499,7 +1686,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testBluetoothHandoffSurvivesInterruptionEndWithoutShouldResume() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1539,7 +1726,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testMissingPreviousRouteStillHandoffsAfterInterruptionEnds() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1576,7 +1763,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testExplicitPlayRetriesAStaleInterruptionInsteadOfDoingNothing() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.play()
         XCTAssertTrue(audio.isPlaying)
 
@@ -1602,7 +1789,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testAutomaticRecoveryWaitsForInterruptionToEnd() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = false
         audio.play()
         XCTAssertTrue(audio.isPlaying)
@@ -1661,7 +1848,7 @@ final class DriftNoiseTests: XCTestCase {
 
     @MainActor
     func testHeadphoneDisconnectDuringInterruptionCancelsSpeakerResume() async throws {
-        let audio = AudioEngineController()
+        let audio = routeController()
         audio.pauseWhenHeadphonesDisconnect = true
         audio.play()
         XCTAssertTrue(audio.isPlaying)

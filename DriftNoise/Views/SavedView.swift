@@ -14,14 +14,6 @@ struct SavedView: View {
 
     var body: some View {
         List {
-            PageHeader(
-                title: AppLocalization.string("Saved"),
-                subtitle: AppLocalization.string("Your quiet places, ready when you are.")
-            )
-            .accessibilityIdentifier("pageHeader.saved")
-            .padding(.top, -18)
-            .savedListRow(bottom: 18)
-
             recommendedScenes
                 .savedListRow(bottom: 18)
 
@@ -36,7 +28,8 @@ struct SavedView: View {
                         .multilineTextAlignment(.center)
                     Button("Open Studio") { model.showStudio = true }
                         .buttonStyle(.borderedProminent)
-                        .tint(DriftTheme.pink)
+                        .tint(DriftTheme.accent)
+                        .foregroundStyle(DriftTheme.onAccent)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 64)
@@ -49,7 +42,7 @@ struct SavedView: View {
                         purchases.isPro
                             ? AppLocalization.string("Unlimited")
                             : String(
-                                format: AppLocalization.string("%d of 1 free"),
+                                format: AppLocalization.string(scenes.count > 1 ? "%d saved" : "%d of 1 free"),
                                 scenes.count
                             )
                     )
@@ -58,9 +51,9 @@ struct SavedView: View {
                     Button(action: addScene) {
                         Image(systemName: "plus")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color.black)
+                            .foregroundStyle(DriftTheme.onAccent)
                             .frame(width: 38, height: 38)
-                            .background(DriftTheme.pink, in: Circle())
+                            .background(DriftTheme.accent, in: Circle())
                             .padding(3)
                     }
                     .buttonStyle(.plain)
@@ -104,12 +97,9 @@ struct SavedView: View {
             }
         }
         .listStyle(.plain)
-        .contentMargins(.top, 0, for: .scrollContent)
+        .contentMargins(.top, DriftTheme.tabTopSpacing, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
-        // Plain List contributes its own small top content inset. Compensate
-        // so the shared PageHeader baseline matches the other root tabs.
-        .safeAreaPadding(.top, 23)
         .driftBackground()
         .accessibilityIdentifier("saved.screen")
         .alert("Rename scene", isPresented: Binding(
@@ -198,9 +188,9 @@ struct SavedView: View {
                     HStack(spacing: 14) {
                         Image(systemName: preset.symbol)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(DriftTheme.pink)
+                            .foregroundStyle(DriftTheme.accent)
                             .frame(width: 40, height: 40)
-                            .background(DriftTheme.pink.opacity(0.12), in: Circle())
+                            .background(DriftTheme.accent.opacity(0.12), in: Circle())
                         VStack(alignment: .leading, spacing: 4) {
                             Text(preset.name).font(.headline)
                             Text(preset.detail).font(.caption).foregroundStyle(.secondary)
@@ -211,8 +201,7 @@ struct SavedView: View {
                 }
             }
             .padding(12)
-            .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(DriftTheme.hairline))
+            .driftPanel(radius: 16, tint: DriftTheme.accent.opacity(0.5))
         }
         .buttonStyle(.plain)
     }
@@ -221,9 +210,9 @@ struct SavedView: View {
     private func recommendedContent(_ preset: ListeningPreset) -> some View {
         Image(systemName: preset.symbol)
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(DriftTheme.pink)
+            .foregroundStyle(DriftTheme.accent)
             .frame(width: 30, height: 30)
-            .background(DriftTheme.pink.opacity(0.12), in: Circle())
+            .background(DriftTheme.accent.opacity(0.12), in: Circle())
         Text(preset.name)
             .font(.subheadline.weight(.semibold))
         Text(preset.detail)
@@ -283,9 +272,10 @@ struct SavedView: View {
     }
 
     private func delete(_ scene: SceneRecord) {
-        model.sceneWasDeleted(id: scene.id)
-        context.delete(scene)
-        _ = saveContext(action: "delete")
+        model.deleteScene(id: scene.id) {
+            context.delete(scene)
+            return saveContext(action: "delete")
+        }
     }
 
     private func renameSelectedScene() {
@@ -326,14 +316,15 @@ private struct SavedSceneRow: View {
     let requestDelete: () -> Void
 
     var body: some View {
-        Button(action: play) {
+        let layers = scene.layers
+        return Button(action: play) {
             HStack(spacing: 12) {
-                SceneThumbnail(isActive: false)
+                SceneThumbnail(source: NowPlayingPresentation.coverSource(for: layers))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(scene.name)
                         .font(.headline)
                         .lineLimit(1)
-                    Text(scene.layers.map(\.source.title).joined(separator: " · "))
+                    Text(layers.map(\.source.title).joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -347,13 +338,7 @@ private struct SavedSceneRow: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 72)
-            .background(DriftTheme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(DriftTheme.hairline)
-                    .allowsHitTesting(false)
-            }
+            .driftPanel(radius: 18)
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -377,41 +362,26 @@ private extension View {
 }
 
 private struct SceneThumbnail: View {
-    let isActive: Bool
+    let source: SoundSource?
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    DriftTheme.pink.opacity(0.78),
-                    DriftTheme.sage.opacity(0.70),
-                    DriftTheme.amber.opacity(0.68)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            Circle()
-                .fill(.white.opacity(0.32))
-                .frame(width: 28, height: 28)
-                .blur(radius: 7)
-                .offset(x: -9, y: -8)
-
-            HStack(spacing: 2.5) {
-                ForEach([7.0, 14.0, 20.0, 13.0, 7.0], id: \.self) { height in
-                    Capsule()
-                        .fill(.white.opacity(0.86))
-                        .frame(width: 2.5, height: height)
-                        .scaleEffect(y: isActive ? 1 : 0.84)
-                }
+        Group {
+            switch source {
+            case .ambient(let kind):
+                AmbientSceneArtwork(kind: kind)
+            case .noise(let kind):
+                kind.color.opacity(0.18)
+                    .overlay {
+                        Image(systemName: kind.symbol)
+                            .foregroundStyle(DriftTheme.symbolColor(kind.color))
+                    }
+            case .unavailable, nil:
+                DriftTheme.secondarySurface
+                    .overlay { Image(systemName: "speaker.slash").foregroundStyle(.secondary) }
             }
         }
         .frame(width: 44, height: 44)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(.white.opacity(0.28))
-        }
         .accessibilityHidden(true)
     }
 }

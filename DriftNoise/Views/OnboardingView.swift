@@ -52,7 +52,7 @@ struct OnboardingView: View {
                 )
             }
             .accessibilityIdentifier("onboarding.skip")
-            .foregroundStyle(DriftTheme.pink)
+            .foregroundStyle(DriftTheme.accent)
             .frame(minHeight: 44)
         }
     }
@@ -123,12 +123,12 @@ struct OnboardingView: View {
                 .padding(10)
                 .frame(maxWidth: .infinity, minHeight: stacked ? 56 : 92)
                 .background(
-                    selected ? DriftTheme.pink.opacity(0.20) : DriftTheme.surface,
+                    selected ? DriftTheme.accent.opacity(0.20) : DriftTheme.surface,
                     in: RoundedRectangle(cornerRadius: 20, style: .continuous)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 20)
-                        .stroke(selected ? DriftTheme.pink.opacity(0.65) : DriftTheme.hairline)
+                        .stroke(selected ? DriftTheme.accent.opacity(0.65) : DriftTheme.hairline)
                 }
             }
             .buttonStyle(.plain)

@@ -51,7 +51,7 @@ final class DiagnosticLog {
             ? "No diagnostic events recorded."
             : entries.joined(separator: "\n")
         return [
-            "Drift diagnostics",
+            "Pink Noise diagnostics",
             "Generated: \(formatter.string(from: .now))",
             "",
             "[Environment]",
@@ -82,7 +82,7 @@ struct DiagnosticsExport: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .plainText) { export in
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Drift-Diagnostics.txt")
+                .appendingPathComponent("Pink-Noise-Diagnostics.txt")
             try export.contents.write(to: url, atomically: true, encoding: .utf8)
             return SentTransferredFile(url)
         }

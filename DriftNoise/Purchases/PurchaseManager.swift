@@ -80,6 +80,33 @@ enum PurchaseFlowState: Equatable {
     case pending
     case owned
     case failed
+
+    /// A missing entitlement alone cannot distinguish a declined request from
+    /// one still waiting for approval. Only an explicit check allows a retry.
+    func applyingEntitlement(
+        active: Bool,
+        requestDate: Date,
+        latestRequestDate: Date?,
+        userRequestedCheck: Bool
+    ) -> Self? {
+        if let latestRequestDate {
+            guard requestDate >= latestRequestDate else { return nil }
+            if requestDate == latestRequestDate, self == .owned, !active { return nil }
+        }
+        if active { return .owned }
+        if self == .owned || (self == .pending && userRequestedCheck) { return .idle }
+        return self
+    }
+
+    func outcomeWithoutOrdering(isPro: Bool) -> PurchaseOutcome? {
+        if isPro { return .purchased }
+        switch self {
+        case .owned: return .purchased
+        case .pending: return .pending
+        case .purchasing: return .failed
+        case .idle, .failed: return nil
+        }
+    }
 }
 
 enum PurchaseEntitlementResolution: Equatable {
@@ -88,23 +115,33 @@ enum PurchaseEntitlementResolution: Equatable {
     case resolved
 }
 
+enum PurchaseStoreOperation: Equatable {
+    case purchase
+    case restore
+}
+
 @MainActor
 final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
+    private enum StoreOperationStartResult {
+        case ready
+        case failed(PurchaseIssue)
+    }
+
     @Published private(set) var isConfigured = false
     @Published private(set) var isPro = false
-    @Published private(set) var isLoading = false
+    @Published private(set) var isLoadingOfferings = false
+    @Published private(set) var statusRefreshInProgress = false
+    @Published private(set) var storeOperation: PurchaseStoreOperation?
+    @Published private var offeringsIssue: PurchaseIssue?
+    @Published private var statusIssue: PurchaseIssue?
     @Published private(set) var lifetimePackage: Package?
     @Published private(set) var purchaseState: PurchaseFlowState = .idle
     @Published private(set) var entitlementResolution: PurchaseEntitlementResolution = .unknown
-    @Published private var offeringsIssue: PurchaseIssue?
-    @Published private var statusIssue: PurchaseIssue?
     @Published private var operationIssue: PurchaseIssue?
 
     private var entitlementID = "Drift Pro"
     private var didConfigure = false
     private var debugEntitlementOverride = false
-    private var storeOperationInProgress = false
-    private var statusRefreshInProgress = false
     private var needsRefreshAfterStoreOperation = false
     private var latestCustomerInfoRequestDate: Date?
     private let cachedProKey = "drift.purchase.cachedLifetimePro"
@@ -113,6 +150,11 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
         super.init()
         isPro = UserDefaults.standard.bool(forKey: cachedProKey)
     }
+
+    var isPurchasing: Bool { storeOperation == .purchase }
+    var isRestoring: Bool { storeOperation == .restore }
+    var isLoading: Bool { isLoadingOfferings || storeOperation != nil }
+    var hasPendingStoreResult: Bool { storeOperation != nil || purchaseState == .pending }
 
     var localizedPrice: String {
         lifetimePackage?.storeProduct.localizedPriceString
@@ -173,10 +215,10 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     }
 
     func loadOfferings() async {
-        guard isConfigured, !debugEntitlementOverride else { return }
-        isLoading = true
+        guard isConfigured, !debugEntitlementOverride, !isLoadingOfferings else { return }
+        isLoadingOfferings = true
         offeringsIssue = nil
-        defer { isLoading = false }
+        defer { isLoadingOfferings = false }
         do {
             let offerings = try await Purchases.shared.offerings()
             let packages = offerings.current?.availablePackages ?? []
@@ -194,20 +236,27 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
         }
     }
 
-    func refreshStatus() async {
+    func refreshStatus(recheckPending: Bool = false) async {
         guard isConfigured, !debugEntitlementOverride else { return }
-        if storeOperationInProgress {
+        if recheckPending {
+            guard purchaseState == .pending, storeOperation == nil else { return }
+            operationIssue = nil
+        }
+        if storeOperation != nil {
             needsRefreshAfterStoreOperation = true
             return
         }
         guard !statusRefreshInProgress else { return }
+        let previousRequest = latestCustomerInfoRequestDate
         statusRefreshInProgress = true
         entitlementResolution = .resolving
         defer { statusRefreshInProgress = false }
         do {
             let info = try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent)
-            apply(info)
+            apply(info, userRequestedCheck: recheckPending)
         } catch {
+            // Preserve any newer delegate result received during the fetch.
+            guard previousRequest == latestCustomerInfoRequestDate else { return }
             entitlementResolution = isPro ? .resolved : .unknown
             statusIssue = .from(error, fallback: .statusUnavailable)
         }
@@ -216,12 +265,14 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     @discardableResult
     func purchaseLifetime() async -> PurchaseOutcome {
         if debugEntitlementOverride { return .purchased }
+        if let outcome = purchaseState.outcomeWithoutOrdering(isPro: isPro) { return outcome }
         guard isConfigured else {
             purchaseState = .failed
             return .failed
         }
         guard let package = lifetimePackage else {
             await loadOfferings()
+            if let outcome = purchaseState.outcomeWithoutOrdering(isPro: isPro) { return outcome }
             guard let package = lifetimePackage else {
                 purchaseState = .failed
                 return .failed
@@ -236,18 +287,16 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
         guard isConfigured else {
             return .failed(.optionsUnavailable)
         }
-        guard await beginStoreOperationWhenReady() else {
-            return .failed(statusRefreshInProgress ? .refreshing : .busy)
+        if case .failed(let issue) = await beginStoreOperationWhenReady(.restore) {
+            return .failed(issue)
         }
         operationIssue = nil
-        isLoading = true
         defer {
-            isLoading = false
             finishStoreOperation()
         }
         do {
             let info = try await Purchases.shared.restorePurchases()
-            apply(info)
+            apply(info, userRequestedCheck: true)
             return isPro ? .restored : .nothingToRestore
         } catch {
             let issue = PurchaseIssue.from(error, fallback: .restoreFailed)
@@ -261,22 +310,22 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
     }
 
     private func purchase(_ package: Package) async -> PurchaseOutcome {
-        guard await beginStoreOperationWhenReady() else {
-            operationIssue = statusRefreshInProgress ? .refreshing : .busy
-            purchaseState = .failed
+        guard case .ready = await beginStoreOperationWhenReady(.purchase) else {
             return .failed
         }
-        isLoading = true
+        defer {
+            finishStoreOperation()
+        }
+        // A delegate update can grant access while the offer or a foreground
+        // refresh is still loading. Recheck after the last suspension point.
+        if let outcome = purchaseState.outcomeWithoutOrdering(isPro: isPro) { return outcome }
         purchaseState = .purchasing
         DiagnosticLog.shared.record("purchase.started")
         operationIssue = nil
-        defer {
-            isLoading = false
-            finishStoreOperation()
-        }
         do {
             let result = try await Purchases.shared.purchase(package: package)
             if result.userCancelled {
+                if isPro { return .purchased }
                 purchaseState = .idle
                 DiagnosticLog.shared.record("purchase.cancelled")
                 return .cancelled
@@ -292,22 +341,21 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
                 DiagnosticLog.shared.record("purchase.pending")
                 return .pending
             }
-            guard isPro else {
-                operationIssue = .restoreNeeded
-                purchaseState = .failed
-                return .failed
-            }
-            purchaseState = .owned
-            return .purchased
+            operationIssue = .restoreNeeded
+            purchaseState = .failed
+            return .failed
         } catch ErrorCode.purchaseCancelledError {
+            if isPro { return .purchased }
             purchaseState = .idle
             DiagnosticLog.shared.record("purchase.cancelled")
             return .cancelled
         } catch ErrorCode.paymentPendingError {
+            if isPro { return .purchased }
             purchaseState = .pending
             DiagnosticLog.shared.record("purchase.pending")
             return .pending
         } catch {
+            if isPro { return .purchased }
             operationIssue = .from(error, fallback: .purchaseFailed)
             purchaseState = .failed
             DiagnosticLog.shared.record("purchase.failed")
@@ -315,32 +363,54 @@ final class PurchaseManager: NSObject, ObservableObject, PurchasesDelegate {
         }
     }
 
-    private func apply(_ info: CustomerInfo) {
-        if let latestCustomerInfoRequestDate,
-           info.requestDate < latestCustomerInfoRequestDate {
+    private func apply(_ info: CustomerInfo, userRequestedCheck: Bool = false) {
+        let active = info.entitlements[entitlementID]?.isActive == true
+        guard let state = purchaseState.applyingEntitlement(
+            active: active,
+            requestDate: info.requestDate,
+            latestRequestDate: latestCustomerInfoRequestDate,
+            userRequestedCheck: userRequestedCheck
+        ) else {
+            // A more recent response has already resolved access.
+            entitlementResolution = .resolved
             return
         }
         latestCustomerInfoRequestDate = info.requestDate
         statusIssue = nil
-        isPro = info.entitlements[entitlementID]?.isActive == true
-        if isPro { operationIssue = nil }
+        if active { operationIssue = nil }
+        isPro = active
         UserDefaults.standard.set(isPro, forKey: cachedProKey)
         entitlementResolution = .resolved
-        purchaseState = isPro ? .owned : (purchaseState == .owned ? .idle : purchaseState)
+        purchaseState = state
     }
 
-    private func beginStoreOperationWhenReady() async -> Bool {
-        for _ in 0..<60 where statusRefreshInProgress {
-            try? await Task.sleep(for: .milliseconds(50))
+    private func beginStoreOperationWhenReady(_ operation: PurchaseStoreOperation) async -> StoreOperationStartResult {
+        guard storeOperation == nil else {
+            operationIssue = .busy
+            return .failed(.busy)
         }
-        guard !storeOperationInProgress, !statusRefreshInProgress else { return false }
-        storeOperationInProgress = true
-        return true
+        // Reserve the operation before awaiting status so repeated taps cannot
+        // start competing purchases or restores during that wait.
+        storeOperation = operation
+        for _ in 0..<60 where statusRefreshInProgress {
+            do {
+                try await Task.sleep(for: .milliseconds(50))
+            } catch {
+                finishStoreOperation()
+                return .failed(operation == .purchase ? .purchaseFailed : .restoreFailed)
+            }
+        }
+        guard !statusRefreshInProgress else {
+            statusIssue = .refreshing
+            finishStoreOperation()
+            return .failed(.refreshing)
+        }
+        return .ready
     }
 
     private func finishStoreOperation() {
-        guard storeOperationInProgress else { return }
-        storeOperationInProgress = false
+        guard storeOperation != nil else { return }
+        storeOperation = nil
         guard needsRefreshAfterStoreOperation else { return }
         needsRefreshAfterStoreOperation = false
         Task { @MainActor [weak self] in await self?.refreshStatus() }

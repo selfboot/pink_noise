@@ -1,22 +1,49 @@
 {
-  "schemaVersion": 10,
-  "generatedAt": "2026-08-27",
+  "schemaVersion": 11,
+  "generatedAt": "2026-12-26",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
-    "ambientPlayback": "bundled CC0 field recordings with scene-specific procedural identity layers and fallback",
-    "bundledAudioLicense": "CC0 1.0 Universal",
-    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "ambientPlayback": "Offline stereo masters blending field recordings with OpenAI Sound ambience. Selected Places also use subtle procedural cues.",
     "outputSampleRate": 48000,
     "outputCodec": "AAC-LC",
-    "outputBitrate": 160000
+    "outputBitrate": 160000,
+    "fieldRecordingLicense": "CC0 1.0 Universal",
+    "fieldRecordingLicenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "generatedLayer": "OpenAI Sound (generate_audio, service default). Field recording license applies only to the original field layer.",
+    "fieldSourceRevision": "e058944d87c4bb8b0d47b0e27469ccf28e90ce82",
+    "mastering": "tools/mix_ambient_audio.py"
   },
   "generators": [
-    { "id": "white", "family": "noise", "implementationVersion": 1 },
-    { "id": "pink", "family": "noise", "implementationVersion": 1 },
-    { "id": "brown", "family": "noise", "implementationVersion": 1 },
-    { "id": "green", "family": "noise", "implementationVersion": 1 },
-    { "id": "grey", "family": "noise", "implementationVersion": 1 },
-    { "id": "blue", "family": "noise", "implementationVersion": 1 }
+    {
+      "id": "white",
+      "family": "noise",
+      "implementationVersion": 2
+    },
+    {
+      "id": "pink",
+      "family": "noise",
+      "implementationVersion": 2
+    },
+    {
+      "id": "brown",
+      "family": "noise",
+      "implementationVersion": 2
+    },
+    {
+      "id": "green",
+      "family": "noise",
+      "implementationVersion": 2
+    },
+    {
+      "id": "grey",
+      "family": "noise",
+      "implementationVersion": 2
+    },
+    {
+      "id": "blue",
+      "family": "noise",
+      "implementationVersion": 2
+    }
   ],
   "recordedAssets": [
     {
@@ -27,10 +54,17 @@
       "sourceURL": "https://freesound.org/people/BonnyOrbit/sounds/380651/",
       "sourceDurationSeconds": 105,
       "bundledDurationSeconds": 105,
-      "processing": "48 kHz stereo AAC at 160 kbps from the 186 kbps source preview; 35 Hz high-pass; -20.3 LUFS measured integrated loudness; -3.2 dBTP",
       "sourcePreviewSHA256": "a3e5a5d97218fca7d5de69702d43da2650329031fc7ce65afb54ca0af03e6f8c",
-      "processedSHA256": "d87cc58ca5cea48a35e8ed66ff4059147ba72b9ddb2b3b8cf9660501fe36e564",
-      "license": "CC0-1.0"
+      "fieldProcessing": "48 kHz stereo AAC at 160 kbps from the 186 kbps source preview; 35 Hz high-pass; -20.3 LUFS measured integrated loudness; -3.2 dBTP",
+      "fieldRecordingSHA256": "d87cc58ca5cea48a35e8ed66ff4059147ba72b9ddb2b3b8cf9660501fe36e564",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "1b2e6d5e79436cf13688224af61d7d1eaccfde5c1a35d9e88038a782f4b6708d",
+      "generatedDurationSeconds": 64,
+      "processing": "Soft window taps above a diffuse rain bed",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -5.2,
+      "loudnessRangeLU": 0.3,
+      "processedSHA256": "1e07115b149a2ec134b428f53fb6f0d05d31b44b68bd58710a444d20c8544fc3"
     },
     {
       "id": "thunder",
@@ -40,10 +74,17 @@
       "sourceURL": "https://freesound.org/people/richwise/sounds/361401/",
       "sourceDurationSeconds": 427.341,
       "bundledDurationSeconds": 100,
-      "processing": "curated 235–335 s excerpt with a clear first rumble in 2–6 s and five storm events no more than about 30 s apart; 48 kHz stereo AAC at 160 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -21.7 LUFS measured integrated loudness with 17.6 LU of real storm dynamics; -3.0 dBTP; runtime 2.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "b78afaa05923aaa709edf2e1cf73c66877c93f4678247b0982889f13be163292",
-      "processedSHA256": "20c989c609014241e7180dae6e7fc2e823adb3e161f40d6c421cffdf757179dd",
-      "license": "CC0-1.0"
+      "fieldProcessing": "curated 235–335 s excerpt with a clear first rumble in 2–6 s and five storm events no more than about 30 s apart; 48 kHz stereo AAC at 160 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -21.7 LUFS measured integrated loudness with 17.6 LU of real storm dynamics; -3.0 dBTP; runtime 2.0 s equal-power loop overlap",
+      "fieldRecordingSHA256": "20c989c609014241e7180dae6e7fc2e823adb3e161f40d6c421cffdf757179dd",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "607d99ca7d7b17fccddfbc7a07318ae070e1d6090b6bd62bf8d312c7f9e681b7",
+      "generatedDurationSeconds": 74,
+      "processing": "Distant low thunder and rain with reduced dynamic range",
+      "integratedLUFS": -21.3,
+      "truePeakDBTP": -4.5,
+      "loudnessRangeLU": 6.2,
+      "processedSHA256": "2f1c277b881be29c23c9a6670c24609814fef2b1a9a81c53b734be748cb50e73"
     },
     {
       "id": "ocean",
@@ -53,10 +94,17 @@
       "sourceURL": "https://freesound.org/people/Noted451/sounds/531015/",
       "sourceDurationSeconds": 70.885,
       "bundledDurationSeconds": 60,
-      "processing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -20.5 LUFS measured integrated loudness; -2.6 dBTP",
       "sourcePreviewSHA256": "e8d86b3255af21600ab35254b2f362fe2a52bc5e9aaa9fbbea3d56d19aaab078",
-      "processedSHA256": "7992a1e1cbb79536be4ea1ea29c88452db14d4088f3f832028c96e2eb95a80a9",
-      "license": "CC0-1.0"
+      "fieldProcessing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -20.5 LUFS measured integrated loudness; -2.6 dBTP",
+      "fieldRecordingSHA256": "7992a1e1cbb79536be4ea1ea29c88452db14d4088f3f832028c96e2eb95a80a9",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "335fc1e5065f7f28d322a19c2037ffaf927f9cf3881a4b2d563d2f1ae703054c",
+      "generatedDurationSeconds": 66,
+      "processing": "Shallow, slow surf and fine retreating foam",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -4.4,
+      "loudnessRangeLU": 4.6,
+      "processedSHA256": "272f8d2d8aec4f3d624db108ee71b1d412ea652abd7db5d5bc241e0b42fbaf49"
     },
     {
       "id": "wind",
@@ -66,10 +114,17 @@
       "sourceURL": "https://freesound.org/people/NomadApe/sounds/444921/",
       "sourceDurationSeconds": 70.473,
       "bundledDurationSeconds": 60,
-      "processing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 152 kbps source preview; 30 Hz high-pass; -18.8 LUFS measured integrated loudness; -2.9 dBTP; lower runtime scene gain compensates for source density",
       "sourcePreviewSHA256": "a577d030cb9e506ecb637e1332249faa30584221e0cdeff863268517531372cc",
-      "processedSHA256": "bb034a56c55d066f696dc6db2d91f467615aa5a7d3578c90940263f5b1487feb",
-      "license": "CC0-1.0"
+      "fieldProcessing": "first 60 s; 48 kHz stereo AAC at 160 kbps from the 152 kbps source preview; 30 Hz high-pass; -18.8 LUFS measured integrated loudness; -2.9 dBTP; lower runtime scene gain compensates for source density",
+      "fieldRecordingSHA256": "bb034a56c55d066f696dc6db2d91f467615aa5a7d3578c90940263f5b1487feb",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "c789c87dc14ae896febf22d2fc171924dc133ebf9c8ab445313cdacf260202c0",
+      "generatedDurationSeconds": 64,
+      "processing": "Meadow grass and canopy rustle with wind rumble rolled off",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -6.6,
+      "loudnessRangeLU": 2.7,
+      "processedSHA256": "10f533eca0d6f15ad41dce4f20a1117f17fb71250976dc5903f8911c6d619fc0"
     },
     {
       "id": "summer_night",
@@ -79,10 +134,17 @@
       "sourceURL": "https://freesound.org/people/widgetstudios/sounds/532301/",
       "sourceDurationSeconds": 207.624,
       "bundledDurationSeconds": 150,
-      "processing": "first 150 s of a real night-woods field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.1 LUFS measured integrated loudness; -4.0 dBTP; runtime 1.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "224e580fa4de24481b9b864b8f8857c27f42e28b6193a043def13c07f50fc4c9",
-      "processedSHA256": "125dd77b00efc34519f8e633af0dbead7bd5f68f146b5e4e592a2ff38c66a868",
-      "license": "CC0-1.0"
+      "fieldProcessing": "first 150 s of a real night-woods field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.1 LUFS measured integrated loudness; -4.0 dBTP; runtime 1.5 s equal-power loop overlap",
+      "fieldRecordingSHA256": "125dd77b00efc34519f8e633af0dbead7bd5f68f146b5e4e592a2ff38c66a868",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "05492ca4a0ee5687fa1fe297e4246bebc9256eab4e3eec7b29d2540c7a6cacca",
+      "generatedDurationSeconds": 80,
+      "processing": "Cricket chorus over a softer low meadow bed",
+      "integratedLUFS": -20.6,
+      "truePeakDBTP": -7.0,
+      "loudnessRangeLU": 0.3,
+      "processedSHA256": "62940bc5fc089775da0336fd8141827e6259716c98b02b3b8dd52363d86223bd"
     },
     {
       "id": "forest_stream",
@@ -92,10 +154,17 @@
       "sourceURL": "https://freesound.org/people/BurghRecords/sounds/446019/",
       "sourceDurationSeconds": 63.685,
       "bundledDurationSeconds": 56.8,
-      "processing": "56.8 s composite of clean stream-only sections; eight close-mic breath-like foreground events removed with 120 ms crossfades; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.2 LUFS measured integrated loudness; -4.3 dBTP; runtime 1.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "59a18db8c6fafbd3f3cec5c46bf5f878f5e55de76167a242119afcc4ac0f854e",
-      "processedSHA256": "23ec4d145b5af627f4356d89ba8d1b680bf98dd6a6b10c0dcb002c6630c85b02",
-      "license": "CC0-1.0"
+      "fieldProcessing": "56.8 s composite of clean stream-only sections; eight close-mic breath-like foreground events removed with 120 ms crossfades; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.2 LUFS measured integrated loudness; -4.3 dBTP; runtime 1.0 s equal-power loop overlap",
+      "fieldRecordingSHA256": "23ec4d145b5af627f4356d89ba8d1b680bf98dd6a6b10c0dcb002c6630c85b02",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "102c78317862e9e2d89c7c753067e7204d05cd0de17e51b0434c8220e007725b",
+      "generatedDurationSeconds": 60,
+      "processing": "Shallow flowing water with near-field bubbles over stones",
+      "integratedLUFS": -20.6,
+      "truePeakDBTP": -5.4,
+      "loudnessRangeLU": 0.8,
+      "processedSHA256": "a362823505920593e2417a545a694565f26c7ace5ad4d263d0c397807700bf94"
     },
     {
       "id": "campfire",
@@ -105,10 +174,17 @@
       "sourceURL": "https://freesound.org/people/Spandau/sounds/40699/",
       "sourceDurationSeconds": 236.203,
       "bundledDurationSeconds": 180,
-      "processing": "stable 30–210 s excerpt from a long natural stereo campfire recording; 48 kHz stereo AAC at 160 kbps from the 192 kbps source preview; 35 Hz high-pass with no transient enhancer or compressor; -20.6 LUFS measured integrated loudness; -3.1 dBTP; runtime 2.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "9b624694a53af24ae5f57859596e623ef654ff068aed46113ba144830dd2fa47",
-      "processedSHA256": "cbad9e8567f32ccb27707cd81fddace279057f36f8a2b8f7e3feb6fb1ab5f18d",
-      "license": "CC0-1.0"
+      "fieldProcessing": "stable 30–210 s excerpt from a long natural stereo campfire recording; 48 kHz stereo AAC at 160 kbps from the 192 kbps source preview; 35 Hz high-pass with no transient enhancer or compressor; -20.6 LUFS measured integrated loudness; -3.1 dBTP; runtime 2.5 s equal-power loop overlap",
+      "fieldRecordingSHA256": "cbad9e8567f32ccb27707cd81fddace279057f36f8a2b8f7e3feb6fb1ab5f18d",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "891ee37fffd3af5f25bdfe2aa513c108258d978f72a95d67d8ed1d6bc2b4d567",
+      "generatedDurationSeconds": 89,
+      "processing": "Steady log fire with restrained ember ticks",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -6.4,
+      "loudnessRangeLU": 0.7,
+      "processedSHA256": "6cfae9913e37a57d0eb6f1f585b95e6160a67fb5d1e928fd8090727554b6df31"
     },
     {
       "id": "forest_morning",
@@ -118,10 +194,17 @@
       "sourceURL": "https://freesound.org/people/SamsterBirdies/sounds/578523/",
       "sourceDurationSeconds": 241.231,
       "bundledDurationSeconds": 150,
-      "processing": "curated 30–180 s excerpt of a real dawn-chorus field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.5 LUFS measured integrated loudness while preserving 8.2 LU of natural dynamics; -4.8 dBTP; runtime 1.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "7b19924a740834c1b34f74a1cc2347f7931116fa68b51859a6a94f9d2fbff90e",
-      "processedSHA256": "fe4e09d374c0afbabdb09d12c0e49c316aa832cebdd5496e7d0883401250f058",
-      "license": "CC0-1.0"
+      "fieldProcessing": "curated 30–180 s excerpt of a real dawn-chorus field recording; 48 kHz stereo AAC at 160 kbps; 40 Hz high-pass; -20.5 LUFS measured integrated loudness while preserving 8.2 LU of natural dynamics; -4.8 dBTP; runtime 1.5 s equal-power loop overlap",
+      "fieldRecordingSHA256": "fe4e09d374c0afbabdb09d12c0e49c316aa832cebdd5496e7d0883401250f058",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "98cfece2b847f371a26ad056a7e20992940673293f4759026204ad26e760827d",
+      "generatedDurationSeconds": 82,
+      "processing": "Layered dawn calls, filtered to soften close birds",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -6.7,
+      "loudnessRangeLU": 3.1,
+      "processedSHA256": "766306d7d33797b2f56d4f8f9068cc7656ac70c591a457ed782e17df7a0948d7"
     },
     {
       "id": "fan",
@@ -131,10 +214,17 @@
       "sourceURL": "https://freesound.org/people/cwca/sounds/671284/",
       "sourceDurationSeconds": 403.704,
       "bundledDurationSeconds": 240,
-      "processing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.1 LUFS measured integrated loudness; -8.8 dBTP; runtime 2.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "45570276534b626f8434f8d6240c081147dc02053a296686b0b12c0cd22f9083",
-      "processedSHA256": "7f6bf2cf9bf1501a2f5c66401b42c2493d3efe20e8953af8ecd79998980296b0",
-      "license": "CC0-1.0"
+      "fieldProcessing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.1 LUFS measured integrated loudness; -8.8 dBTP; runtime 2.0 s equal-power loop overlap",
+      "fieldRecordingSHA256": "7f6bf2cf9bf1501a2f5c66401b42c2493d3efe20e8953af8ecd79998980296b0",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "fc507d363827d910e28afab1b79160b73468781c88d98361c647f18f85bf0cf0",
+      "generatedDurationSeconds": 68,
+      "processing": "Broad fan whir and gentle blade motion",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -7.6,
+      "loudnessRangeLU": 0.3,
+      "processedSHA256": "3c98aa02c1aafcde8661cd065e1fa786f751b0b1c248dc90fead27e79258dec4"
     },
     {
       "id": "train",
@@ -144,10 +234,17 @@
       "sourceURL": "https://freesound.org/people/Mixigodo/sounds/509145/",
       "sourceDurationSeconds": 212.312,
       "bundledDurationSeconds": 190,
-      "processing": "curated 10–200 s carriage excerpt; 48 kHz stereo AAC at 160 kbps from the 148 kbps source preview; 20 Hz high-pass; -18.9 LUFS measured integrated loudness while preserving 6.2 LU of real ride dynamics; -3.0 dBTP; lower runtime scene gain compensates for source density; runtime 1.25 s equal-power loop overlap",
       "sourcePreviewSHA256": "52511f7938e8e0cff74a545dda26037d6e9ce7268f65a3391365f506bdbf41ea",
-      "processedSHA256": "445fbdb60b4e70b3c876f3d84c67256270334d1e69261cf47dbff3243dab5850",
-      "license": "CC0-1.0"
+      "fieldProcessing": "curated 10–200 s carriage excerpt; 48 kHz stereo AAC at 160 kbps from the 148 kbps source preview; 20 Hz high-pass; -18.9 LUFS measured integrated loudness while preserving 6.2 LU of real ride dynamics; -3.0 dBTP; lower runtime scene gain compensates for source density; runtime 1.25 s equal-power loop overlap",
+      "fieldRecordingSHA256": "445fbdb60b4e70b3c876f3d84c67256270334d1e69261cf47dbff3243dab5850",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "91b3f56f7648bd79548a839c3bdc0900a1c5e94e9fe857265ae68509e245e937",
+      "generatedDurationSeconds": 88,
+      "processing": "Soft carriage clatter and paired rail joints",
+      "integratedLUFS": -20.4,
+      "truePeakDBTP": -5.4,
+      "loudnessRangeLU": 2.0,
+      "processedSHA256": "41293bec163dea934d58e17db32a7725573b27fd622b3933c0126fcc19884893"
     },
     {
       "id": "cabin",
@@ -157,10 +254,17 @@
       "sourceURL": "https://freesound.org/people/FillSoko/sounds/456092/",
       "sourceDurationSeconds": 154.786,
       "bundledDurationSeconds": 140,
-      "processing": "curated 5–145 s mid-flight cabin excerpt; 48 kHz stereo AAC at 160 kbps from the 182 kbps source preview; 25 Hz high-pass; -20.3 LUFS measured integrated loudness; -9.0 dBTP; runtime 2.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "09d5148b025596e4b182b04fb1b97c6add7a1e46224f6a467c7bfa30e469f4f2",
-      "processedSHA256": "5a82c00ccfff3277b53815d8347e4cd34d0ef4e8ad2297d379d109c21cf875e2",
-      "license": "CC0-1.0"
+      "fieldProcessing": "curated 5–145 s mid-flight cabin excerpt; 48 kHz stereo AAC at 160 kbps from the 182 kbps source preview; 25 Hz high-pass; -20.3 LUFS measured integrated loudness; -9.0 dBTP; runtime 2.5 s equal-power loop overlap",
+      "fieldRecordingSHA256": "5a82c00ccfff3277b53815d8347e4cd34d0ef4e8ad2297d379d109c21cf875e2",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "0cb7df29e23e6dbe63b5906e4f4a1e38a8813ac75a8b4e0d5951f337ad381548",
+      "generatedDurationSeconds": 73,
+      "processing": "Filtered fuselage airflow and distant engines",
+      "integratedLUFS": -20.4,
+      "truePeakDBTP": -8.0,
+      "loudnessRangeLU": 0.7,
+      "processedSHA256": "9bf74eb582295915932bfc0ada169fbc917c8640c536c596a239be807fcd0c9a"
     },
     {
       "id": "air_conditioner",
@@ -170,10 +274,17 @@
       "sourceURL": "https://freesound.org/people/CantikFrantik/sounds/482878/",
       "sourceDurationSeconds": 193.353,
       "bundledDurationSeconds": 185,
-      "processing": "stable 4–189 s excerpt of a real office air-conditioning room tone; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -21.1 LUFS measured integrated loudness with 2.6 LU of natural drift; -2.9 dBTP; runtime 3.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "6a919ef346de5889a2a6318fc6d9a4c8c06f6ae6f70f19cb0d801c007dcda067",
-      "processedSHA256": "ed2959814572c4e235c805048fa7f6f4a43780e28171539b4738bf0154b1ee06",
-      "license": "CC0-1.0"
+      "fieldProcessing": "stable 4–189 s excerpt of a real office air-conditioning room tone; 48 kHz stereo AAC at 160 kbps from the 180 kbps source preview; 25 Hz high-pass; -21.1 LUFS measured integrated loudness with 2.6 LU of natural drift; -2.9 dBTP; runtime 3.0 s equal-power loop overlap",
+      "fieldRecordingSHA256": "ed2959814572c4e235c805048fa7f6f4a43780e28171539b4738bf0154b1ee06",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "342e1ed9e8a7dac46e33c84db621ead759374b647932d55445683723f7517a15",
+      "generatedDurationSeconds": 70,
+      "processing": "Wall vent airflow above the low compressor",
+      "integratedLUFS": -20.4,
+      "truePeakDBTP": -6.1,
+      "loudnessRangeLU": 0.3,
+      "processedSHA256": "ff835bb0235c7fc02006f863c628509c0f1149005a06d7466eb18c1a867cac91"
     },
     {
       "id": "quiet_cafe",
@@ -183,10 +294,17 @@
       "sourceURL": "https://freesound.org/people/priesjensen/sounds/482990/",
       "sourceDurationSeconds": 137.439,
       "bundledDurationSeconds": 130,
-      "processing": "stable 3–133 s excerpt of a real Copenhagen cafe field recording with distant indistinct conversation and no added music; 48 kHz stereo AAC at 160 kbps from the 184 kbps source preview; 35 Hz high-pass; -21.1 LUFS measured integrated loudness while preserving 5.4 LU of natural room dynamics; -2.9 dBTP; runtime 2.5 s equal-power loop overlap",
       "sourcePreviewSHA256": "4e31cd9068a77b9046da019763111c7642ea04a0c332133ce9f8bc2ee24ac3dd",
-      "processedSHA256": "454e67d3201a1a788fd3f73af47dfb137297ca86a23e18d5febb12aaa1568d10",
-      "license": "CC0-1.0"
+      "fieldProcessing": "stable 3–133 s excerpt of a real Copenhagen cafe field recording with distant indistinct conversation and no added music; 48 kHz stereo AAC at 160 kbps from the 184 kbps source preview; 35 Hz high-pass; -21.1 LUFS measured integrated loudness while preserving 5.4 LU of natural room dynamics; -2.9 dBTP; runtime 2.5 s equal-power loop overlap",
+      "fieldRecordingSHA256": "454e67d3201a1a788fd3f73af47dfb137297ca86a23e18d5febb12aaa1568d10",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "bcd0be12f5d227bf8eade492fae5182ca97a7ae9338d2b33b152e593473cb0de",
+      "generatedDurationSeconds": 86,
+      "processing": "Diffuse table chatter and soft cups at the counter",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -4.6,
+      "loudnessRangeLU": 1.2,
+      "processedSHA256": "442fb0e5ca2bb9aa52f053f35f7c7f319b828bb513a644849dc8aa9cc2491a72"
     },
     {
       "id": "warm_laundry",
@@ -196,10 +314,17 @@
       "sourceURL": "https://freesound.org/people/timgormly/sounds/151269/",
       "sourceDurationSeconds": 173.75,
       "bundledDurationSeconds": 130,
-      "processing": "stable 4–134 s excerpt of a real full-load washing machine recorded on Zoom H4n stereo microphones, excluding the source's silent tail; 48 kHz stereo AAC at 160 kbps from the 151 kbps source preview; 25 Hz high-pass; -19.8 LUFS measured integrated loudness with 0.7 LU of steady machine motion; -7.1 dBTP; runtime 3.0 s equal-power loop overlap",
       "sourcePreviewSHA256": "65493cb7e5fde976db54b9c3031ae137edbb5264c0d4a9cb227ac9920ded5dfa",
-      "processedSHA256": "19748571d2189474d4778090b408cdf948ee9a8b8501c29c3d898c7d3a2eb5f4",
-      "license": "CC0-1.0"
+      "fieldProcessing": "stable 4–134 s excerpt of a real full-load washing machine recorded on Zoom H4n stereo microphones, excluding the source's silent tail; 48 kHz stereo AAC at 160 kbps from the 151 kbps source preview; 25 Hz high-pass; -19.8 LUFS measured integrated loudness with 0.7 LU of steady machine motion; -7.1 dBTP; runtime 3.0 s equal-power loop overlap",
+      "fieldRecordingSHA256": "19748571d2189474d4778090b408cdf948ee9a8b8501c29c3d898c7d3a2eb5f4",
+      "fieldRecordingLicense": "CC0-1.0",
+      "generatedWAVSHA256": "28c51ea35c59a6321daf3d18358b3536f37482b3eb1881c4b98de62473de2192",
+      "generatedDurationSeconds": 76,
+      "processing": "Steady low drum rotation and softened cloth tumbles",
+      "integratedLUFS": -20.4,
+      "truePeakDBTP": -8.6,
+      "loudnessRangeLU": 1.4,
+      "processedSHA256": "c9b99331c1733b86db8e373cf74cbced30d59c0858658811cfd58da7fcb8c3b9"
     }
   ]
 }

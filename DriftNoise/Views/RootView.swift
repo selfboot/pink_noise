@@ -1,12 +1,16 @@
 import SwiftData
 import SwiftUI
+import StoreKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var purchases: PurchaseManager
     @Query(sort: \SceneRecord.updatedAt, order: .reverse) private var scenes: [SceneRecord]
+    @State private var paywallWasPresented = false
+    @State private var dismissedPaywallAwaitingStoreResult = false
 
     var body: some View {
         @Bindable var model = model
@@ -20,14 +24,15 @@ struct RootView: View {
                     .transition(.opacity)
             }
 
-            if model.hasCompletedOnboarding {
+            if model.hasCompletedOnboarding && model.selectedTab != .listen {
                 AmbientPlaybackEffect(
                     kind: model.visualAmbient,
                     isPlaying: model.audio.isPlaying && scenePhase == .active
                 )
             }
 
-            if let toast = model.toastMessage {
+            if let toast = model.toastMessage,
+               !model.showStudio, !model.showTimer, !model.showPaywall, !model.showSettings {
                 VStack {
                     Spacer()
                     Text(toast)
@@ -38,8 +43,10 @@ struct RootView: View {
                         .padding(.bottom, 118)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                .allowsHitTesting(false)
                 .task(id: toast) {
-                    try? await Task.sleep(for: .seconds(2))
+                    guard await TransientMessageLifetime.waitForDismissal(after: .seconds(2)),
+                          model.toastMessage == toast else { return }
                     withAnimation { model.toastMessage = nil }
                 }
             }
@@ -51,7 +58,8 @@ struct RootView: View {
                             .foregroundStyle(DriftTheme.amber)
                         Text(error).font(.caption).lineLimit(2)
                         Spacer()
-                        Button("Retry") { model.audio.play() }
+                        Button("Retry") { model.togglePlayback() }
+                            .disabled(!model.canTogglePlayback || model.audio.isPlaying)
                             .font(.caption.weight(.semibold))
                     }
                     .padding(12)
@@ -74,14 +82,21 @@ struct RootView: View {
                     Spacer()
                 }
                 .task(id: notice) {
-                    try? await Task.sleep(for: .seconds(4))
+                    guard await TransientMessageLifetime.waitForDismissal(after: .seconds(4)),
+                          model.audio.noticeMessage == notice else { return }
                     model.audio.clearNotice()
                 }
             }
         }
-        .sheet(isPresented: $model.showStudio) { StudioView() }
-        .sheet(isPresented: $model.showTimer) { TimerView() }
-        .sheet(isPresented: $model.showPaywall) { PaywallView() }
+        .sheet(isPresented: $model.showStudio, onDismiss: editorSheetDidDismiss) { StudioView() }
+        .sheet(isPresented: $model.showTimer, onDismiss: editorSheetDidDismiss) { TimerView() }
+        .sheet(isPresented: $model.showPaywall, onDismiss: paywallDidDismiss) {
+            PaywallView()
+                .onAppear {
+                    paywallWasPresented = true
+                    dismissedPaywallAwaitingStoreResult = false
+                }
+        }
         .sheet(isPresented: $model.showSettings) { SettingsView() }
         .environment(\.locale, model.appLanguage.locale)
         .preferredColorScheme(model.appearance.colorScheme)
@@ -97,6 +112,18 @@ struct RootView: View {
         .onChange(of: sceneSnapshots) { _, snapshots in
             refreshAccessDependentState(snapshots: snapshots)
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.flushPendingMixPersistence() }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            model.finishLaunchPlayback()
+            do { try await Task.sleep(for: .milliseconds(1700)) } catch { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            requestReviewIfAppropriate()
+        }
         .onChange(of: model.shortcutRequestGeneration) { _, _ in
             model.handlePendingShortcut(
                 isPro: purchases.isPro,
@@ -104,17 +131,23 @@ struct RootView: View {
             )
         }
         .onChange(of: purchases.isPro) { _, isPro in
-            if isPro { model.completePendingPremiumAction() }
+            if isPro {
+                model.completePendingPremiumAction()
+                model.showPaywall = false
+                dismissedPaywallAwaitingStoreResult = false
+            }
             refreshAccessDependentState()
         }
         .onChange(of: purchases.entitlementResolution) { _, _ in
             refreshAccessDependentState()
         }
         .onChange(of: purchases.purchaseState) { _, state in
-            if !purchases.isPro,
+            if dismissedPaywallAwaitingStoreResult,
+               !purchases.isPro,
                !model.showPaywall,
                state == .idle || state == .failed {
                 model.cancelPendingPremiumAction()
+                dismissedPaywallAwaitingStoreResult = false
             }
         }
         .onOpenURL { url in
@@ -124,6 +157,42 @@ struct RootView: View {
 
     private var sceneSnapshots: [SoundSceneSnapshot] {
         scenes.map(\.snapshot)
+    }
+
+    private func requestReviewIfAppropriate() {
+        let canPresent = model.hasCompletedOnboarding
+            && model.selectedTab == .listen
+            && !model.audio.isPlaying && !model.sleepTimer.isActive
+            && model.previewingSource == nil
+            && model.audio.lastError == nil && model.audio.noticeMessage == nil
+            && model.toastMessage == nil
+            && !model.showStudio && !model.showTimer
+            && !model.showPaywall && !model.showSettings
+            && !purchases.hasPendingStoreResult
+            && !ProcessInfo.processInfo.arguments.contains("-driftDisableReviewPrompts")
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        if model.reviewPrompts.prepareRequest(version: version, canPresent: canPresent) {
+            requestReview()
+        }
+    }
+
+    private func editorSheetDidDismiss() {
+        model.editorSheetDidDismiss(isPro: purchases.isPro)
+    }
+
+    private func paywallDidDismiss() {
+        // An earlier sheet's completion must not reset a newer presentation.
+        guard !model.showPaywall else { return }
+        let shouldCancel = PaywallDismissalPolicy.shouldCancelPendingAction(
+            wasPresented: paywallWasPresented,
+            isPresented: model.showPaywall,
+            isPro: purchases.isPro,
+            hasPendingStoreResult: purchases.hasPendingStoreResult
+        )
+        dismissedPaywallAwaitingStoreResult = paywallWasPresented
+            && !model.showPaywall && !purchases.isPro && purchases.hasPendingStoreResult
+        paywallWasPresented = false
+        if shouldCancel { model.cancelPendingPremiumAction() }
     }
 
     private func refreshAccessDependentState(
@@ -167,13 +236,35 @@ struct RootView: View {
     }
 }
 
+enum PaywallDismissalPolicy {
+    static func shouldCancelPendingAction(
+        wasPresented: Bool,
+        isPresented: Bool,
+        isPro: Bool,
+        hasPendingStoreResult: Bool
+    ) -> Bool {
+        // A temporary false binding while another sheet closes is not a
+        // dismissal unless the paywall actually appeared.
+        wasPresented && !isPresented && !isPro && !hasPendingStoreResult
+    }
+}
+
+enum TransientMessageLifetime {
+    static func waitForDismissal(after delay: Duration) async -> Bool {
+        do {
+            try await Task.sleep(for: delay)
+            return !Task.isCancelled
+        } catch {
+            return false
+        }
+    }
+}
+
 private struct MainTabView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
-
-        ZStack(alignment: .bottom) {
+        VStack(spacing: 0) {
             Group {
                 switch model.selectedTab {
                 case .listen: ListenView()
@@ -183,61 +274,50 @@ private struct MainTabView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.bottom, 76)
 
-            VStack(spacing: 0) {
-                HStack(alignment: .center, spacing: 0) {
-                    tabButton(.listen, title: AppLocalization.string("Listen"), symbol: "house")
-                    tabButton(.sounds, title: AppLocalization.string("Sounds"), symbol: "waveform")
-                    playbackButton
-                    tabButton(.saved, title: AppLocalization.string("Saved"), symbol: "bookmark")
-                    tabButton(.settings, title: AppLocalization.string("Settings"), symbol: "gearshape")
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 5)
-                .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24).stroke(DriftTheme.hairline))
+            if model.selectedTab != .listen {
+                MiniPlayer()
+                    .frame(maxWidth: 620)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 10)
             }
-            .dynamicTypeSize(...DynamicTypeSize.large)
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
-            .background(DriftTheme.background)
+            Divider()
+            HStack(spacing: 0) {
+                tabButton(.listen, title: AppLocalization.string("Listen"), symbol: "headphones")
+                tabButton(.sounds, title: AppLocalization.string("Sounds"), symbol: "waveform")
+                tabButton(.saved, title: AppLocalization.string("Saved"), symbol: "heart")
+                tabButton(.settings, title: AppLocalization.string("Settings"), symbol: "gearshape")
+            }
+            .frame(maxWidth: 680)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .padding(.horizontal, 12)
+            .padding(.top, 5)
+            .padding(.bottom, 3)
         }
         .driftBackground()
     }
 
-    private var playbackButton: some View {
-        Button(action: model.togglePlayback) {
-            Image(systemName: model.audio.isPlaying ? "pause.fill" : "play.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(DriftTheme.background)
-                .frame(width: 50, height: 50)
-                .background(Color.primary, in: Circle())
-                .shadow(color: .black.opacity(0.2), radius: 10, y: 5)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(AppLocalization.string(model.audio.isPlaying ? "Pause" : "Play"))
-        .accessibilityIdentifier("playback.toggle")
-    }
-
     private func tabButton(_ tab: DriftTab, title: String, symbol: String) -> some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.2)) { model.selectedTab = tab }
+        let selected = model.selectedTab == tab
+        return Button {
+            model.selectedTab = tab
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 5) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16, weight: model.selectedTab == tab ? .semibold : .regular))
-                Text(title).font(.caption2)
+                    .font(.system(size: 21, weight: selected ? .semibold : .regular))
+                    .frame(height: 24)
+                Text(title)
+                    .font(.caption2.weight(selected ? .semibold : .regular))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(model.selectedTab == tab ? Color.primary : Color.secondary)
+            .foregroundStyle(selected ? DriftTheme.accent : Color.secondary)
             .frame(maxWidth: .infinity)
-            .frame(height: 62)
+            .frame(height: 54)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(model.selectedTab == tab ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(tabIdentifier(tab))
     }
 

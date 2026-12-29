@@ -12,57 +12,94 @@ final class AppModel {
     var showTimer = false
     var showPaywall = false
     var showSettings = false
-    var toastMessage: String?
+    private var transientMessage: String?
+    private var showingHeadphoneReminder = false
+    var toastMessage: String? {
+        get {
+            showingHeadphoneReminder
+                ? AppLocalization.string("Keep the volume at a comfortable level")
+                : transientMessage
+        }
+        set {
+            // A scene/timer success message can arrive in the same turn as
+            // the first headphone playback. Let the reminder finish first.
+            if showingHeadphoneReminder, newValue == nil {
+                showingHeadphoneReminder = false
+            } else {
+                transientMessage = newValue
+            }
+        }
+    }
     var pendingPremiumAction: PremiumAction?
-    private(set) var previewingSource: SoundSource?
+    private(set) var previewEndsAt: Date?
+    private(set) var previewingSource: SoundSource? {
+        didSet {
+            reviewPrompts.playbackChanged(isPlaying: audio.isPlaying && previewingSource == nil)
+        }
+    }
     private(set) var shortcutRequestGeneration = 0
     var appearance: AppAppearance {
-        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Keys.appearance) }
+        didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
     var appLanguage: AppLanguage {
         didSet {
-            UserDefaults.standard.set(appLanguage.rawValue, forKey: Keys.language)
+            defaults.set(appLanguage.rawValue, forKey: Keys.language)
             audio.setSceneTitle(previewingSource.map(previewTitle) ?? currentTitle)
+            if sleepTimer.isActive { updateTimerPresentation() }
         }
     }
     var hasCompletedOnboarding: Bool {
-        didSet { UserDefaults.standard.set(hasCompletedOnboarding, forKey: Keys.onboarding) }
+        didSet { defaults.set(hasCompletedOnboarding, forKey: Keys.onboarding) }
     }
     var hapticsEnabled: Bool {
-        didSet { UserDefaults.standard.set(hapticsEnabled, forKey: Keys.haptics) }
+        didSet { defaults.set(hapticsEnabled, forKey: Keys.haptics) }
     }
     var volumeReminderEnabled: Bool {
-        didSet { UserDefaults.standard.set(volumeReminderEnabled, forKey: Keys.volumeReminder) }
+        didSet { defaults.set(volumeReminderEnabled, forKey: Keys.volumeReminder) }
     }
     var autoPlayOnLaunch: Bool {
-        didSet { UserDefaults.standard.set(autoPlayOnLaunch, forKey: Keys.autoPlayOnLaunch) }
+        didSet { defaults.set(autoPlayOnLaunch, forKey: Keys.autoPlayOnLaunch) }
     }
 
-    let audio = AudioEngineController()
-    let sleepTimer = SleepTimerController()
+    let audio: AudioEngineController
+    let sleepTimer: SleepTimerController
+    let reviewPrompts: ReviewPromptController
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var mixPersistenceTask: Task<Void, Never>?
+    @ObservationIgnored private var mixNeedsPersistence = false
     @ObservationIgnored private var previewTask: Task<Void, Never>?
+    @ObservationIgnored private var previewDeadline: ContinuousClock.Instant?
     @ObservationIgnored private var shortcutObserver: NSObjectProtocol?
     @ObservationIgnored private var previewRestoreWasPlaying = false
     @ObservationIgnored private var previewRestoreGain = 1.0
-    @ObservationIgnored private var previewTimerWasActive = false
-    @ObservationIgnored private var previewTimerCompletionCount = 0
+    @ObservationIgnored private var previewFadeDuration: TimeInterval = 0
     @ObservationIgnored private var remoteScenes: [SoundSceneSnapshot] = []
     private var activeSceneID: UUID?
     private var activeSceneName: String?
+    private var mixGeneration = 0
+    @ObservationIgnored private var launchPlaybackPending = false
+    @ObservationIgnored private var paywallWaitingForDismissal = false
     private(set) var lastTimerRoutine: TimerRoutine?
 
-    init() {
-        let arguments = ProcessInfo.processInfo.arguments
+    init(
+        defaults: UserDefaults = .standard,
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        audioController: AudioEngineController? = nil
+    ) {
+        self.defaults = defaults
+        audio = audioController ?? AudioEngineController(defaults: defaults)
+        sleepTimer = SleepTimerController(defaults: defaults)
+        reviewPrompts = ReviewPromptController(defaults: defaults)
         hasCompletedOnboarding = arguments.contains("-driftForceOnboarding")
             ? false
             : arguments.contains("-driftSkipOnboarding")
-                || UserDefaults.standard.bool(forKey: Keys.onboarding)
+                || defaults.bool(forKey: Keys.onboarding)
         let appearanceOverride = arguments.firstIndex(of: "-driftAppearance").flatMap { index in
             arguments.indices.contains(index + 1) ? arguments[index + 1] : nil
         }
         appearance = AppAppearance(
             rawValue: appearanceOverride
-                ?? UserDefaults.standard.string(forKey: Keys.appearance)
+                ?? defaults.string(forKey: Keys.appearance)
                 ?? "system"
         ) ?? .system
         let languageOverride = arguments.firstIndex(of: "-driftLanguage").flatMap { index in
@@ -70,44 +107,54 @@ final class AppModel {
         }
         appLanguage = AppLanguage(
             rawValue: languageOverride
-                ?? UserDefaults.standard.string(forKey: Keys.language)
+                ?? defaults.string(forKey: Keys.language)
                 ?? "system"
         ) ?? .system
         if let languageOverride {
-            UserDefaults.standard.set(languageOverride, forKey: Keys.language)
+            defaults.set(languageOverride, forKey: Keys.language)
         }
-        hapticsEnabled = UserDefaults.standard.object(forKey: Keys.haptics) == nil
+        hapticsEnabled = defaults.object(forKey: Keys.haptics) == nil
             ? true
-            : UserDefaults.standard.bool(forKey: Keys.haptics)
-        volumeReminderEnabled = UserDefaults.standard.object(forKey: Keys.volumeReminder) == nil
+            : defaults.bool(forKey: Keys.haptics)
+        volumeReminderEnabled = defaults.object(forKey: Keys.volumeReminder) == nil
             ? true
-            : UserDefaults.standard.bool(forKey: Keys.volumeReminder)
+            : defaults.bool(forKey: Keys.volumeReminder)
         autoPlayOnLaunch = arguments.contains("-driftDisableAutoPlay")
             ? false
-            : UserDefaults.standard.bool(forKey: Keys.autoPlayOnLaunch)
+            : defaults.bool(forKey: Keys.autoPlayOnLaunch)
         if arguments.contains("-driftResetTimerRoutine") {
-            UserDefaults.standard.removeObject(forKey: Keys.lastTimerRoutine)
+            defaults.removeObject(forKey: Keys.lastTimerRoutine)
         }
-        lastTimerRoutine = UserDefaults.standard.data(forKey: Keys.lastTimerRoutine).flatMap {
+        lastTimerRoutine = defaults.data(forKey: Keys.lastTimerRoutine).flatMap {
             try? JSONDecoder().decode(TimerRoutine.self, from: $0)
         }
-        activeSceneID = UserDefaults.standard.string(forKey: Keys.activeSceneID).flatMap(UUID.init(uuidString:))
-        activeSceneName = UserDefaults.standard.string(forKey: Keys.activeSceneName)
+        activeSceneID = defaults.string(forKey: Keys.activeSceneID).flatMap(UUID.init(uuidString:))
+        activeSceneName = defaults.string(forKey: Keys.activeSceneName)
         let defaultLayers = [
             SoundLayer(source: .noise(.pink), volume: 0.72, tone: 0.48, warmth: 0.62, width: 0.38),
             SoundLayer(source: .ambient(.rain), volume: 0.28, tone: 0.5, warmth: 0.45, width: 0.7)
         ]
         let shouldResetMix = arguments.contains("-driftResetMix")
         if shouldResetMix {
-            UserDefaults.standard.removeObject(forKey: Keys.layers)
+            defaults.removeObject(forKey: Keys.layers)
+            activeSceneID = nil
+            activeSceneName = nil
+            defaults.removeObject(forKey: Keys.activeSceneID)
+            defaults.removeObject(forKey: Keys.activeSceneName)
         }
         if !shouldResetMix,
-           let data = UserDefaults.standard.data(forKey: Keys.layers),
+           let data = defaults.data(forKey: Keys.layers),
            let restored = try? JSONDecoder().decode([SoundLayer].self, from: data),
            !restored.isEmpty {
             layers = SoundSceneSafety.normalizedLayers(restored)
         } else {
             layers = defaultLayers
+            // Older builds could persist a transient empty Studio draft.
+            // Never offer to overwrite a named scene with the fallback mix.
+            activeSceneID = nil
+            activeSceneName = nil
+            defaults.removeObject(forKey: Keys.activeSceneID)
+            defaults.removeObject(forKey: Keys.activeSceneName)
         }
         if case .noise(let kind) = layers.first(where: {
             if case .noise = $0.source { true } else { false }
@@ -133,6 +180,32 @@ final class AppModel {
             default: break
             }
         }
+        audio.onPlaybackStateChange = { [weak self] isPlaying in
+            guard let self else { return }
+            if isPlaying || audio.isRemotePauseDecisionPending {
+                cancelDeferredPlayback()
+            }
+            reviewPrompts.playbackChanged(isPlaying: isPlaying && previewingSource == nil)
+        }
+        audio.onPersonalAudioPlayback = { [weak self] in
+            self?.presentVolumeReminderIfNeeded()
+        }
+        audio.onPrivateOutputLost = { [weak self] in self?.cancelDeferredPlayback() }
+        audio.canResumePlayback = { [weak self] in
+            guard let self, !self.sleepTimer.hasReachedDeadline else { return false }
+            if let previewDeadline, ContinuousClock.now >= previewDeadline {
+                guard previewRestoreWasPlaying else { return false }
+                restoreMixAfterPreview()
+            }
+            if sleepTimer.isActive || previewingSource != nil { applyRuntimeGain() }
+            return true
+        }
+        audio.onPlaybackIntentCancelled = { [weak self] in
+            // A temporary interruption or a Bluetooth handoff is not a stop.
+            // Only a final decision should relinquish the preview scene.
+            self?.cancelDeferredPlayback()
+            self?.restoreMixAfterPreview()
+        }
         audio.setScene(title: currentTitle, layers: layers)
         audio.configureSceneNavigation(
             previous: { [weak self] in self?.playRemoteScene(offset: -1) },
@@ -145,53 +218,61 @@ final class AppModel {
         ) { [weak self] _ in
             Task { @MainActor in self?.shortcutRequestGeneration += 1 }
         }
-        _ = sleepTimer.restoreIfNeeded { [weak self] progress in
-            guard let self else { return }
-            audio.setRuntimeGain(progress)
-            audio.setTimerPresentation(
-                remainingText: sleepTimer.remainingText,
-                endDate: sleepTimer.endDate,
-                fadeMinutes: sleepTimer.fadeMinutes
-            )
+        _ = sleepTimer.restoreIfNeeded(onTick: { [weak self] in
+            self?.updateTimerPresentation()
+        }) { [weak self] progress in
+            self?.applyRuntimeGain(timerGain: progress)
         } onFinish: { [weak self] in
-            guard let self else { return }
-            audio.pause()
-            audio.resetRuntimeGain()
-            audio.setTimerPresentation(remainingText: nil)
-            DiagnosticLog.shared.record("timer.ended_after_restore")
+            self?.finishTimer(afterRestore: true)
         }
         let timerExpiredWhileAppWasNotRunning = sleepTimer.didExpireWhileAppWasNotRunning
         if timerExpiredWhileAppWasNotRunning {
             DiagnosticLog.shared.record("timer.expired_while_app_not_running")
         }
-        if arguments.contains("-driftAutoPlay")
-            || (hasCompletedOnboarding
-                && autoPlayOnLaunch
-                && !timerExpiredWhileAppWasNotRunning) {
+        launchPlaybackPending = hasCompletedOnboarding && autoPlayOnLaunch
+            && !timerExpiredWhileAppWasNotRunning && !ShortcutRequestStore.hasPendingRequest
+        if arguments.contains("-driftAutoPlay"), hasAudibleMix, !ShortcutRequestStore.hasPendingRequest {
             audio.play()
         }
     }
 
+    /// The first active scene delivers launch URLs and pending App Intents.
+    /// Ordinary autoplay is the fallback, once, after those have had priority.
+    func finishLaunchPlayback() {
+        guard launchPlaybackPending else { return }
+        launchPlaybackPending = false
+        guard autoPlayOnLaunch, !ShortcutRequestStore.hasPendingRequest,
+              !showPaywall, !audio.isPlaying, audio.allowsDeferredPlayback, !sleepTimer.hasReachedDeadline,
+              !sleepTimer.didExpireWhileAppWasNotRunning, hasAudibleMix else { return }
+        audio.play()
+    }
+
+    var hasAudibleMix: Bool { layers.contains(where: \.isAudible) }
+    var canTogglePlayback: Bool { audio.isPlaying || previewingSource != nil || hasAudibleMix }
+
+    private func cancelDeferredPlayback() {
+        launchPlaybackPending = false
+        if pendingPremiumAction?.startsPlayback == true { cancelPendingPremiumAction() }
+    }
+
+    private func beginMixReplacement() {
+        cancelDeferredPlayback()
+        cancelPendingPremiumAction()
+        mixGeneration &+= 1
+        showStudio = false
+        stopPreview()
+    }
+
     var currentTitle: String {
         if let activeSceneName, !activeSceneName.isEmpty { return activeSceneName }
-        let noise = layers.compactMap { layer -> NoiseKind? in
-            guard case .noise(let kind) = layer.source else { return nil }
-            return kind
-        }.first
-        let ambient = layers.compactMap { layer -> AmbientKind? in
-            guard case .ambient(let kind) = layer.source else { return nil }
-            return kind
-        }.first
-        switch (noise, ambient) {
-        case let (.some(noise), .some(ambient)):
-            return "\(noise.name) · \(ambient.name)"
-        case let (.some(noise), .none):
-            return noise.displayName
-        case let (.none, .some(ambient)):
-            return ambient.name
-        case (.none, .none):
-            return selectedNoise.displayName
-        }
+        let audible = layers.filter(\.isAudible)
+        let sources = (audible.isEmpty ? layers : audible).map(\.source)
+        if sources.isEmpty { return selectedNoise.displayName }
+        if sources.count == 1 { return sources[0].title }
+        return sources.map { source in
+            if case .noise(let kind) = source { return kind.name }
+            return source.title
+        }.joined(separator: " · ")
     }
 
     var activeSceneIdentifier: UUID? { activeSceneID }
@@ -200,27 +281,29 @@ final class AppModel {
     /// intentionally edited in Studio, so they do not make several library
     /// cards look like the primary playing item at the same time.
     var activeLibrarySource: SoundSource? {
-        guard previewingSource == nil, layers.count == 1 else { return nil }
+        guard previewingSource == nil, layers.count == 1, layers[0].isAudible else { return nil }
         return layers.first?.source
     }
 
     var activeAmbient: AmbientKind? {
-        layers.compactMap { layer -> AmbientKind? in
-            guard case .ambient(let kind) = layer.source else { return nil }
+        layers.lazy.compactMap { layer -> AmbientKind? in
+            guard layer.isAudible, case .ambient(let kind) = layer.source else { return nil }
             return kind
-        }.last
+        }.first
     }
 
     /// The preview layer temporarily replaces the engine mix without mutating
     /// the saved scene. Drive visual effects from it so previewing thunder,
     /// ocean, fan, etc. never leaves the previous rain effect on screen.
     var visualAmbient: AmbientKind? {
+        guard let previewingSource else { return activeAmbient }
         if case .ambient(let kind) = previewingSource { return kind }
-        return activeAmbient
+        return nil
     }
 
     var currentSubtitle: String {
-        let sources = layers.map(\.source.title).joined(separator: " · ")
+        let sources = layers.filter(\.isAudible).map(\.source.title).joined(separator: " · ")
+        guard !sources.isEmpty else { return AppLocalization.string("Available offline") }
         return String(format: AppLocalization.string("%@ · Available offline"), sources)
     }
 
@@ -257,18 +340,20 @@ final class AppModel {
     func completeOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind? = nil) {
         previewOnboarding(intent: intent, preferredNoise: preferredNoise)
         hasCompletedOnboarding = true
-        presentVolumeReminderIfNeeded()
         notifySuccess()
     }
 
     func togglePlayback() {
+        cancelDeferredPlayback()
         if previewingSource != nil {
             stopPreview()
             return
         }
-        let willPlay = !audio.isPlaying
+        guard canTogglePlayback else {
+            toastMessage = AppLocalization.string("Unmute or turn up a layer to hear this mix.")
+            return
+        }
         audio.toggle()
-        if willPlay { presentVolumeReminderIfNeeded() }
         notifyImpact()
     }
 
@@ -359,7 +444,12 @@ final class AppModel {
 
     func completePendingPremiumAction() {
         guard let action = pendingPremiumAction else { return }
-        pendingPremiumAction = nil
+        cancelPendingPremiumAction()
+        guard !action.startsPlayback || audio.allowsDeferredPlayback else { return }
+        performPremiumAction(action)
+    }
+
+    private func performPremiumAction(_ action: PremiumAction) {
         switch action {
         case .selectNoise(let kind): applyNoise(kind)
         case .selectAmbient(let kind): applyAmbient(kind)
@@ -373,6 +463,9 @@ final class AppModel {
         case .applyPreset(let preset):
             applyPreset(preset)
             audio.play()
+            if audio.isPlaying {
+                toastMessage = String(format: AppLocalization.string("Playing %@"), preset.name)
+            }
         case .applySoundCharacter(let preset):
             applySoundCharacter(preset)
         case .playScene(let snapshot):
@@ -382,6 +475,22 @@ final class AppModel {
 
     func cancelPendingPremiumAction() {
         pendingPremiumAction = nil
+        paywallWaitingForDismissal = false
+    }
+
+    // Register the action synchronously, then wait only for sheet dismissal.
+    // A pause in the transition can now cancel the request before it appears.
+    func deferPaywallUntilDismissal() {
+        if !showPaywall { pendingPremiumAction = nil }
+        showPaywall = false
+        paywallWaitingForDismissal = true
+    }
+
+    func editorSheetDidDismiss(isPro: Bool) {
+        guard paywallWaitingForDismissal else { return }
+        paywallWaitingForDismissal = false
+        if isPro { completePendingPremiumAction() }
+        else { showPaywall = true }
     }
 
     private func applyNoise(_ kind: NoiseKind) {
@@ -424,6 +533,8 @@ final class AppModel {
     }
 
     private func applyLibrarySource(_ source: SoundSource) {
+        guard !source.isUnavailable else { return }
+        beginMixReplacement()
         activeSceneID = nil
         activeSceneName = nil
         persistActiveSceneIdentity()
@@ -458,38 +569,93 @@ final class AppModel {
     private func addLayer(_ source: SoundSource) {
         guard layers.count < 3 else { return }
         layers.append(.calibrated(source: source, volumeScale: 0.62))
-        syncAudio(playIfNeeded: true)
+        syncAudio(playIfNeeded: false)
     }
 
     private func replaceLayer(id: UUID, source: SoundSource) {
         guard let index = layers.firstIndex(where: { $0.id == id }) else { return }
         layers[index].replaceSourceWithCalibration(source)
         if case .noise(let kind) = source { selectedNoise = kind }
-        syncAudio(playIfNeeded: true)
+        syncAudio(playIfNeeded: false)
     }
 
-    func updateLayers(_ updated: [SoundLayer]) {
+    @discardableResult
+    func updateLayers(_ updated: [SoundLayer], isPro: Bool? = nil) -> [SoundLayer] {
         stopPreview()
-        layers = SoundSceneSafety.normalizedLayers(updated)
+        let normalized = isPro.map {
+            SoundSceneSafety.accessibleLayers(updated, isPro: $0)
+        } ?? SoundSceneSafety.normalizedLayers(updated)
+        guard normalized != layers else { return layers }
+        layers = normalized
         if case .noise(let kind) = layers.first(where: {
             if case .noise = $0.source { true } else { false }
         })?.source {
             selectedNoise = kind
         }
-        syncAudio(playIfNeeded: false)
+        syncAudio(playIfNeeded: false, persistImmediately: false)
+        return layers
+    }
+
+    /// Insertions and Undo share the same source and capacity checks.
+    @discardableResult
+    func insertLayer(_ layer: SoundLayer, at index: Int? = nil, isPro: Bool) -> Bool {
+        guard layers.count < 3 else { return false }
+        guard isPro || (!layer.source.isPro && layers.count < 2) else {
+            pendingPremiumAction = .addLayer(layer.source)
+            showPaywall = true
+            return false
+        }
+        var updated = layers
+        updated.insert(layer, at: min(max(0, index ?? updated.count), updated.count))
+        updateLayers(updated, isPro: isPro)
+        return true
+    }
+
+    func studioSnapshot() -> StudioEditingSnapshot {
+        stopPreview()
+        return StudioEditingSnapshot(
+            mixGeneration: mixGeneration,
+            layers: layers,
+            masterVolume: audio.masterVolume
+        )
+    }
+
+    func restoreStudioSnapshot(_ snapshot: StudioEditingSnapshot, isPro: Bool) {
+        guard isCurrentStudioSnapshot(snapshot) else { return }
+        updateLayers(snapshot.layers, isPro: isPro)
+        audio.masterVolume = snapshot.masterVolume
+        // Cancelling edits restores the mix, not an obsolete playback intent.
+        // A timer, remote pause, or explicit pause may have stopped it meanwhile.
+        flushPendingMixPersistence()
+    }
+
+    func isCurrentStudioSnapshot(_ snapshot: StudioEditingSnapshot) -> Bool {
+        snapshot.mixGeneration == mixGeneration
     }
 
     func playScene(_ snapshot: SoundSceneSnapshot) {
-        stopPreview()
+        guard !snapshot.layers.isEmpty else {
+            toastMessage = AppLocalization.string("Unavailable sound")
+            return
+        }
+        beginMixReplacement()
         activeSceneID = snapshot.id
         activeSceneName = snapshot.name
-        persistActiveSceneIdentity()
         updateLayers(snapshot.layers)
+        mixNeedsPersistence = true
+        flushPendingMixPersistence()
+        persistActiveSceneIdentity()
         audio.masterVolume = SoundSceneSafety.normalizedMasterVolume(snapshot.masterVolume)
         audio.setSceneTitle(snapshot.name)
         syncRemoteSceneQueue()
         selectedTab = .listen
+        guard hasAudibleMix else {
+            audio.pause()
+            toastMessage = AppLocalization.string("Unmute or turn up a layer to hear this mix.")
+            return
+        }
         audio.play()
+        guard audio.isPlaying else { return }
         toastMessage = String(
             format: AppLocalization.string("Playing %@"),
             snapshot.name
@@ -507,30 +673,20 @@ final class AppModel {
 
     func enforceFreeAccessIfNeeded(isEntitlementResolved: Bool, isPro: Bool) {
         guard isEntitlementResolved, !isPro else { return }
-        var normalized = Array(layers.prefix(2)).map { layer -> SoundLayer in
-            var result = layer
-            switch result.source {
-            case .noise(let kind) where kind.isPro:
-                result.source = .noise(.pink)
-            case .ambient(let kind) where kind.isPro:
-                result.source = .ambient(.rain)
-            default:
-                break
-            }
-            return result
-        }
-        if normalized.isEmpty {
-            normalized = ListeningPreset.deepRest.layers
-        }
+        let normalized = SoundSceneSafety.accessibleLayers(layers, isPro: false)
         guard normalized != layers else { return }
         activeSceneID = nil
         activeSceneName = nil
         persistActiveSceneIdentity()
         updateLayers(normalized)
+        flushPendingMixPersistence()
         toastMessage = AppLocalization.string("Pro sounds were replaced with free sounds because Drift Pro is not active.")
     }
 
     func markSceneActive(id: UUID, name: String) {
+        guard !layers.isEmpty else { return }
+        mixNeedsPersistence = true
+        flushPendingMixPersistence()
         activeSceneID = id
         activeSceneName = name
         persistActiveSceneIdentity()
@@ -538,7 +694,11 @@ final class AppModel {
         syncRemoteSceneQueue()
     }
 
-    func sceneWasDeleted(id: UUID) {
+    func deleteScene(id: UUID, commit: () -> Bool) {
+        guard commit() else { return }
+        if case .playScene(let pending) = pendingPremiumAction, pending.id == id {
+            cancelPendingPremiumAction()
+        }
         guard activeSceneID == id else { return }
         activeSceneID = nil
         activeSceneName = nil
@@ -548,7 +708,7 @@ final class AppModel {
     }
 
     func applyPreset(_ preset: ListeningPreset) {
-        stopPreview()
+        beginMixReplacement()
         activeSceneID = nil
         activeSceneName = nil
         persistActiveSceneIdentity()
@@ -581,7 +741,6 @@ final class AppModel {
         case .clockTime:
             startTimer(endingAt: routine.nextEndDate(), fadeMinutes: safeFade)
         }
-        audio.play()
     }
 
     private func previewTitle(_ source: SoundSource) -> String {
@@ -590,65 +749,59 @@ final class AppModel {
 
     func previewLockedSource(_ source: SoundSource, durationSeconds: Double = 30) {
         guard source.isPro else { return }
+        cancelDeferredPlayback()
+        // An edit from a previous paywall must not replace the audio under
+        // this preview while its countdown is still visible.
+        cancelPendingPremiumAction()
         if previewingSource == source {
             stopPreview()
             return
         }
         stopPreview()
         previewRestoreWasPlaying = audio.isPlaying
-        previewRestoreGain = audio.currentRuntimeGain
-        previewTimerWasActive = sleepTimer.isActive
-        previewTimerCompletionCount = sleepTimer.completionCount
+        previewRestoreGain = sleepTimer.isActive ? 1 : audio.currentRuntimeGain
         previewingSource = source
-        let previewLayer: SoundLayer
-        if case .ambient(let kind) = source {
-            previewLayer = SoundLayer(
-                source: source,
-                volume: kind.previewVolume,
-                tone: kind.defaultTone,
-                warmth: kind.defaultWarmth,
-                width: 0.74
-            )
-        } else if case .noise(let kind) = source {
-            previewLayer = SoundLayer(
-                source: source,
-                volume: kind.mixVolume,
-                tone: kind.defaultTone,
-                warmth: kind.defaultWarmth,
-                width: kind.defaultWidth
-            )
-        } else {
-            previewLayer = SoundLayer(source: source, volume: 0.56, tone: 0.5, warmth: 0.5, width: 0.62)
-        }
-        audio.setScene(
-            title: previewTitle(source),
-            layers: [previewLayer]
-        )
+        // Preview at the same level and tone as the unlocked source.
+        audio.setScene(title: previewTitle(source), layers: [.calibrated(source: source)])
         audio.play()
+        guard audio.isPlaying else {
+            restoreMixAfterPreview()
+            return
+        }
 
-        let duration = max(0.1, durationSeconds)
+        let duration = min(30, max(0.1, durationSeconds))
+        previewEndsAt = Date().addingTimeInterval(duration)
         let fadeDuration = min(1, duration * 0.3)
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: .seconds(duration))
+        previewFadeDuration = fadeDuration
+        previewDeadline = deadline
         previewTask = Task { @MainActor [weak self] in
-            let preFade = max(0, duration - fadeDuration)
-            try? await Task.sleep(nanoseconds: UInt64(preFade * 1_000_000_000))
-            guard let self, !Task.isCancelled else { return }
+            // Absolute wake times keep a suspended app from playing an extra
+            // second of preview when its deadline has already passed.
             let steps = 12
-            for step in 1...steps {
-                guard !Task.isCancelled else { return }
-                audio.setRuntimeGain(previewRestoreGain * (1 - Double(step) / Double(steps)))
-                try? await Task.sleep(
-                    nanoseconds: UInt64((fadeDuration / Double(steps)) * 1_000_000_000)
-                )
+            for step in 1..<steps {
+                let remaining = fadeDuration * Double(steps - step) / Double(steps)
+                try? await clock.sleep(until: deadline.advanced(by: .seconds(-remaining)))
+                guard !Task.isCancelled, let self else { return }
+                if clock.now >= deadline { break }
+                applyRuntimeGain()
             }
+            try? await clock.sleep(until: deadline)
             guard !Task.isCancelled else { return }
-            finishPreview()
+            self?.stopPreview()
         }
     }
 
     func stopPreview() {
         guard previewingSource != nil else { return }
-        previewTask?.cancel()
-        finishPreview()
+        if !previewRestoreWasPlaying {
+            // The preview started the engine. Pausing also restores the mix
+            // through onPlaybackIntentCancelled, even during an interruption.
+            audio.pause()
+        } else {
+            restoreMixAfterPreview()
+        }
     }
 
     func updateRemoteScenes(_ snapshots: [SoundSceneSnapshot]) {
@@ -661,28 +814,25 @@ final class AppModel {
         availableScenes: [SoundSceneSnapshot] = []
     ) {
         guard let request = ShortcutRequestStore.takePendingRequest() else { return }
+        cancelDeferredPlayback()
+        cancelPendingPremiumAction()
         let action: PremiumAction
-        let displayName: String
         switch request {
         case .preset(let preset):
             action = .applyPreset(preset)
-            displayName = preset.name
         case .savedScene(let id):
             guard let snapshot = availableScenes.first(where: { $0.id == id }) else {
                 toastMessage = AppLocalization.string("That saved scene is no longer available.")
                 return
             }
             action = .playScene(snapshot)
-            displayName = snapshot.name
         }
         guard isPro else {
             pendingPremiumAction = action
             showPaywall = true
             return
         }
-        pendingPremiumAction = action
-        completePendingPremiumAction()
-        toastMessage = String(format: AppLocalization.string("Playing %@"), displayName)
+        performPremiumAction(action)
     }
 
     func handleSystemControlURL(_ url: URL, isPro: Bool) {
@@ -695,31 +845,37 @@ final class AppModel {
         DiagnosticLog.shared.record("control.scene_requested preset=\(preset.rawValue)")
         requestPreset(preset, isPro: isPro)
         selectedTab = .listen
-        toastMessage = String(format: AppLocalization.string("Playing %@"), preset.name)
+        if audio.isPlaying && pendingPremiumAction == nil {
+            toastMessage = String(format: AppLocalization.string("Playing %@"), preset.name)
+        }
     }
 
-    private func finishPreview() {
+    private func restoreMixAfterPreview() {
+        guard previewingSource != nil else { return }
+        previewTask?.cancel()
         previewTask = nil
+        previewDeadline = nil
+        previewEndsAt = nil
         previewingSource = nil
+        // Never send Play or Pause here. The engine may have just stopped
+        // because headphones were removed or a remote command was received.
         audio.setScene(title: currentTitle, layers: layers)
-        if sleepTimer.completionCount > previewTimerCompletionCount {
-            // The timer owns the final stop. A preview that outlives it must
-            // never resurrect playback after its own fade completes.
-            audio.resetRuntimeGain()
-            audio.pause()
+        applyRuntimeGain()
+        previewRestoreGain = 1
+    }
+
+    // Timer ticks and the faster preview fade share one gain envelope.
+    // Neither writer can raise the volume above the other's current level.
+    private func applyRuntimeGain(timerGain: Double? = nil) {
+        let base = timerGain ?? (sleepTimer.isActive ? sleepTimer.currentFadeGain : previewRestoreGain)
+        guard let previewDeadline else {
+            audio.setRuntimeGain(base)
             return
         }
-        if sleepTimer.isActive {
-            // Timer progress may have changed throughout the preview. Restore
-            // its current gain rather than the stale value captured at start.
-            audio.setRuntimeGain(sleepTimer.currentFadeGain)
-        } else if previewTimerWasActive {
-            // The listener cancelled the timer while previewing.
-            audio.resetRuntimeGain()
-        } else {
-            audio.setRuntimeGain(previewRestoreGain)
-        }
-        if previewRestoreWasPlaying { audio.play() } else { audio.pause() }
+        // A recovery callback may run before the next scheduled fade step.
+        let remaining = ContinuousClock.now.duration(to: previewDeadline)
+        let previewGain = min(1, max(0, remaining / .seconds(previewFadeDuration)))
+        audio.setRuntimeGain(base * previewGain)
     }
 
     func playRemoteScene(offset: Int) {
@@ -733,11 +889,11 @@ final class AppModel {
 
     private func persistActiveSceneIdentity() {
         if let activeSceneID, let activeSceneName {
-            UserDefaults.standard.set(activeSceneID.uuidString, forKey: Keys.activeSceneID)
-            UserDefaults.standard.set(activeSceneName, forKey: Keys.activeSceneName)
+            defaults.set(activeSceneID.uuidString, forKey: Keys.activeSceneID)
+            defaults.set(activeSceneName, forKey: Keys.activeSceneName)
         } else {
-            UserDefaults.standard.removeObject(forKey: Keys.activeSceneID)
-            UserDefaults.standard.removeObject(forKey: Keys.activeSceneName)
+            defaults.removeObject(forKey: Keys.activeSceneID)
+            defaults.removeObject(forKey: Keys.activeSceneName)
         }
     }
 
@@ -752,20 +908,12 @@ final class AppModel {
         guard startPlaybackForTimerIfNeeded() else { return }
         rememberTimerRoutine(.duration(minutes: minutes, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record("timer.started duration=\(minutes) fade=\(fadeMinutes)")
-        sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes) { [weak self] progress in
-            guard let self else { return }
-            audio.setRuntimeGain(progress)
-            audio.setTimerPresentation(
-                remainingText: sleepTimer.remainingText,
-                endDate: sleepTimer.endDate,
-                fadeMinutes: sleepTimer.fadeMinutes
-            )
+        sleepTimer.start(minutes: minutes, fadeMinutes: fadeMinutes, onTick: { [weak self] in
+            self?.updateTimerPresentation()
+        }) { [weak self] progress in
+            self?.applyRuntimeGain(timerGain: progress)
         } onFinish: { [weak self] in
-            guard let self else { return }
-            audio.pause()
-            audio.resetRuntimeGain()
-            audio.setTimerPresentation(remainingText: nil)
-            DiagnosticLog.shared.record("timer.ended")
+            self?.finishTimer()
         }
         showTimer = false
         toastMessage = String(
@@ -776,25 +924,19 @@ final class AppModel {
     }
 
     func startTimer(endingAt endDate: Date, fadeMinutes: Int) {
+        // A pending purchase can resolve after the requested stop time.
+        guard endDate > .now else { return }
         guard startPlaybackForTimerIfNeeded() else { return }
         rememberTimerRoutine(.clockTime(endDate, fadeMinutes: fadeMinutes))
         DiagnosticLog.shared.record(
             "timer.started target=\(endDate.timeIntervalSince1970) fade=\(fadeMinutes)"
         )
-        sleepTimer.start(until: endDate, fadeMinutes: fadeMinutes) { [weak self] progress in
-            guard let self else { return }
-            audio.setRuntimeGain(progress)
-            audio.setTimerPresentation(
-                remainingText: sleepTimer.remainingText,
-                endDate: sleepTimer.endDate,
-                fadeMinutes: sleepTimer.fadeMinutes
-            )
+        sleepTimer.start(until: endDate, fadeMinutes: fadeMinutes, onTick: { [weak self] in
+            self?.updateTimerPresentation()
+        }) { [weak self] progress in
+            self?.applyRuntimeGain(timerGain: progress)
         } onFinish: { [weak self] in
-            guard let self else { return }
-            audio.pause()
-            audio.resetRuntimeGain()
-            audio.setTimerPresentation(remainingText: nil)
-            DiagnosticLog.shared.record("timer.ended")
+            self?.finishTimer()
         }
         showTimer = false
         toastMessage = String(
@@ -805,14 +947,29 @@ final class AppModel {
     }
 
     func cancelTimer() {
+        cancelDeferredPlayback()
         DiagnosticLog.shared.record("timer.cancelled")
         sleepTimer.cancel { [weak self] in
-            self?.audio.resetRuntimeGain()
+            self?.applyRuntimeGain(timerGain: 1)
             self?.audio.setTimerPresentation(remainingText: nil)
         }
     }
 
+    private func finishTimer(afterRestore: Bool = false) {
+        audio.pause()
+        audio.resetRuntimeGain()
+        audio.setTimerPresentation(remainingText: nil)
+        DiagnosticLog.shared.record(afterRestore ? "timer.ended_after_restore" : "timer.ended")
+    }
+
     private func startPlaybackForTimerIfNeeded() -> Bool {
+        cancelDeferredPlayback()
+        guard hasAudibleMix else {
+            toastMessage = AppLocalization.string("Unmute or turn up a layer to hear this mix.")
+            return false
+        }
+        // A timer takes over playback, even if the preview began from pause.
+        restoreMixAfterPreview()
         guard !audio.isPlaying else { return true }
         audio.play()
         guard audio.isPlaying else {
@@ -820,24 +977,53 @@ final class AppModel {
                 ?? AppLocalization.string("Unable to start audio. Please try again.")
             return false
         }
-        presentVolumeReminderIfNeeded()
         return true
     }
 
     private func rememberTimerRoutine(_ routine: TimerRoutine) {
         lastTimerRoutine = routine
         if let data = try? JSONEncoder().encode(routine) {
-            UserDefaults.standard.set(data, forKey: Keys.lastTimerRoutine)
+            defaults.set(data, forKey: Keys.lastTimerRoutine)
         }
     }
 
-    private func syncAudio(playIfNeeded: Bool) {
-        if let data = try? JSONEncoder().encode(layers) {
-            UserDefaults.standard.set(data, forKey: Keys.layers)
+    private func updateTimerPresentation() {
+        audio.setTimerPresentation(
+            remainingText: sleepTimer.isActive ? sleepTimer.remainingText : nil,
+            endDate: sleepTimer.endDate,
+            fadeMinutes: sleepTimer.fadeMinutes
+        )
+    }
+
+    private func syncAudio(playIfNeeded: Bool, persistImmediately: Bool = true) {
+        cancelPendingPremiumAction()
+        launchPlaybackPending = false
+        mixNeedsPersistence = true
+        mixPersistenceTask?.cancel()
+        if persistImmediately {
+            flushPendingMixPersistence()
+        } else {
+            // Slider changes still reach the engine immediately. Coalesce the
+            // JSON/defaults write until the controls settle or the app leaves.
+            mixPersistenceTask = Task { @MainActor [weak self] in
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                self?.flushPendingMixPersistence()
+            }
         }
         audio.setScene(title: currentTitle, layers: layers)
         syncRemoteSceneQueue()
-        if playIfNeeded || audio.isPlaying { audio.play() }
+        if playIfNeeded && hasAudibleMix { audio.play() }
+    }
+
+    func flushPendingMixPersistence() {
+        mixPersistenceTask?.cancel()
+        mixPersistenceTask = nil
+        // The editor temporarily allows zero layers, but that is not a
+        // restorable mix. Retain the last complete sound and its identity.
+        guard mixNeedsPersistence, !layers.isEmpty,
+              let data = try? JSONEncoder().encode(layers) else { return }
+        defaults.set(data, forKey: Keys.layers)
+        mixNeedsPersistence = false
     }
 
     func notifySuccess() {
@@ -851,10 +1037,10 @@ final class AppModel {
     }
 
     private func presentVolumeReminderIfNeeded() {
-        guard volumeReminderEnabled,
-              !UserDefaults.standard.bool(forKey: Keys.didShowVolumeReminder) else { return }
-        UserDefaults.standard.set(true, forKey: Keys.didShowVolumeReminder)
-        toastMessage = AppLocalization.string("Keep the volume at a comfortable level")
+        guard audio.output.isPersonal, audio.isPlaying, volumeReminderEnabled,
+              !defaults.bool(forKey: Keys.didShowVolumeReminder) else { return }
+        defaults.set(true, forKey: Keys.didShowVolumeReminder)
+        showingHeadphoneReminder = true
     }
 
     private enum Keys {
@@ -864,12 +1050,18 @@ final class AppModel {
         static let layers = "drift.layers"
         static let haptics = "drift.experience.haptics"
         static let volumeReminder = "drift.experience.volumeReminder"
-        static let didShowVolumeReminder = "drift.experience.didShowVolumeReminder"
+        static let didShowVolumeReminder = "drift.experience.didShowHeadphoneVolumeReminder"
         static let autoPlayOnLaunch = "drift.playback.autoPlayOnLaunch"
         static let activeSceneID = "drift.scene.activeID"
         static let activeSceneName = "drift.scene.activeName"
         static let lastTimerRoutine = "drift.timer.lastRoutine"
     }
+}
+
+struct StudioEditingSnapshot {
+    let mixGeneration: Int
+    let layers: [SoundLayer]
+    let masterVolume: Double
 }
 
 struct TimerRoutine: Codable, Equatable {
@@ -937,6 +1129,14 @@ enum PremiumAction: Equatable {
     case applyPreset(ListeningPreset)
     case applySoundCharacter(SoundCharacterPreset)
     case playScene(SoundSceneSnapshot)
+
+    var startsPlayback: Bool {
+        switch self {
+        case .addLayer, .replaceLayer, .applySoundCharacter: false
+        case .selectNoise, .selectAmbient, .selectLibrarySource, .startTimer,
+             .startTimerAt, .applyPreset, .playScene: true
+        }
+    }
 }
 
 enum ListeningPreset: String, CaseIterable, Identifiable {
@@ -958,7 +1158,7 @@ enum ListeningPreset: String, CaseIterable, Identifiable {
         switch self {
         case .deepRest: AppLocalization.string("Brown · Rain")
         case .softFocus: AppLocalization.string("Pink · Rain")
-        case .quietCabin: AppLocalization.string("White Noise")
+        case .quietCabin: AppLocalization.string("Brown · White")
         }
     }
 
@@ -986,7 +1186,9 @@ enum ListeningPreset: String, CaseIterable, Identifiable {
             ]
         case .quietCabin:
             [
-                SoundLayer(source: .noise(.white), volume: 0.58, tone: 0.38, warmth: 0.62, width: 0.34)
+                // Combine a centered engine bed with wide, soft airflow.
+                SoundLayer(source: .noise(.brown), volume: 0.50, tone: 0.28, warmth: 0.58, width: 0.22),
+                SoundLayer(source: .noise(.white), volume: 0.34, tone: 0.24, warmth: 0.66, width: 0.62)
             ]
         }
     }
@@ -1000,6 +1202,11 @@ enum ShortcutRequestStore {
 
     private static let presetKey = "drift.shortcut.pendingPreset"
     private static let sceneKey = "drift.shortcut.pendingScene"
+
+    static var hasPendingRequest: Bool {
+        UserDefaults.standard.string(forKey: presetKey) != nil
+            || UserDefaults.standard.string(forKey: sceneKey) != nil
+    }
 
     static func request(_ preset: ListeningPreset) {
         UserDefaults.standard.removeObject(forKey: sceneKey)

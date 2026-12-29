@@ -2,46 +2,33 @@
 
 set -eu
 
-project_root=${SRCROOT:-$(pwd)}
-manifest="$project_root/Product/Audio-Generation-Manifest.json"
-audio_root="$project_root/DriftNoise/AudioSamples"
+# Compare each file with its own final digest. A field-source hash anywhere in
+# the manifest must not be enough to accept a stale or swapped master.
+cd "${SRCROOT:-$(pwd)}"
+/usr/bin/ruby -rjson -rdigest - <<'RUBY'
+manifest = JSON.parse(File.read("Product/Audio-Generation-Manifest.json"))
+generators = manifest.fetch("generators")
+unless generators.map { |g| g.fetch("id") }.sort == %w[blue brown green grey pink white] &&
+       generators.all? { |g| g["family"] == "noise" && g["implementationVersion"] == 2 }
+  abort "error: Incomplete noise generator registration"
+end
 
-if [ ! -f "$manifest" ]; then
-  echo "error: Missing audio provenance manifest: $manifest"
-  exit 1
-fi
+expected = %w[rain thunder ocean wind summer_night forest_stream campfire forest_morning
+              fan train cabin air_conditioner quiet_cafe warm_laundry]
+assets = manifest.fetch("recordedAssets")
+abort "error: Incorrect scene list" unless assets.map { |a| a.fetch("id") }.sort == expected.sort
+assets.each do |a|
+  path = "DriftNoise/AudioSamples/#{a.fetch('id')}.m4a"
+  unless a["file"] == path && File.file?(path) && Digest::SHA256.file(path).hexdigest == a["processedSHA256"]
+    abort "error: Missing or changed scene master: #{path}"
+  end
+  unless a["fieldRecordingLicense"] == "CC0-1.0" && a["sourceURL"].to_s.start_with?("https://freesound.org/") &&
+         %w[fieldRecordingSHA256 generatedWAVSHA256 sourcePreviewSHA256].all? { |key| /\A[a-f0-9]{64}\z/.match?(a[key].to_s) }
+    abort "error: Incomplete audio provenance: #{path}"
+  end
+end
 
-/usr/bin/plutil -convert xml1 -o /dev/null "$manifest"
-
-for generator in white pink brown green grey blue; do
-  if ! /usr/bin/grep -q "\"$generator\"" "$manifest"; then
-    echo "error: Audio manifest is missing procedural generator '$generator'"
-    exit 1
-  fi
-done
-
-expected_files="rain.m4a thunder.m4a ocean.m4a wind.m4a summer_night.m4a forest_stream.m4a campfire.m4a forest_morning.m4a fan.m4a train.m4a cabin.m4a air_conditioner.m4a quiet_cafe.m4a warm_laundry.m4a"
-for filename in $expected_files; do
-  path="$audio_root/$filename"
-  if [ ! -f "$path" ]; then
-    echo "error: Missing registered ambient audio: $path"
-    exit 1
-  fi
-  digest=$(/usr/bin/shasum -a 256 "$path" | /usr/bin/awk '{print $1}')
-  if ! /usr/bin/grep -q "$digest" "$manifest"; then
-    echo "error: Ambient audio hash is not registered or changed: $filename ($digest)"
-    exit 1
-  fi
-done
-
-audio_count=$(/usr/bin/find "$project_root/DriftNoise" -type f \( \
-  -iname '*.wav' -o -iname '*.caf' -o -iname '*.aif' -o -iname '*.aiff' \
-  -o -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.aac' \
-\) -print | /usr/bin/wc -l | /usr/bin/tr -d ' ')
-
-if [ "$audio_count" -ne 14 ]; then
-  echo "error: Expected exactly 14 registered ambient files; found $audio_count"
-  exit 1
-fi
-
-echo "Validated 6 procedural generators and 14 hash-registered CC0 ambient recordings."
+files = Dir.glob("DriftNoise/**/*", File::FNM_DOTMATCH).grep(/\.(wav|caf|aiff?|mp3|m4a|aac|flac|ogg)$/i)
+abort "error: Undeclared audio resource" unless files.sort == assets.map { |a| a["file"] }.sort
+puts "Validated 6 procedural generators and 14 field recording + Sound mixes."
+RUBY

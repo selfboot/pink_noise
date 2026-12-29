@@ -87,10 +87,10 @@ for start_second in 0 25 50 75; do
 done
 
 printf 'Campfire smoothness/dropout and thunder-rumble cadence checks passed.\n'
-for name in air_conditioner quiet_cafe warm_laundry; do
-  if ffmpeg -hide_banner -nostats -i "${AUDIO_DIR}/${name}.m4a" \
-    -af 'silencedetect=noise=-48dB:d=0.15' -f null - 2>&1 \
-    | grep -q 'silence_start'; then
+for name in "${files[@]}"; do
+  silence="$(ffmpeg -hide_banner -nostats -i "${AUDIO_DIR}/${name}.m4a" \
+    -af 'silencedetect=noise=-48dB:d=0.15' -f null - 2>&1)"
+  if [[ "$silence" == *silence_start* ]]; then
     printf '%s contains a perceptible short dropout\n' "${name}" >&2
     exit 1
   fi
@@ -113,5 +113,5 @@ for name in air_conditioner quiet_cafe warm_laundry; do
     "${name}" "${head_rms}" "${tail_rms}"
 done
 
-printf 'First-batch place recordings contain no perceptible short dropouts and have compatible loop endpoints.\n'
-printf 'Validated 14 conservative 48 kHz stereo AAC-LC recordings for bitrate, duration, loudness and true peak.\n'
+printf 'Scene masters contain no perceptible short dropouts and have compatible loop endpoints.\n'
+printf 'Validated 14 offline 48 kHz stereo AAC-LC masters for bitrate, duration, loudness and true peak.\n'

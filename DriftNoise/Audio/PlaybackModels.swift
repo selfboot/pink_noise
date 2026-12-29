@@ -1,19 +1,49 @@
 import AVFoundation
 import Foundation
 
+enum PlaybackOutput: Equatable {
+    case local, headphones, bluetooth, airPlay
+
+    init(ports: [AVAudioSession.Port]) {
+        if ports.contains(.airPlay) { self = .airPlay }
+        else if ports.contains(.builtInSpeaker) { self = .local }
+        else if ports.contains(where: AudioRoutePolicy.isBluetoothOutput) {
+            self = .bluetooth
+        } else if ports.contains(where: AudioRoutePolicy.isPersonalAudioOutput) {
+            self = .headphones
+        } else {
+            self = .local
+        }
+    }
+
+    var isPersonal: Bool { self == .headphones || self == .bluetooth }
+
+    func symbol(volume: Double) -> String {
+        switch self {
+        case .local: volume < 0.5 ? "speaker.wave.1.fill" : "speaker.wave.2.fill"
+        case .headphones, .bluetooth: "headphones"
+        case .airPlay: "airplayaudio"
+        }
+    }
+}
+
 enum AudioRoutePolicy {
     /// Ambient sound is commonly expected to keep a sleep/focus session alive
     /// when Bluetooth disappears. Privacy-conscious listeners can still opt in
     /// to pausing from Playback settings.
     static let pauseOnDisconnectByDefault = false
 
-    static func isPersonalAudioOutput(_ port: AVAudioSession.Port) -> Bool {
+    static func isBluetoothOutput(_ port: AVAudioSession.Port) -> Bool {
         switch port {
-        case .headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio:
+        case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE:
             true
         default:
             false
         }
+    }
+
+    static func isPersonalAudioOutput(_ port: AVAudioSession.Port) -> Bool {
+        port == .headphones || port == .usbAudio || isBluetoothOutput(port)
     }
 
     static func removedPersonalAudioOutput(_ outputs: [AVAudioSession.Port]) -> Bool {
@@ -92,6 +122,14 @@ struct NowPlayingPresentation: Equatable {
     /// remaining time is glanceable without opening Drift.
     var lockScreenSubtitle: String { timerSummary ?? sourceSummary }
 
+    static func coverSource(for layers: [SoundLayer]) -> SoundSource? {
+        let audible = layers.lazy.filter(\.isAudible)
+        return audible.first { layer in
+            if case .ambient = layer.source { return true }
+            return false
+        }?.source ?? audible.first?.source
+    }
+
     static func make(
         sceneTitle: String,
         layers: [SoundLayer],
@@ -99,15 +137,11 @@ struct NowPlayingPresentation: Equatable {
         queueCount: Int,
         queueIndex: Int?
     ) -> NowPlayingPresentation? {
-        let audible = layers.filter { !$0.isMuted && !$0.source.isUnavailable }
-        guard let artworkSource = audible.compactMap({ layer -> SoundSource? in
-            if case .ambient = layer.source { return layer.source }
-            return nil
-        }).first ?? audible.first?.source else { return nil }
+        guard let artworkSource = coverSource(for: layers) else { return nil }
 
         return NowPlayingPresentation(
             title: sceneTitle,
-            sourceSummary: audible.prefix(3).map(\.source.title).joined(separator: " · "),
+            sourceSummary: layers.lazy.filter(\.isAudible).prefix(3).map(\.source.title).joined(separator: " · "),
             timerSummary: timerSummary,
             artworkSource: artworkSource,
             queueCount: max(0, queueCount),

@@ -3,20 +3,19 @@ import SwiftUI
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var restoreResult: RestoreResult?
+    @State private var canRetryPendingPurchase = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 HStack {
                     RoundIconButton(symbol: "xmark", label: AppLocalization.string("Close")) {
-                        guard purchases.purchaseState != .purchasing else { return }
-                        if purchases.purchaseState != .pending {
-                            model.cancelPendingPremiumAction()
-                        }
                         dismiss()
                     }
+                    .disabled(purchases.storeOperation != nil)
                     .accessibilityIdentifier("paywall.close")
                     Spacer()
                     Text("DRIFT PRO")
@@ -72,12 +71,38 @@ struct PaywallView: View {
                         .font(.caption)
                         .foregroundStyle(DriftTheme.amber)
                         .padding(.top, 12)
+                } else if canRetryPendingPurchase {
+                    Text("Pro is not active yet. If approval is still pending, wait before trying again.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                }
+
+                if purchases.isConfigured, purchases.lifetimePackage == nil, !purchases.isPro {
+                    if purchases.isLoadingOfferings {
+                        ProgressView(AppLocalization.string("Loading price…"))
+                            .font(.caption)
+                            .padding(.top, 12)
+                    } else {
+                        Button("Retry loading purchase options") {
+                            Task {
+                                await purchases.loadOfferings()
+                                await purchases.refreshStatus()
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(purchases.storeOperation != nil)
+                        .padding(.top, 12)
+                        .accessibilityIdentifier("paywall.retryOfferings")
+                    }
                 }
 
                 DriftPrimaryButton(
                     title: purchaseButtonTitle,
-                    isLoading: purchases.isLoading,
+                    isLoading: purchases.isPurchasing,
                     disabled: purchases.isPro
+                        || purchases.isLoading
                         || purchases.purchaseState == .pending
                         || !purchases.isConfigured
                         || purchases.lifetimePackage == nil
@@ -97,10 +122,37 @@ struct PaywallView: View {
                 }
                 .padding(.top, 14)
 
-                HStack(spacing: 18) {
-                    Button("Restore") {
-                        Task { restoreResult = await purchases.restore() }
+                if purchases.purchaseState == .pending {
+                    Button {
+                        Task {
+                            await purchases.refreshStatus(recheckPending: true)
+                            if purchases.isPro { dismiss() }
+                        }
+                    } label: {
+                        HStack {
+                            if purchases.statusRefreshInProgress { ProgressView() }
+                            Text("Check purchase status")
+                        }
+                        .font(.subheadline.weight(.medium))
+                        .frame(minHeight: 44)
                     }
+                    .disabled(purchases.statusRefreshInProgress || purchases.storeOperation != nil)
+                    .accessibilityIdentifier("paywall.checkPurchaseStatus")
+                }
+
+                HStack(spacing: 18) {
+                    Button {
+                        Task { restoreResult = await purchases.restore() }
+                    } label: {
+                        if purchases.isRestoring {
+                            ProgressView()
+                        } else {
+                            Text("Restore")
+                        }
+                    }
+                    .accessibilityLabel(AppLocalization.string("Restore purchases"))
+                    .disabled(!purchases.isConfigured || purchases.isLoading)
+                    .accessibilityIdentifier("paywall.restore")
                     Link("Privacy", destination: URL(string: "https://github.com/selfboot/pink_noise/blob/main/PRIVACY.md")!)
                     Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                 }
@@ -116,10 +168,18 @@ struct PaywallView: View {
         .scrollIndicators(.hidden)
         .driftBackground()
         .accessibilityIdentifier("paywall.screen")
-        .interactiveDismissDisabled(purchases.purchaseState == .purchasing)
+        .interactiveDismissDisabled(purchases.storeOperation != nil)
+        .onChange(of: purchases.purchaseState) { previous, current in
+            canRetryPendingPurchase = previous == .pending && current == .idle
+        }
         .task {
             if purchases.isConfigured, purchases.lifetimePackage == nil {
                 await purchases.loadOfferings()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, purchases.isConfigured, purchases.lifetimePackage == nil {
+                Task { await purchases.loadOfferings() }
             }
         }
         .alert("Restore purchases", isPresented: Binding(
@@ -135,6 +195,7 @@ struct PaywallView: View {
     private var purchaseButtonTitle: String {
         if purchases.isPro { return AppLocalization.string("Drift Pro is unlocked") }
         if purchases.purchaseState == .pending { return AppLocalization.string("Purchase pending") }
+        if canRetryPendingPurchase { return AppLocalization.string("Retry purchase") }
         return AppLocalization.string("Unlock Drift Pro")
     }
 

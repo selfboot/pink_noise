@@ -398,7 +398,3 @@
 "Couldn’t connect to the store. Check your internet connection and try again." = "ストアに接続できませんでした。インターネット接続を確認して、もう一度お試しください。";
 "In-app purchases are restricted. Check your device and account settings." = "アプリ内課金が制限されています。デバイスとアカウントの設定をご確認ください。";
 "You’ve already purchased Pro. Try restoring your purchase to unlock it." = "Proは購入済みです。購入を復元して、Proを有効にしてください。";
-"A small library, shaped for how you want to feel." = "今の気分に合う音を見つけましょう。";
-"Your quiet places, ready when you are." = "お気に入りの音で、いつでもほっとひと息。";
-"Noise colors are synthesized on your device. Nature and place sounds use bundled CC0 field recordings, so every sound remains available offline." = "カラーノイズはデバイス上で合成しています。自然音や環境音には、アプリに収録したCC0のフィールド録音を使用しています。すべての音をオフラインで再生できます。";
-"Source: %@ · License: CC0 1.0" = "音源：%@ · ライセンス：CC0 1.0";

@@ -3,84 +3,196 @@ import SwiftUI
 struct ListenView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var purchases: PurchaseManager
+    @State private var showSave = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        player(in: geometry.size)
+                        quickListeningControls(proxy)
+                        SectionHeader(title: AppLocalization.string("For tonight"), actionTitle: AppLocalization.string("See all")) {
+                            model.selectedTab = .sounds
+                        }
+                        .padding(.top, 24)
+                        .padding(.bottom, 12)
 
-                VStack(spacing: 22) {
-                    FrequencyOrb(
-                        isPlaying: model.audio.isPlaying,
-                        size: dynamicTypeSize.isAccessibilitySize ? 180 : 270
-                    )
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
-
-                secondaryControls
-
-                quickListeningControls
-                    .padding(.top, 12)
-
-                SectionHeader(title: AppLocalization.string("For tonight"), actionTitle: AppLocalization.string("See all")) {
-                    model.selectedTab = .sounds
-                }
-                .padding(.top, 28)
-                .padding(.bottom, 12)
-
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(spacing: 10) { presetButtons }
-                    } else {
-                        HStack(spacing: 10) { presetButtons }
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(spacing: 10) { presetButtons(proxy) }
+                        } else {
+                            HStack(spacing: 10) { presetButtons(proxy) }
+                        }
                     }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 620)
+                    .frame(maxWidth: .infinity)
                 }
+                .scrollIndicators(.hidden)
+                .accessibilityIdentifier("listen.screen")
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 18)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
-        .driftPageSafeArea()
-        .driftBackground()
-        .accessibilityIdentifier("listen.screen")
+        .sceneSaveDialog(isPresented: $showSave)
+        .background {
+            RadialGradient(
+                colors: colorScheme == .dark
+                    ? [Color(red: 0.20, green: 0.13, blue: 0.22), DriftTheme.background]
+                    : [Color(red: 1, green: 0.92, blue: 0.94), DriftTheme.background],
+                center: UnitPoint(x: 0.5, y: 0.35), startRadius: 0, endRadius: 460
+            )
+            .ignoresSafeArea()
+        }
     }
 
-    private var quickListeningControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(AppLocalization.string("SOUND CHARACTER"))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if !purchases.isPro {
-                    Label("PRO", systemImage: "lock.fill")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(DriftTheme.violet)
-                }
-            }
+    private func player(in available: CGSize) -> some View {
+        let compact = available.height < 600
+        let size = dynamicTypeSize.isAccessibilitySize ? 148 :
+            min(490, available.width - 20, max(144, available.height - 336))
+        let info = ListeningInfo(model: model)
 
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(spacing: 8) { soundCharacterButtons }
-                } else {
-                    HStack(spacing: 8) { soundCharacterButtons }
+        return VStack(spacing: 0) {
+            header
+            Spacer(minLength: 0)
+            Button(action: model.togglePlayback) {
+                FrequencyOrb(isPlaying: model.audio.isPlaying, size: size, kind: info.color)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, -24)
+            .accessibilityLabel(AppLocalization.string(model.audio.isPlaying ? "Pause" : "Play"))
+            .accessibilityValue(info.title)
+            .accessibilityIdentifier("listen.artwork")
+            .disabled(!model.canTogglePlayback)
+
+            VStack(spacing: 7) {
+                Text(info.title)
+                    .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(info.detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("listen.nowPlaying")
+
+            DriftMasterVolumeSlider(identifier: "listen.masterVolume", compact: true)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, compact ? 0 : 12)
+                .padding(.top, compact ? 8 : 24)
+                .padding(.bottom, compact ? 8 : 18)
+
+            transport(title: info.title, size: compact ? 68 : 80)
+                .id("listen.transport")
+            Spacer(minLength: compact ? 14 : 36)
+        }
+        .frame(minHeight: available.height)
+    }
+
+    private var header: some View {
+        HStack(spacing: 4) {
+            HStack(spacing: 2.5) {
+                ForEach([6, 14, 21, 13, 8, 5], id: \.self) { height in
+                    Capsule().frame(width: 2.8, height: CGFloat(height))
                 }
             }
+            .foregroundStyle(DriftTheme.accent)
+            .rotationEffect(.degrees(-12))
+            .transformEffect(CGAffineTransform(a: 1, b: 0, c: -0.44, d: 1, tx: 5, ty: 0))
+            .accessibilityHidden(true)
+            Text(verbatim: "Drift")
+                .font(.title.bold())
+                .tracking(-1)
+            Spacer()
+            AirPlayRouteButton()
+            Button { showSave = true } label: {
+                Image(systemName: model.activeSceneIdentifier == nil ? "heart" : "heart.fill")
+                    .font(.system(size: 22))
+                    .foregroundStyle(model.activeSceneIdentifier == nil ? Color.primary : DriftTheme.accent)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(model.layers.isEmpty)
+            .accessibilityIdentifier("listen.save")
+            .accessibilityLabel(AppLocalization.string("Save scene"))
+        }
+        .padding(.trailing, -8)
+        .frame(minHeight: 50)
+    }
+
+    private func transport(title: String, size: CGFloat) -> some View {
+        let active = model.sleepTimer.isActive
+        return HStack(spacing: 8) {
+            actionButton(
+                symbol: active ? "timer" : "moon.stars",
+                title: active ? model.sleepTimer.remainingText : AppLocalization.string("Sleep timer shortcut")
+            ) { model.showTimer = true }
+            .accessibilityIdentifier("listen.timer")
+            .accessibilityLabel(AppLocalization.string("Timer"))
+            .accessibilityValue(active ? model.sleepTimer.remainingText : AppLocalization.string("Off"))
+
+            PlayButton(isPlaying: model.audio.isPlaying, size: size, action: model.togglePlayback)
+                .accessibilityValue(title)
+                .disabled(!model.canTogglePlayback)
+                .opacity(model.canTogglePlayback ? 1 : 0.5)
+
+            actionButton(symbol: "slider.horizontal.3", title: AppLocalization.string("Mix")) {
+                model.showStudio = true
+            }
+            .accessibilityIdentifier("listen.studio")
+            .accessibilityLabel(AppLocalization.string("Studio"))
+        }
+        .frame(maxWidth: 308)
+    }
+
+    private func actionButton(symbol: String, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 21))
+                    .frame(height: 24)
+                Text(title)
+                    .font(.footnote.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.8)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func revealTransport(_ proxy: ScrollViewProxy) {
+        guard model.audio.isPlaying else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.24)) {
+            proxy.scrollTo("listen.transport", anchor: .center)
+        }
+    }
+
+    private func quickListeningControls(_ proxy: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            DriftSoundCharacterControls(identifierPrefix: "listen")
 
             Button {
                 model.playLastRoutine(isPro: purchases.isPro)
+                revealTransport(proxy)
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "moon.stars.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(DriftTheme.pink)
-                        .frame(width: 36, height: 36)
-                        .background(DriftTheme.pink.opacity(0.13), in: Circle())
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(DriftTheme.accent)
+                            .frame(width: 36, height: 36)
+                            .background(DriftTheme.accent.opacity(0.13), in: Circle())
+                            .accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(quickTimerTitle)
                             .font(.subheadline.weight(.semibold))
@@ -88,46 +200,26 @@ struct ListenView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Spacer()
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Image(systemName: model.audio.isPlaying ? "timer" : "play.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(DriftTheme.accent)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .foregroundStyle(.primary)
-                .padding(12)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("listen.playLast")
+            .disabled(!model.hasAudibleMix)
+            .opacity(model.hasAudibleMix ? 1 : 0.5)
         }
         .padding(14)
-        .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DriftTheme.hairline))
-    }
-
-    @ViewBuilder
-    private var soundCharacterButtons: some View {
-        ForEach(SoundCharacterPreset.allCases) { preset in
-            Button {
-                model.requestSoundCharacter(preset, isPro: purchases.isPro)
-            } label: {
-                Label(preset.title, systemImage: preset.symbol)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: dynamicTypeSize.isAccessibilitySize ? 50 : 40)
-                    .foregroundStyle(
-                        model.currentSoundCharacter == preset ? Color.white : Color.primary
-                    )
-                    .background(
-                        model.currentSoundCharacter == preset
-                            ? DriftTheme.violet
-                            : DriftTheme.secondarySurface,
-                        in: Capsule()
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("listen.character.\(preset.rawValue)")
-        }
+        .driftPanel(radius: 20)
     }
 
     private var quickTimerTitle: String {
@@ -157,96 +249,27 @@ struct ListenView: View {
     }
 
     @ViewBuilder
-    private var secondaryControls: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 8) { secondaryControlButtons }
-        } else {
-            HStack(spacing: 10) { secondaryControlButtons }
-        }
-    }
-
-    @ViewBuilder
-    private var secondaryControlButtons: some View {
-        actionButton(
-            symbol: "timer",
-            identifier: "listen.timer",
-            title: model.sleepTimer.isActive
-                ? model.sleepTimer.remainingText
-                : String(format: AppLocalization.string("%d min"), 60)
-        ) { model.showTimer = true }
-        actionButton(symbol: "slider.horizontal.3", identifier: "listen.studio", title: AppLocalization.string("Studio")) {
-            model.showStudio = true
-        }
-        AirPlayRouteButton()
-    }
-
-    @ViewBuilder
-    private var presetButtons: some View {
-                    ForEach(ListeningPreset.allCases) { preset in
-                        Button {
-                            model.applyPreset(preset)
-                            model.audio.play()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Image(systemName: preset.symbol)
-                                    .foregroundStyle(DriftTheme.pink)
-                                Text(preset.name)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                Text(preset.detail)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 17))
-                            .overlay(RoundedRectangle(cornerRadius: 17).stroke(DriftTheme.hairline))
-                        }
-                        .buttonStyle(.plain)
-                    }
-    }
-
-    private var header: some View {
-        PageHeader(
-            title: model.currentTitle,
-            subtitle: model.currentSubtitle,
-            eyebrow: greeting
-        )
-        .accessibilityIdentifier("pageHeader.listen")
-    }
-
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: .now)
-        return hour < 12
-            ? AppLocalization.string("Good morning")
-            : hour < 18
-                ? AppLocalization.string("Good afternoon")
-                : AppLocalization.string("Good evening")
-    }
-
-    private func actionButton(
-        symbol: String,
-        identifier: String,
-        title: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(height: 20)
-                Text(title)
-                    .font(.caption2.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
+    private func presetButtons(_ proxy: ScrollViewProxy) -> some View {
+        ForEach(ListeningPreset.allCases) { preset in
+            Button {
+                model.requestPreset(preset, isPro: purchases.isPro)
+                revealTransport(proxy)
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Image(systemName: preset.symbol)
+                        .foregroundStyle(DriftTheme.accent)
+                    Text(preset.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(preset.detail)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .driftPanel(radius: 17, tint: DriftTheme.accent)
             }
-            .foregroundStyle(.primary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 64)
-            .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DriftTheme.hairline))
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(identifier)
     }
 }

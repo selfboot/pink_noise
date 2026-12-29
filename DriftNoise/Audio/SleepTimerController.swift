@@ -11,11 +11,32 @@ final class SleepTimerController {
     private(set) var completionCount = 0
     private(set) var didExpireWhileAppWasNotRunning = false
     private var activeFadeSeconds: TimeInterval = 0
+    @ObservationIgnored private var deadline: ContinuousClock.Instant?
     private var task: Task<Void, Never>?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    /// On wake, an interruption-ended notification can precede the next tick.
+    /// Never authorize playback from a stale remainingSeconds snapshot.
+    var hasReachedDeadline: Bool {
+        guard let deadline else { return false }
+        return ContinuousClock.now >= deadline
+    }
 
     var currentFadeGain: Double {
-        guard isActive, activeFadeSeconds > 0 else { return 1 }
-        return min(1, max(0, remainingSeconds / activeFadeSeconds))
+        guard isActive, let deadline, activeFadeSeconds > 0 else { return 1 }
+        return min(1, Self.remaining(until: deadline, at: .now) / activeFadeSeconds)
+    }
+
+    private static func remaining(
+        until deadline: ContinuousClock.Instant,
+        at now: ContinuousClock.Instant
+    ) -> TimeInterval {
+        let components = now.duration(to: deadline).components
+        return max(0, Double(components.seconds) + Double(components.attoseconds) / 1e18)
     }
 
     var remainingText: String {
@@ -34,6 +55,7 @@ final class SleepTimerController {
     func start(
         minutes: Int,
         fadeMinutes: Int,
+        onTick: @escaping @MainActor () -> Void = {},
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) {
@@ -42,6 +64,7 @@ final class SleepTimerController {
             fadeSeconds: TimeInterval(max(1, fadeMinutes) * 60),
             displayFadeMinutes: fadeMinutes,
             persistsAcrossLaunch: true,
+            onTick: onTick,
             onFade: onFade,
             onFinish: onFinish
         )
@@ -50,6 +73,7 @@ final class SleepTimerController {
     func start(
         until targetDate: Date,
         fadeMinutes: Int,
+        onTick: @escaping @MainActor () -> Void = {},
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) {
@@ -58,6 +82,7 @@ final class SleepTimerController {
             fadeSeconds: TimeInterval(max(1, fadeMinutes) * 60),
             displayFadeMinutes: fadeMinutes,
             persistsAcrossLaunch: true,
+            onTick: onTick,
             onFade: onFade,
             onFinish: onFinish
         )
@@ -66,6 +91,7 @@ final class SleepTimerController {
     func startForTesting(
         seconds: TimeInterval,
         fadeSeconds: TimeInterval,
+        onTick: @escaping @MainActor () -> Void = {},
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) {
@@ -74,6 +100,7 @@ final class SleepTimerController {
             fadeSeconds: fadeSeconds,
             displayFadeMinutes: 0,
             persistsAcrossLaunch: false,
+            onTick: onTick,
             onFade: onFade,
             onFinish: onFinish
         )
@@ -81,11 +108,11 @@ final class SleepTimerController {
 
     @discardableResult
     func restoreIfNeeded(
+        onTick: @escaping @MainActor () -> Void = {},
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) -> Bool {
         didExpireWhileAppWasNotRunning = false
-        let defaults = UserDefaults.standard
         let target = defaults.double(forKey: Keys.targetWallDate)
         let fadeSeconds = defaults.double(forKey: Keys.fadeSeconds)
         let displayFadeMinutes = defaults.integer(forKey: Keys.fadeMinutes)
@@ -106,6 +133,8 @@ final class SleepTimerController {
             fadeSeconds: max(1, fadeSeconds),
             displayFadeMinutes: displayFadeMinutes,
             persistsAcrossLaunch: true,
+            preserveFadeDuration: true,
+            onTick: onTick,
             onFade: onFade,
             onFinish: onFinish
         )
@@ -117,66 +146,104 @@ final class SleepTimerController {
         fadeSeconds: TimeInterval,
         displayFadeMinutes: Int,
         persistsAcrossLaunch: Bool,
+        preserveFadeDuration: Bool = false,
+        onTick: @escaping @MainActor () -> Void,
         onFade: @escaping @MainActor (Double) -> Void,
         onFinish: @escaping @MainActor () -> Void
     ) {
         didExpireWhileAppWasNotRunning = false
         cancel(resetVolume: false)
         let duration = max(0.01, durationSeconds)
-        let effectiveFadeSeconds = min(max(0.01, fadeSeconds), duration)
-        let effectiveDisplayFadeMinutes = min(
+        // Restoration resumes the original fade envelope. Clamping it to the
+        // remaining time would restart an already fading scene at full volume.
+        let effectiveFadeSeconds = preserveFadeDuration
+            ? max(0.01, fadeSeconds)
+            : min(max(0.01, fadeSeconds), duration)
+        let effectiveDisplayFadeMinutes = preserveFadeDuration ? displayFadeMinutes : min(
             displayFadeMinutes,
             max(1, Int(ceil(duration / 60)))
         )
         let target = Date().addingTimeInterval(duration)
         let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: .seconds(duration))
+        let start = clock.now
+        let deadline = start.advanced(by: .seconds(duration))
+        self.deadline = deadline
         endDate = target
         remainingSeconds = duration
         self.fadeMinutes = effectiveDisplayFadeMinutes
         activeFadeSeconds = effectiveFadeSeconds
         isActive = true
         if persistsAcrossLaunch {
-            let defaults = UserDefaults.standard
             defaults.set(target.timeIntervalSince1970, forKey: Keys.targetWallDate)
             defaults.set(effectiveFadeSeconds, forKey: Keys.fadeSeconds)
             defaults.set(effectiveDisplayFadeMinutes, forKey: Keys.fadeMinutes)
         }
 
+        // Set the restored gain before the caller can start playback.
+        let initialGain = currentFadeGain
+        onFade(initialGain)
+        onTick()
         task = Task { @MainActor [weak self] in
-            guard let self else { return }
+            var lastGain = initialGain
+            var lastTick = start
+            var remaining = duration
             while !Task.isCancelled {
-                let continuousRemaining = clock.now.duration(to: deadline)
-                let components = continuousRemaining.components
-                let remaining = Double(components.seconds)
-                    + Double(components.attoseconds) / 1_000_000_000_000_000_000
-                remainingSeconds = max(0, remaining)
+                let delay = Self.tickInterval(
+                    remainingSeconds: remaining,
+                    fadeSeconds: effectiveFadeSeconds
+                )
+                do {
+                    try await clock.sleep(until: min(deadline, lastTick.advanced(by: .seconds(delay))))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self else { return }
+                lastTick = clock.now
+                remaining = Self.remaining(until: deadline, at: lastTick)
+                remainingSeconds = remaining
                 if remaining <= 0 {
                     isActive = false
                     endDate = nil
+                    self.deadline = nil
                     activeFadeSeconds = 0
                     completionCount += 1
                     clearPersistedTimer()
                     onFade(0)
+                    onTick()
                     onFinish()
                     return
                 }
 
-                let fadeDuration = effectiveFadeSeconds
-                if remaining < fadeDuration {
-                    onFade(max(0, remaining / fadeDuration))
-                } else {
-                    onFade(1)
+                let gain = min(1, max(0, remaining / effectiveFadeSeconds))
+                if gain != lastGain {
+                    onFade(gain)
+                    lastGain = gain
                 }
-                try? await Task.sleep(for: .milliseconds(250))
+                onTick()
             }
         }
+    }
+
+    static func tickInterval(
+        remainingSeconds: TimeInterval,
+        fadeSeconds: TimeInterval
+    ) -> TimeInterval {
+        if remainingSeconds <= fadeSeconds {
+            return max(0.01, min(0.25, remainingSeconds))
+        }
+        let minuteBoundary = remainingSeconds.truncatingRemainder(dividingBy: 60)
+        return max(0.01, min(
+            30,
+            remainingSeconds - fadeSeconds,
+            minuteBoundary > 0.01 ? minuteBoundary : 60
+        ))
     }
 
     func cancel(resetVolume: Bool = true, onReset: (@MainActor () -> Void)? = nil) {
         task?.cancel()
         task = nil
         endDate = nil
+        deadline = nil
         remainingSeconds = 0
         isActive = false
         activeFadeSeconds = 0
@@ -185,7 +252,6 @@ final class SleepTimerController {
     }
 
     private func clearPersistedTimer() {
-        let defaults = UserDefaults.standard
         defaults.removeObject(forKey: Keys.targetWallDate)
         defaults.removeObject(forKey: Keys.fadeSeconds)
         defaults.removeObject(forKey: Keys.fadeMinutes)

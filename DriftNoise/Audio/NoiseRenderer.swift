@@ -1,11 +1,45 @@
+import Accelerate
 import AVFoundation
 import Foundation
+
+/// The controller owns this state on its main actor. A worker can install a
+/// recording before the actor sees its completion, including while the user
+/// briefly visits another scene. Keep that install alive until completion.
+struct AmbientSamplePreparation {
+    private var requested: Set<AmbientKind> = []
+    private var inFlight: Set<AmbientKind> = []
+
+    mutating func request(_ layers: [SoundLayer], on renderer: NoiseRenderer) -> Set<AmbientKind> {
+        requested = NoiseRenderer.ambientKinds(in: layers)
+        let installed = renderer.releaseUnusedAmbientSamples(keeping: requested.union(inFlight))
+        let missing = requested.subtracting(installed).subtracting(inFlight)
+        inFlight.formUnion(missing)
+        return missing
+    }
+
+    mutating func finish(_ kinds: Set<AmbientKind>, on renderer: NoiseRenderer) {
+        inFlight.subtract(kinds)
+        // A failed decode leaves no installed sample. A future request can
+        // retry it without starting a tight loop for a missing or corrupt file.
+        renderer.releaseUnusedAmbientSamples(keeping: requested.union(inFlight))
+    }
+}
 
 final class NoiseRenderer: @unchecked Sendable {
     private let commandQueue = DriftAudioCommandQueueCreate()!
     private let sampleLibrary = AmbientSampleLibrary()
     private let sampleInstallLock = NSLock()
     private var preparedSamples: [AmbientKind: AmbientSample] = [:]
+    // All strong sample ownership stays off the render thread. Commands and
+    // runtimes borrow pointers protected by the render acknowledgment below.
+    private var registeredSamples: [UInt: AmbientSample] = [:]
+    private var outstandingCommands: [UInt64: Set<UInt>] = [:]
+    private var latestPublishedSamples: Set<UInt> = []
+    private var nextGeneration: UInt64 = 0
+    private var lastRenderState = DriftAudioRenderStateMake(0)
+    private let reclamationQueue = DispatchQueue(label: "drift.audio.sample-reclamation", qos: .utility)
+    private var reclamationScheduled = false
+    private var lastReclamationEpoch: UInt64 = 0
     private var runtimes: [RuntimeLayer] = []
     private var scratchRuntimes: [RuntimeLayer] = []
     private var masterGain: Float = 0.78
@@ -15,58 +49,93 @@ final class NoiseRenderer: @unchecked Sendable {
     var runtimeCountForTesting: Int { runtimes.count }
     var renderEpoch: UInt64 { DriftAudioCommandQueueRenderEpoch(commandQueue) }
     private let ambientSessionSalt: UInt64
+    private var consumedGeneration: UInt64 = 0
+    private(set) var appliedCommandCountForTesting = 0
+
+    var retainedSampleCountForTesting: Int {
+        sampleInstallLock.lock()
+        defer { sampleInstallLock.unlock() }
+        return registeredSamples.count
+    }
 
     init(ambientSessionSalt: UInt64 = UInt64.random(in: 1...UInt64.max)) {
         self.ambientSessionSalt = ambientSessionSalt
-        runtimes.reserveCapacity(8)
-        scratchRuntimes.reserveCapacity(8)
+        // Eight existing voices plus three replacements coexist briefly while
+        // selecting the quietest retiring voices. Reserve that peak up front.
+        let transitionCapacity = Int(DRIFT_AUDIO_MAX_RUNTIMES + DRIFT_AUDIO_MAX_LAYERS)
+        runtimes.reserveCapacity(transitionCapacity)
+        scratchRuntimes.reserveCapacity(transitionCapacity)
     }
 
     deinit {
-        var pending = DriftAudioRenderCommandMake(0)
-        while DriftAudioCommandQueueDequeue(commandQueue, &pending) {
-            Self.releaseRetainedSamples(in: &pending)
-        }
         DriftAudioCommandQueueDestroy(commandQueue)
     }
 
     func update(layers: [SoundLayer], masterGain: Double) {
+        // Serialize the mailbox producer and its ownership registry. Rendering
+        // never acquires this lock; decoding uses it only to install a sample.
+        sampleInstallLock.lock()
+        defer { sampleInstallLock.unlock() }
+        reclaimAcknowledgedSamplesLocked()
+        nextGeneration &+= 1
         let requestedLayers = Array(layers.prefix(3))
         let safeMasterGain = masterGain.isFinite ? masterGain : 0.78
         var command = DriftAudioRenderCommandMake(
             Float(max(0, min(safeMasterGain, 1)))
         )
+        command.generation = nextGeneration
+        latestPublishedSamples.removeAll(keepingCapacity: true)
         for (index, layer) in requestedLayers.enumerated() {
+            // Only duplicate IDs need disambiguation. Removing an unrelated
+            // layer must preserve the surviving voice's timeline and filters.
+            let occurrence = requestedLayers.prefix(index).reduce(0) {
+                $0 + ($1.id == layer.id ? 1 : 0)
+            }
             let encoded = Self.encode(layer.source)
-            let retainedSample = preparedSample(for: layer.source).map {
-                UInt(bitPattern: Unmanaged.passRetained($0).toOpaque())
+            let sample: AmbientSample?
+            if case .ambient(let kind) = layer.source { sample = preparedSamples[kind] }
+            else { sample = nil }
+            let samplePointer: UInt = sample.map { sample in
+                let pointer = UInt(bitPattern: Unmanaged.passUnretained(sample).toOpaque())
+                registeredSamples[pointer] = sample
+                latestPublishedSamples.insert(pointer)
+                return pointer
             } ?? 0
             DriftAudioRenderCommandSetLayer(
                 &command,
                 UInt32(index),
-                Self.identity(for: layer.id, position: index),
+                Self.identity(for: layer.id, occurrence: occurrence),
                 encoded.type,
                 encoded.value,
-                retainedSample,
-                Float(layer.isMuted ? 0 : max(0, min(layer.volume, 1))),
+                samplePointer,
+                Float(layer.isAudible ? min(layer.volume, 1) : 0),
                 Float(max(0, min(layer.tone, 1))),
                 Float(max(0, min(layer.warmth, 1))),
                 Float(max(0, min(layer.width, 1)))
             )
         }
-        if !DriftAudioCommandQueueEnqueue(commandQueue, &command) {
-            Self.releaseRetainedSamples(in: &command)
-        }
+        outstandingCommands[nextGeneration] = latestPublishedSamples
+        let superseded = DriftAudioCommandQueuePublish(commandQueue, &command)
+        outstandingCommands.removeValue(forKey: superseded)
+        reclaimAcknowledgedSamplesLocked()
+        scheduleSampleReclamationLocked()
+    }
+
+    fileprivate static func ambientKinds(in layers: [SoundLayer]) -> Set<AmbientKind> {
+        Set(layers.prefix(3).compactMap { layer -> AmbientKind? in
+            guard case .ambient(let kind) = layer.source else { return nil }
+            return kind
+        })
+    }
+
+    func prepareAmbientSamples(for layers: [SoundLayer]) {
+        prepareAmbientSamples(kinds: Self.ambientKinds(in: layers))
     }
 
     /// Decoding never runs in the render callback or on the UI actor. The
     /// subsequent command publication is the release/acquire hand-off that
     /// makes the installed immutable sample visible to the renderer.
-    func prepareAmbientSamples(for layers: [SoundLayer]) {
-        let kinds = Set(layers.prefix(3).compactMap { layer -> AmbientKind? in
-            guard case .ambient(let kind) = layer.source else { return nil }
-            return kind
-        })
+    func prepareAmbientSamples(kinds: Set<AmbientKind>) {
         for kind in kinds {
             sampleInstallLock.lock()
             let needsLoad = preparedSamples[kind] == nil
@@ -78,14 +147,66 @@ final class NoiseRenderer: @unchecked Sendable {
         }
     }
 
-    /// Runtime layers retain their immutable sample until their fade completes,
-    /// so unused install slots can be released immediately without interrupting
-    /// audio already in flight.
-    func releaseUnusedAmbientSamples(keeping kinds: Set<AmbientKind>) {
+    /// The ownership registry protects samples still referenced by a pending
+    /// command or a fading runtime after their install/cache slots are removed.
+    @discardableResult
+    func releaseUnusedAmbientSamples(keeping kinds: Set<AmbientKind>) -> Set<AmbientKind> {
         sampleInstallLock.lock()
         preparedSamples = preparedSamples.filter { kinds.contains($0.key) }
+        let installed = Set(preparedSamples.keys)
+        reclaimAcknowledgedSamplesLocked()
+        scheduleSampleReclamationLocked()
         sampleInstallLock.unlock()
         sampleLibrary.releaseUnused(keeping: kinds)
+        return installed
+    }
+
+    /// Called when playback resumes as well as by deferred utility work. If the
+    /// engine was paused, retirement stops polling until playback makes progress.
+    func reclaimUnusedAmbientSamples() {
+        sampleInstallLock.lock()
+        reclaimAcknowledgedSamplesLocked()
+        scheduleSampleReclamationLocked()
+        sampleInstallLock.unlock()
+    }
+
+    private func reclaimAcknowledgedSamplesLocked() {
+        _ = DriftAudioCommandQueueReadRenderState(commandQueue, &lastRenderState)
+        var livePointers: Set<UInt> = []
+        for index in 0..<lastRenderState.sampleCount {
+            livePointers.insert(DriftAudioRenderStateGetSample(&lastRenderState, index))
+        }
+        outstandingCommands = outstandingCommands.filter { generation, _ in
+            generation > lastRenderState.generation
+        }
+        for pointers in outstandingCommands.values { livePointers.formUnion(pointers) }
+        registeredSamples = registeredSamples.filter { pointer, _ in
+            latestPublishedSamples.contains(pointer) || livePointers.contains(pointer)
+        }
+    }
+
+    private func scheduleSampleReclamationLocked() {
+        guard !reclamationScheduled,
+              registeredSamples.keys.contains(where: { !latestPublishedSamples.contains($0) }) else { return }
+        reclamationScheduled = true
+        reclamationQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self else { return }
+            self.sampleInstallLock.lock()
+            self.reclamationScheduled = false
+            self.reclaimAcknowledgedSamplesLocked()
+            let epoch = self.renderEpoch
+            if epoch != self.lastReclamationEpoch {
+                self.lastReclamationEpoch = epoch
+                self.scheduleSampleReclamationLocked()
+            }
+            self.sampleInstallLock.unlock()
+        }
+    }
+
+    /// Call only before starting a stopped engine. The render thread keeps
+    /// ownership of filter histories, sample positions, and gain envelopes.
+    func prepareForPlaybackStart() {
+        DriftAudioCommandQueueRequestFadeIn(commandQueue)
     }
 
     func render(
@@ -93,16 +214,39 @@ final class NoiseRenderer: @unchecked Sendable {
         audioBufferList: UnsafeMutableAudioBufferListPointer,
         sampleRate: Double = 48_000
     ) {
-        guard audioBufferList.count > 0 else { return }
-        DriftAudioCommandQueueMarkRender(commandQueue)
-        drainCommands()
-        runtimes.removeAll { $0.canBeRemoved }
         let count = Int(frameCount)
-        let left = audioBufferList[0].mData?.assumingMemoryBound(to: Float.self)
-        let right = audioBufferList.count > 1
-            ? audioBufferList[1].mData?.assumingMemoryBound(to: Float.self)
-            : left
-        guard let left, let right else { return }
+        let bytes = count * MemoryLayout<Float>.stride
+        guard count > 0, !audioBufferList.isEmpty,
+              let left = audioBufferList[0].mData?.assumingMemoryBound(to: Float.self) else { return }
+        let stride = Int(audioBufferList[0].mNumberChannels)
+        guard (stride == 1 || stride == 2), audioBufferList[0].mDataByteSize >= bytes * stride else { return }
+        let right: UnsafeMutablePointer<Float>?
+        if audioBufferList.count == 2 {
+            // The source node requests planar stereo regardless of route.
+            guard stride == 1, audioBufferList[1].mNumberChannels == 1,
+                  audioBufferList[1].mDataByteSize >= bytes,
+                  let channel = audioBufferList[1].mData else { return }
+            right = channel.assumingMemoryBound(to: Float.self)
+        } else {
+            guard audioBufferList.count == 1 else { return }
+            right = stride == 2 ? left.advanced(by: 1) : nil
+        }
+
+        DriftAudioCommandQueueMarkRender(commandQueue)
+        let fadeIn = DriftAudioCommandQueueTakeFadeIn(commandQueue)
+        consumeLatestCommand()
+        if fadeIn {
+            // A paused edit may mute or replace an audible voice. Discard its
+            // old tail and ramp only the latest mix from silence.
+            runtimes.removeAll { $0.isRetiring }
+            for index in runtimes.indices {
+                runtimes[index].gain = 0
+            }
+            masterGain = targetMasterGain
+            mixNormalization = 1
+        } else {
+            runtimes.removeAll { $0.canBeRemoved }
+        }
 
         let rate = Float(max(sampleRate, 8_000))
         let masterStep = smoothingFactor(milliseconds: 50, sampleRate: rate)
@@ -124,15 +268,26 @@ final class NoiseRenderer: @unchecked Sendable {
             let normalizationTarget: Float = gainEnergy > 1 ? 1 / sqrt(gainEnergy) : 1
             mixNormalization += (normalizationTarget - mixNormalization) * normalizationStep
             let gain = masterGain * mixNormalization
-            left[frame] = safetyLimit(leftMix * gain)
-            right[frame] = safetyLimit(rightMix * gain)
+            if let right {
+                left[frame * stride] = safetyLimit(leftMix * gain)
+                right[frame * stride] = safetyLimit(rightMix * gain)
+            } else {
+                left[frame] = safetyLimit((leftMix + rightMix) * 0.5 * gain)
+            }
         }
+        var state = DriftAudioRenderStateMake(consumedGeneration)
+        for runtime in runtimes {
+            DriftAudioRenderStateAddSample(&state, runtime.ambientSamplePointer)
+        }
+        DriftAudioCommandQueuePublishRenderState(commandQueue, &state)
     }
 
-    private func drainCommands() {
+    private func consumeLatestCommand() {
         var command = DriftAudioRenderCommandMake(targetMasterGain)
-        while DriftAudioCommandQueueDequeue(commandQueue, &command) {
+        if DriftAudioCommandQueueDequeue(commandQueue, &command) {
             apply(command)
+            consumedGeneration = command.generation
+            appliedCommandCountForTesting += 1
         }
     }
 
@@ -145,7 +300,6 @@ final class NoiseRenderer: @unchecked Sendable {
         for index in 0..<Int(min(command.layerCount, UInt32(DRIFT_AUDIO_MAX_LAYERS))) {
             let layer = DriftAudioRenderCommandGetLayer(&command, UInt32(index))
             let source = Self.decode(type: layer.sourceType, value: layer.sourceValue)
-            let sample = Self.takeRetainedSample(from: layer.samplePointer)
             let match = runtimes.indices.first { runtimeIndex in
                 matchedMask & (1 << UInt64(runtimeIndex)) == 0
                     && runtimes[runtimeIndex].id == layer.identity
@@ -155,8 +309,8 @@ final class NoiseRenderer: @unchecked Sendable {
                 matchedMask |= 1 << UInt64(match)
                 var runtime = runtimes[match]
                 if runtime.source == source,
-                   runtime.hasCompatibleSample(sample) {
-                    runtime.apply(layer, ambientSample: sample)
+                   runtime.hasCompatibleSample(layer.samplePointer) {
+                    runtime.apply(layer)
                     scratchRuntimes.append(runtime)
                 } else {
                     runtime.retire()
@@ -164,7 +318,7 @@ final class NoiseRenderer: @unchecked Sendable {
                     scratchRuntimes.append(RuntimeLayer(
                         command: layer,
                         source: source,
-                        ambientSample: sample,
+                        samplePointer: layer.samplePointer,
                         ambientStartSeed: ambientStartSeed(for: layer.identity),
                         startsSilent: true
                     ))
@@ -173,7 +327,7 @@ final class NoiseRenderer: @unchecked Sendable {
                 scratchRuntimes.append(RuntimeLayer(
                     command: layer,
                     source: source,
-                    ambientSample: sample,
+                    samplePointer: layer.samplePointer,
                     ambientStartSeed: ambientStartSeed(for: layer.identity),
                     // A cold start can begin at any point in a long recording.
                     // Always ramp a newly-created layer so a non-zero first
@@ -188,7 +342,7 @@ final class NoiseRenderer: @unchecked Sendable {
             runtime.retire()
             scratchRuntimes.append(runtime)
         }
-        while scratchRuntimes.count > 8 {
+        while scratchRuntimes.count > Int(DRIFT_AUDIO_MAX_RUNTIMES) {
             var removable: Int?
             for index in scratchRuntimes.indices where scratchRuntimes[index].isRetiring {
                 if removable == nil
@@ -200,30 +354,11 @@ final class NoiseRenderer: @unchecked Sendable {
             scratchRuntimes.remove(at: removable)
         }
         swap(&runtimes, &scratchRuntimes)
-    }
-
-    private func preparedSample(for source: SoundSource) -> AmbientSample? {
-        guard case .ambient(let kind) = source else { return nil }
-        sampleInstallLock.lock()
-        let sample = preparedSamples[kind]
-        sampleInstallLock.unlock()
-        return sample
+        scratchRuntimes.removeAll(keepingCapacity: true)
     }
 
     private func ambientStartSeed(for identity: UInt64) -> UInt64 {
         ambientSessionSalt == 0 ? 0 : identity ^ ambientSessionSalt
-    }
-
-    private static func takeRetainedSample(from pointer: UInt) -> AmbientSample? {
-        guard pointer != 0, let rawPointer = UnsafeRawPointer(bitPattern: pointer) else { return nil }
-        return Unmanaged<AmbientSample>.fromOpaque(rawPointer).takeRetainedValue()
-    }
-
-    private static func releaseRetainedSamples(in command: inout DriftAudioRenderCommand) {
-        for index in 0..<Int(min(command.layerCount, UInt32(DRIFT_AUDIO_MAX_LAYERS))) {
-            let layer = DriftAudioRenderCommandGetLayer(&command, UInt32(index))
-            _ = takeRetainedSample(from: layer.samplePointer)
-        }
     }
 
     private static func encode(_ source: SoundSource) -> (type: Int32, value: Int32) {
@@ -247,14 +382,14 @@ final class NoiseRenderer: @unchecked Sendable {
         return .unavailable("render.invalid")
     }
 
-    private static func identity(for id: UUID, position: Int) -> UInt64 {
+    private static func identity(for id: UUID, occurrence: Int) -> UInt64 {
         var uuid = id.uuid
         let hash = withUnsafeBytes(of: &uuid) { bytes in
             bytes.reduce(UInt64(0xcbf29ce484222325)) { partial, byte in
                 (partial ^ UInt64(byte)) &* 0x100000001b3
             }
         }
-        return hash ^ (UInt64(position) &* 0x9E3779B97F4A7C15)
+        return hash ^ (UInt64(occurrence) &* 0x9E3779B97F4A7C15)
     }
 
     private func smoothingFactor(milliseconds: Float, sampleRate: Float) -> Float {
@@ -281,6 +416,95 @@ private struct StereoSample {
     let right: Float
 }
 
+/// Two independent streams run through identical filters at the graph's fixed
+/// 48 kHz. Keeping both filters active even in mono avoids a cold filter when
+/// the listener widens the sound. No delay lines or dynamic storage.
+private struct NoiseColorFilter {
+    private var b0 = Float.zero
+    private var b1 = Float.zero
+    private var b2 = Float.zero
+    private var b3 = Float.zero
+    private var b4 = Float.zero
+    private var b5 = Float.zero
+    private var b6 = Float.zero
+    private var low = Float.zero
+    private var high = Float.zero
+    private var previous = Float.zero
+    private var dc = Float.zero
+    private var body = Float.zero
+    private var bass = Float.zero
+
+    mutating func process(
+        _ white: Float, kind: NoiseKind, tone: Float, warmth: Float
+    ) -> (bass: Float, upper: Float) {
+        let raw = color(white, kind: kind)
+        // A common 25 Hz DC blocker also keeps rumble out of brown noise.
+        dc += (raw - dc) * 0.003267
+        let input = raw - dc
+
+        // Pivot the tone shelf higher on bright colors where a bass-only
+        // adjustment would mostly sound like a change in volume.
+        let airy = kind == .white || kind == .grey || kind == .blue
+        body += (input - body) * (airy ? 0.32 : 0.052)
+        let lowGain = 1 + (0.5 - tone) * 0.85 + warmth * 0.36
+        let highGain = 1 + (tone - 0.5) * 0.85 - warmth * 0.10
+        let shaped = body * lowGain + (input - body) * highGain
+
+        // Power-complementary crossover at 95 Hz. Keep the lowest frequencies
+        // centered and normalize the two independent upper bands together.
+        let step = (shaped - bass) * 0.00618
+        let monoBass = bass + step
+        bass = monoBass + step
+        return (monoBass, shaped - monoBass)
+    }
+
+    // Gains are calibrated on stereo output with each color’s default mix,
+    // targeting roughly -15 LUFS with the master at unity.
+    private mutating func color(_ white: Float, kind: NoiseKind) -> Float {
+        switch kind {
+        case .white:
+            return white * 0.26
+        case .pink:
+            return pink(white) * 0.116
+        case .brown:
+            low += (white - low) * 0.0117
+            return low * 4.05
+        case .blue:
+            // A first difference of pink gives +3 dB/octave. Differencing
+            // white directly would give +6 and overemphasize the top octave.
+            let input = pink(white)
+            let difference = input - previous
+            previous = input
+            high += (difference - high) * 0.74
+            return high * 0.21
+        case .green:
+            // A broad pink band emphasizing rustling, midrange textures.
+            let input = pink(white)
+            low += (input - low) * 0.05
+            high += (input - high) * 0.22
+            return (high - low) * 0.31
+        case .grey:
+            // Gentle bass lift and an airy upper shelf around a recessed
+            // midrange approximate a relaxed equal-loudness profile.
+            low += (white - low) * 0.021
+            high += (white - high) * 0.48
+            return white * 0.103 + low + (white - high) * 0.215
+        }
+    }
+
+    private mutating func pink(_ white: Float) -> Float {
+        b0 = 0.99886 * b0 + white * 0.0555179
+        b1 = 0.99332 * b1 + white * 0.0750759
+        b2 = 0.96900 * b2 + white * 0.1538520
+        b3 = 0.86650 * b3 + white * 0.3104856
+        b4 = 0.55000 * b4 + white * 0.5329522
+        b5 = -0.7616 * b5 - white * 0.0168980
+        let pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362
+        b6 = white * 0.115926
+        return pink
+    }
+}
+
 private struct RuntimeLayer {
     let id: UInt64
     var source: SoundSource
@@ -295,13 +519,8 @@ private struct RuntimeLayer {
     private(set) var isRetiring = false
 
     private var randomState: UInt64
-    private var pinkB0: Float = 0
-    private var pinkB1: Float = 0
-    private var pinkB2: Float = 0
-    private var pinkB3: Float = 0
-    private var pinkB4: Float = 0
-    private var pinkB5: Float = 0
-    private var pinkB6: Float = 0
+    private var noiseMid = NoiseColorFilter()
+    private var noiseSide = NoiseColorFilter()
     private var brown: Float = 0
     private var lowPass: Float = 0
     private var midPass: Float = 0
@@ -315,7 +534,7 @@ private struct RuntimeLayer {
     private var recordedLowPassRight: Float = 0
     private var recordedMidPassLeft: Float = 0
     private var recordedMidPassRight: Float = 0
-    private var ambientSample: AmbientSample?
+    private(set) var ambientSamplePointer: UInt = 0
     private var ambientFrame: Double = 0
     private var phase: Float = 0
     private var phase2: Float = 0
@@ -329,7 +548,7 @@ private struct RuntimeLayer {
     init(
         command: DriftAudioLayerCommand,
         source: SoundSource,
-        ambientSample: AmbientSample?,
+        samplePointer: UInt,
         ambientStartSeed: UInt64,
         startsSilent: Bool
     ) {
@@ -343,10 +562,10 @@ private struct RuntimeLayer {
         targetTone = command.tone
         targetWarmth = command.warmth
         targetWidth = command.width
-        self.ambientSample = ambientSample
+        ambientSamplePointer = samplePointer
         randomState = command.identity ^ 0x9E3779B97F4A7C15
         if randomState == 0 { randomState = 0xA4093822299F31D0 }
-        if let ambientSample,
+        if let ambientSample = borrowedSample(),
            case .ambient(let kind) = source,
            AmbientLoopPolicy.supportsRandomStart(kind) {
             let crossfadeFrames = AmbientLoopPolicy.crossfadeFrames(
@@ -366,18 +585,20 @@ private struct RuntimeLayer {
     var currentGain: Float { gain }
     var canBeRemoved: Bool { isRetiring && gain < 0.000_05 }
 
-    func hasCompatibleSample(_ sample: AmbientSample?) -> Bool {
-        (ambientSample == nil) == (sample == nil)
+    func hasCompatibleSample(_ samplePointer: UInt) -> Bool {
+        (ambientSamplePointer == 0) == (samplePointer == 0)
     }
 
-    mutating func apply(_ command: DriftAudioLayerCommand, ambientSample: AmbientSample?) {
+    mutating func apply(_ command: DriftAudioLayerCommand) {
         targetGain = command.gain
         targetTone = command.tone
         targetWarmth = command.warmth
         targetWidth = command.width
-        if self.ambientSample == nil {
-            self.ambientSample = ambientSample
-        }
+    }
+
+    private func borrowedSample() -> AmbientSample? {
+        guard let pointer = UnsafeRawPointer(bitPattern: ambientSamplePointer) else { return nil }
+        return Unmanaged<AmbientSample>.fromOpaque(pointer).takeUnretainedValue()
     }
 
     mutating func retire() {
@@ -396,7 +617,7 @@ private struct RuntimeLayer {
         warmth += (targetWarmth - warmth) * shapeStep
         width += (targetWidth - width) * shapeStep
 
-        if case .ambient(let kind) = source, let ambientSample {
+        if case .ambient(let kind) = source, let ambientSample = borrowedSample() {
             let recorded = nextRecordedSample(
                 ambientSample,
                 outputSampleRate: sampleRate,
@@ -421,24 +642,36 @@ private struct RuntimeLayer {
                 kind: kind
             )
 
-            // Field recordings provide the scene identity. Their source crest
-            // factors and stereo layouts differ considerably, so the recording
-            // gain is calibrated after scene voicing against the same rendered
-            // RMS reference as procedural noise colours. A very quiet identity
-            // signature reinforces selected Places scenes on small
-            // speakers; it never replaces the real recording.
-            let blend = recordedPlaceBlend(for: kind)
+            // The long field + Sound mix is mastered offline. These trims
+            // account for the default controls and the spectrum after EQ.
+            // A quiet motor or wheel rhythm reinforces small-speaker cues.
+            let blend = sceneBlend(for: kind)
             let signature = blend.signature > 0
                 ? nextAmbient(kind, sampleRate: sampleRate) * blend.signature
                 : 0
-            let recordedLeft = shapedLeft * blend.recording
-            let recordedRight = shapedRight * blend.recording
+            // The passing wheelsets gently modulate the carriage bed.
+            // Use the existing rail clock so the motion follows the joints.
+            let motion: Float = kind == .train ? 1 + 0.075 * cos(2 * .pi * (phase - 0.095)) : 1
+            let recordedLeft = shapedLeft * blend.recording * motion
+            let recordedRight = shapedRight * blend.recording * motion
             let middle = (recordedLeft + recordedRight) * 0.5 + signature
-            let nativeSide = (recordedLeft - recordedRight) * (0.18 + width * 0.82) * 0.5
+            let nativeSide = (recordedLeft - recordedRight) * width * 0.5
             return StereoSample(left: (middle + nativeSide) * gain, right: (middle - nativeSide) * gain)
         }
 
-        let raw = nextSourceSample(sampleRate: sampleRate)
+        if case .noise(let kind) = source {
+            let midNoise = nextWhite()
+            let sideNoise = nextWhite()
+            let mid = noiseMid.process(midNoise, kind: kind, tone: tone, warmth: warmth)
+            let side = noiseSide.process(sideNoise, kind: kind, tone: tone, warmth: warmth)
+            let normalization = 1 / sqrt(1 + width * width)
+            let center = mid.bass + mid.upper * normalization
+            let stereo = side.upper * width * normalization
+            return StereoSample(left: (center + stereo) * gain, right: (center - stereo) * gain)
+        }
+
+        guard case .ambient(let kind) = source else { return StereoSample(left: 0, right: 0) }
+        let raw = nextAmbient(kind, sampleRate: sampleRate)
         let lowStep = 1 - exp(-2 * Float.pi * 280 / max(sampleRate, 8_000))
         lowPass += (raw - lowPass) * lowStep
         let high = raw - lowPass
@@ -474,9 +707,9 @@ private struct RuntimeLayer {
         // audible on an iPhone speaker.
         switch kind {
         case .fan:
-            return low * (1.18 + warmth * 0.18)
-                + middle * (0.68 + tone * 0.30)
-                + high * (0.16 + tone * 0.22)
+            return low * (1.05 + warmth * 0.18)
+                + middle * (0.85 + tone * 0.30)
+                + high * (0.31 + tone * 0.22)
         case .train:
             return low * (0.94 + warmth * 0.16)
                 + middle * (0.92 + tone * 0.34)
@@ -486,9 +719,9 @@ private struct RuntimeLayer {
                 + middle * (0.60 + tone * 0.24)
                 + high * (0.70 + tone * 0.48)
         case .airConditioner:
-            return low * (1.24 + warmth * 0.20)
-                + middle * (0.58 + tone * 0.24)
-                + high * (0.14 + tone * 0.18)
+            return low * (1.04 + warmth * 0.20)
+                + middle * (0.80 + tone * 0.24)
+                + high * (0.28 + tone * 0.18)
         case .quietCafe:
             return low * (0.78 + warmth * 0.12)
                 + middle * (0.98 + tone * 0.34)
@@ -505,29 +738,37 @@ private struct RuntimeLayer {
             return low * (1.08 + warmth * 0.20)
                 + middle * (0.88 + tone * 0.28)
                 + high * (0.56 + tone * 0.42)
-        case .rain, .thunder, .ocean, .wind, .forestStream:
+        case .thunder:
+            return low * (0.96 + warmth * 0.20)
+                + middle * (0.86 + tone * 0.34)
+                + high * (0.42 + tone * 0.38)
+        case .forestStream:
+            return low * (1.14 + warmth * 0.24)
+                + middle * (0.78 + tone * 0.36)
+                + high * (0.42 + tone * 0.46)
+        case .rain, .ocean, .wind:
             let upper = middle + high
             let toneShaped = low * (1.18 - tone * 0.38) + upper * (0.62 + tone * 0.62)
             return toneShaped + low * warmth * 0.20
         }
     }
 
-    private func recordedPlaceBlend(for kind: AmbientKind) -> (recording: Float, signature: Float) {
+    private func sceneBlend(for kind: AmbientKind) -> (recording: Float, signature: Float) {
         switch kind {
-        case .rain: (2.28, 0)
-        case .thunder: (1.38, 0)
-        case .ocean: (1.92, 0)
-        case .wind: (2.40, 0)
-        case .summerNight: (3.60, 0)
-        case .forestStream: (3.24, 0)
-        case .campfire: (1.78, 0)
-        case .forestMorning: (3.24, 0)
-        case .fan: (1.18, 0.10)
-        case .train: (1.62, 0.10)
-        case .cabin: (1.80, 0.10)
-        case .airConditioner: (1.14, 0.07)
-        case .quietCafe: (2.25, 0)
-        case .warmLaundry: (1.95, 0.07)
+        case .rain: (2.10, 0)
+        case .thunder: (1.43, 0)
+        case .ocean: (1.98, 0)
+        case .wind: (2.52, 0)
+        case .summerNight: (2.88, 0)
+        case .forestStream: (2.74, 0)
+        case .campfire: (1.61, 0)
+        case .forestMorning: (2.73, 0)
+        case .fan: (1.66, 0.10)
+        case .train: (1.94, 0.10)
+        case .cabin: (1.95, 0.24)
+        case .airConditioner: (1.68, 0.07)
+        case .quietCafe: (2.40, 0)
+        case .warmLaundry: (2.12, 0.07)
         }
     }
 
@@ -575,58 +816,6 @@ private struct RuntimeLayer {
             )
         }
         return StereoSample(left: left, right: right)
-    }
-
-    private mutating func nextSourceSample(sampleRate: Float) -> Float {
-        switch source {
-        case .noise(let kind):
-            return nextNoise(kind)
-        case .ambient(let kind):
-            return nextAmbient(kind, sampleRate: sampleRate)
-        case .unavailable:
-            return 0
-        }
-    }
-
-    private mutating func nextNoise(_ kind: NoiseKind) -> Float {
-        let white = nextWhite()
-        switch kind {
-        case .white:
-            return white * 0.58
-        case .pink:
-            pinkB0 = 0.99886 * pinkB0 + white * 0.0555179
-            pinkB1 = 0.99332 * pinkB1 + white * 0.0750759
-            pinkB2 = 0.96900 * pinkB2 + white * 0.1538520
-            pinkB3 = 0.86650 * pinkB3 + white * 0.3104856
-            pinkB4 = 0.55000 * pinkB4 + white * 0.5329522
-            pinkB5 = -0.7616 * pinkB5 - white * 0.0168980
-            let pink = pinkB0 + pinkB1 + pinkB2 + pinkB3 + pinkB4 + pinkB5 + pinkB6 + white * 0.5362
-            pinkB6 = white * 0.115926
-            return pink * 0.105
-        case .brown:
-            brown = (brown + 0.021 * white) / 1.021
-            return brown * 2.6
-        case .blue:
-            let blue = (white - previousWhite) * 0.46
-            previousWhite = white
-            return blue
-        case .green:
-            // "Green" is not a formal IEC color. The useful convention is a
-            // nature-like, mid-focused band: remove sub-bass drift and the
-            // brittle top octave while leaving a broad 70–1,000 Hz body.
-            sourceLowPass = sourceLowPass * 0.992 + white * 0.008
-            sourceMidPass = sourceMidPass * 0.89 + white * 0.11
-            return (sourceMidPass - sourceLowPass) * 1.85
-        case .grey:
-            // Grey noise approximates equal perceived loudness, so it has a
-            // gentle mid dip with more low- and high-frequency energy than
-            // white noise. It should sound broad, not like a second white.
-            brown = (brown + 0.018 * white) / 1.018
-            let blue = white - previousWhite
-            previousWhite = white
-            sourceMidPass = sourceMidPass * 0.94 + white * 0.06
-            return white * 0.12 + brown * 1.34 + blue * 0.30 - sourceMidPass * 0.10
-        }
     }
 
     private mutating func nextAmbient(_ kind: AmbientKind, sampleRate: Float) -> Float {
@@ -1036,9 +1225,16 @@ private final class AmbientSampleLibrary: @unchecked Sendable {
               buffer.format.sampleRate.isFinite,
               buffer.format.sampleRate > 0 else { return nil }
 
-        // Keep only the compact Int16 playback representation resident. The
-        // previous whole-file Float buffer used twice the memory of the final
-        // stereo Int16 arrays and existed alongside them during conversion.
+        // Vectorize conversion on the decode queue. A four-minute scene
+        // otherwise takes 23 million scalar appends before playback.
+        var scaled = [Float](repeating: 0, count: Int(decodeChunkFrames))
+        var compact = [Int16](repeating: 0, count: Int(decodeChunkFrames))
+        var scale: Float = 32_767
+        func append(_ channel: UnsafePointer<Float>, count: Int, to samples: inout [Int16]) {
+            vDSP_vsmul(channel, 1, &scale, &scaled, 1, vDSP_Length(count))
+            vDSP_vfix16(scaled, 1, &compact, 1, vDSP_Length(count))
+            samples.append(contentsOf: compact.prefix(count))
+        }
         var left: [Int16] = []
         var right: [Int16] = []
         left.reserveCapacity(Int(file.length))
@@ -1056,17 +1252,10 @@ private final class AmbientSampleLibrary: @unchecked Sendable {
             guard buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
             let frameCount = Int(buffer.frameLength)
             let rightChannel = buffer.format.channelCount > 1 ? channels[1] : channels[0]
-            for frame in 0..<frameCount {
-                left.append(sampleToInt16(channels[0][frame]))
-                right.append(sampleToInt16(rightChannel[frame]))
-            }
+            append(channels[0], count: frameCount, to: &left)
+            append(rightChannel, count: frameCount, to: &right)
         }
         guard left.count > 1, left.count == right.count else { return nil }
         return AmbientSample(left: left, right: right, sampleRate: buffer.format.sampleRate)
-    }
-
-    private func sampleToInt16(_ value: Float) -> Int16 {
-        guard value.isFinite else { return 0 }
-        return Int16(max(Float(Int16.min), min(value * 32_767, Float(Int16.max))))
     }
 }

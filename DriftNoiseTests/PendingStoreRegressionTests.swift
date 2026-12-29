@@ -3,6 +3,9 @@ import XCTest
 @testable import DriftNoise
 
 final class PendingStoreRegressionTests: XCTestCase {
+    private let previous = Date(timeIntervalSince1970: 100)
+    private let current = Date(timeIntervalSince1970: 200)
+
     func testStoreErrorsUseActionableReasonsAndIgnoreUnrecognizedDescriptions() {
         let network = RevenueCat.ErrorCode.networkError as NSError
         let sdkError = NSError(
@@ -41,5 +44,54 @@ final class PendingStoreRegressionTests: XCTestCase {
         defaults.set(AppLanguage.simplifiedChinese.rawValue, forKey: key)
         XCTAssertEqual(result.message, "暂时无法加载购买选项，请稍后再试。")
         XCTAssertEqual(purchases.errorMessage, result.message)
+    }
+
+    func testBackgroundRefreshKeepsPendingAndBlocksNewOrders() {
+        let state = PurchaseFlowState.pending.applyingEntitlement(
+            active: false, requestDate: current, latestRequestDate: previous, userRequestedCheck: false
+        )
+        XCTAssertEqual(state, .pending)
+        XCTAssertEqual(state?.outcomeWithoutOrdering(isPro: false), .pending)
+    }
+
+    func testExplicitRecheckWithoutAccessEnablesRetryWithoutStartingAnOrder() {
+        let state = PurchaseFlowState.pending.applyingEntitlement(
+            active: false, requestDate: current, latestRequestDate: previous, userRequestedCheck: true
+        )
+        XCTAssertEqual(state, .idle)
+        XCTAssertNil(state?.outcomeWithoutOrdering(isPro: false))
+    }
+
+    func testOlderRecheckCannotReleasePendingOrOverwriteLaterApproval() {
+        for state in [PurchaseFlowState.pending, .owned] {
+            XCTAssertNil(state.applyingEntitlement(
+                active: false, requestDate: previous, latestRequestDate: current, userRequestedCheck: true
+            ))
+        }
+        XCTAssertNil(PurchaseFlowState.owned.applyingEntitlement(
+            active: false, requestDate: current, latestRequestDate: current, userRequestedCheck: true
+        ))
+        XCTAssertEqual(PurchaseFlowState.owned.applyingEntitlement(
+            active: false, requestDate: current, latestRequestDate: previous, userRequestedCheck: false
+        ), .idle)
+    }
+
+    func testApprovalBeforeOrAfterRetryBecomesAvailableStopsFurtherOrders() {
+        for state in [PurchaseFlowState.pending, .idle, .purchasing] {
+            let approved = state.applyingEntitlement(
+                active: true, requestDate: current, latestRequestDate: previous, userRequestedCheck: false
+            )
+            XCTAssertEqual(approved, .owned)
+            XCTAssertEqual(approved?.outcomeWithoutOrdering(isPro: true), .purchased)
+            XCTAssertEqual(state.outcomeWithoutOrdering(isPro: true), .purchased)
+        }
+    }
+
+    func testAnInactiveDelegateResponseCannotEndAPurchaseInProgress() {
+        let state = PurchaseFlowState.purchasing.applyingEntitlement(
+            active: false, requestDate: current, latestRequestDate: nil, userRequestedCheck: false
+        )
+        XCTAssertEqual(state, .purchasing)
+        XCTAssertEqual(state?.outcomeWithoutOrdering(isPro: false), .failed)
     }
 }
