@@ -91,4 +91,17 @@ bool DriftAudioCommandQueueTakeFadeIn(DriftAudioCommandQueue *queue);
 void DriftAudioCommandQueueMarkRender(DriftAudioCommandQueue *queue);
 uint64_t DriftAudioCommandQueueRenderEpoch(const DriftAudioCommandQueue *queue);
 
+// The control thread enables and reads the meter. Only the render thread
+// touches its filter history, using the finished, gain-adjusted buffers.
+typedef struct {
+    float low, mid, high;
+} DriftAudioLevels;
+
+void DriftAudioCommandQueueSetVisualizationEnabled(DriftAudioCommandQueue *queue, bool enabled);
+DriftAudioLevels DriftAudioCommandQueueVisualizationLevels(const DriftAudioCommandQueue *queue);
+void DriftAudioCommandQueueMeasureOutput(
+    DriftAudioCommandQueue *queue, const float *left, const float *right,
+    uint32_t frames, uint32_t stride, float sampleRate
+);
+
 #endif

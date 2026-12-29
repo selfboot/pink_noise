@@ -71,6 +71,15 @@ final class NoiseRenderer: @unchecked Sendable {
         DriftAudioCommandQueueDestroy(commandQueue)
     }
 
+    var visualizationLevels: SIMD3<Float> {
+        let levels = DriftAudioCommandQueueVisualizationLevels(commandQueue)
+        return SIMD3(levels.low, levels.mid, levels.high)
+    }
+
+    func setVisualizationEnabled(_ enabled: Bool) {
+        DriftAudioCommandQueueSetVisualizationEnabled(commandQueue, enabled)
+    }
+
     func update(layers: [SoundLayer], masterGain: Double) {
         // Serialize the mailbox producer and its ownership registry. Rendering
         // never acquires this lock; decoding uses it only to install a sample.
@@ -275,6 +284,7 @@ final class NoiseRenderer: @unchecked Sendable {
                 left[frame] = safetyLimit((leftMix + rightMix) * 0.5 * gain)
             }
         }
+        DriftAudioCommandQueueMeasureOutput(commandQueue, left, right, frameCount, UInt32(stride), rate)
         var state = DriftAudioRenderStateMake(consumedGeneration)
         for runtime in runtimes {
             DriftAudioRenderStateAddSample(&state, runtime.ambientSamplePointer)

@@ -1,10 +1,22 @@
 #include "AudioRenderCommandQueue.h"
 
+#include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 
 #define DRIFT_AUDIO_MAILBOX_DIRTY 4U
 #define DRIFT_AUDIO_MAILBOX_SLOT_MASK 3U
+
+// One atomic snapshot: zero disables metering, the top two bits distinguish
+// a fresh start from a published reading, and each band uses ten bits.
+#define DRIFT_METER_START (1U << 31)
+#define DRIFT_METER_READY (1U << 30)
+#define DRIFT_METER_MASK 1023U
+
+typedef struct {
+    float bass, body;
+    DriftAudioLevels power;
+} DriftChannelMeter;
 
 struct DriftAudioCommandQueue {
     _Atomic uint32_t publishedCommand;
@@ -17,6 +29,8 @@ struct DriftAudioCommandQueue {
     DriftAudioRenderState renderStates[3];
     _Atomic uint64_t renderEpoch;
     _Atomic bool fadeInPending;
+    _Atomic uint32_t visualization;
+    DriftChannelMeter meters[2];
 };
 
 DriftAudioCommandQueue *DriftAudioCommandQueueCreate(void) {
@@ -28,6 +42,7 @@ DriftAudioCommandQueue *DriftAudioCommandQueueCreate(void) {
     queue->renderStateReadSlot = 2U;
     atomic_init(&queue->renderEpoch, 0);
     atomic_init(&queue->fadeInPending, false);
+    atomic_init(&queue->visualization, 0);
     return queue;
 }
 
@@ -191,4 +206,73 @@ void DriftAudioCommandQueueMarkRender(DriftAudioCommandQueue *queue) {
 uint64_t DriftAudioCommandQueueRenderEpoch(const DriftAudioCommandQueue *queue) {
     if (queue == NULL) { return 0; }
     return atomic_load_explicit(&queue->renderEpoch, memory_order_relaxed);
+}
+
+void DriftAudioCommandQueueSetVisualizationEnabled(DriftAudioCommandQueue *queue, bool enabled) {
+    if (queue == NULL) { return; }
+    bool active = atomic_load_explicit(&queue->visualization, memory_order_relaxed) != 0;
+    if (enabled != active) {
+        atomic_store_explicit(&queue->visualization, enabled ? DRIFT_METER_START : 0, memory_order_relaxed);
+    }
+}
+
+DriftAudioLevels DriftAudioCommandQueueVisualizationLevels(const DriftAudioCommandQueue *queue) {
+    if (queue == NULL) { return (DriftAudioLevels){0}; }
+    uint32_t value = atomic_load_explicit(&queue->visualization, memory_order_relaxed);
+    return (DriftAudioLevels){
+        .low = (value & DRIFT_METER_MASK) / (float)DRIFT_METER_MASK,
+        .mid = ((value >> 10) & DRIFT_METER_MASK) / (float)DRIFT_METER_MASK,
+        .high = ((value >> 20) & DRIFT_METER_MASK) / (float)DRIFT_METER_MASK
+    };
+}
+
+static uint32_t meterLevel(float power) {
+    // Compress around -26 dBFS to retain movement on quieter mixes.
+    if (!(power > 0) || !isfinite(power)) { return 0; }
+    float rms = sqrtf(power);
+    return (uint32_t)(DRIFT_METER_MASK * rms / (rms + 0.05f));
+}
+
+void DriftAudioCommandQueueMeasureOutput(
+    DriftAudioCommandQueue *queue, const float *left, const float *right,
+    uint32_t frames, uint32_t stride, float sampleRate
+) {
+    if (queue == NULL) { return; }
+    uint32_t previous = atomic_load_explicit(&queue->visualization, memory_order_relaxed);
+    if (!previous || !left || !frames || !stride || !(sampleRate > 0)) { return; }
+    if (previous == DRIFT_METER_START) {
+        queue->meters[0] = queue->meters[1] = (DriftChannelMeter){0};
+    }
+
+    // Two one-pole crossovers and a 10 ms energy envelope. Keep channel
+    // powers separate so wide stereo recordings don't cancel in the meter.
+    float bassStep = 1 - expf(-2 * (float)M_PI * 220 / sampleRate);
+    float bodyStep = 1 - expf(-2 * (float)M_PI * 2400 / sampleRate);
+    float envelope = 1 - expf(-100 / sampleRate);
+    int channels = right ? 2 : 1;
+    DriftAudioLevels power = {0};
+    for (int channel = 0; channel < channels; ++channel) {
+        const float *samples = channel == 0 ? left : right;
+        DriftChannelMeter meter = queue->meters[channel];
+        for (uint32_t i = 0; i < frames; ++i) {
+            float sample = samples[i * stride];
+            meter.bass += (sample - meter.bass) * bassStep;
+            meter.body += (sample - meter.body) * bodyStep;
+            float mid = meter.body - meter.bass;
+            float high = sample - meter.body;
+            meter.power.low += (meter.bass * meter.bass - meter.power.low) * envelope;
+            meter.power.mid += (mid * mid - meter.power.mid) * envelope;
+            meter.power.high += (high * high - meter.power.high) * envelope;
+        }
+        queue->meters[channel] = meter;
+        power.low += meter.power.low;
+        power.mid += meter.power.mid;
+        power.high += meter.power.high;
+    }
+    uint32_t levels = DRIFT_METER_READY | meterLevel(power.low / channels)
+        | (meterLevel(power.mid / channels) << 10) | (meterLevel(power.high / channels) << 20);
+    // A visibility change during this callback wins. Never retry on the audio thread.
+    atomic_compare_exchange_strong_explicit(
+        &queue->visualization, &previous, levels, memory_order_relaxed, memory_order_relaxed
+    );
 }

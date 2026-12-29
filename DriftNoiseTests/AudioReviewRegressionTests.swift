@@ -3,6 +3,51 @@ import XCTest
 @testable import DriftNoise
 
 final class AudioReviewRegressionTests: XCTestCase {
+    func testVisualizationOnlyReadsTheMixWhenEnabledAndNeverChangesAudio() {
+        let layer = SoundLayer.calibrated(source: .noise(.pink))
+        let reference = NoiseRenderer()
+        let measured = NoiseRenderer()
+        reference.update(layers: [layer], masterGain: 0.78)
+        measured.update(layers: [layer], masterGain: 0.78)
+        measured.setVisualizationEnabled(true)
+        let expected = renderStereo(reference, frames: 24_000)
+        let output = renderStereo(measured, frames: 24_000)
+        XCTAssertTrue(expected.left == output.left && expected.right == output.right)
+        XCTAssertEqual(reference.visualizationLevels, .zero)
+        let levels = measured.visualizationLevels
+        for band in 0..<3 {
+            XCTAssertGreaterThan(levels[band], 0)
+            XCTAssertLessThanOrEqual(levels[band], 1)
+        }
+
+        measured.setVisualizationEnabled(false)
+        XCTAssertEqual(measured.visualizationLevels, .zero)
+        _ = render(measured, frames: 512)
+        measured.setVisualizationEnabled(true)
+        XCTAssertEqual(measured.visualizationLevels, .zero)
+        _ = render(measured, frames: 512)
+        XCTAssertGreaterThan(measured.visualizationLevels.y, 0)
+        measured.update(layers: [layer], masterGain: 0)
+        _ = render(measured, frames: 48_000)
+        XCTAssertEqual(measured.visualizationLevels, .zero)
+    }
+
+    func testVisualizationBandsRespondToNoiseColorAndMasterGain() {
+        let id = UUID(uuidString: "00000000-0000-0000-0000-000000000031")!
+        func levels(_ kind: NoiseKind, gain: Double) -> SIMD3<Float> {
+            let renderer = NoiseRenderer()
+            renderer.setVisualizationEnabled(true)
+            renderer.update(layers: [.calibrated(id: id, source: .noise(kind))], masterGain: gain)
+            _ = render(renderer, frames: 24_000)
+            return renderer.visualizationLevels
+        }
+        let brown = levels(.brown, gain: 0.78)
+        let blue = levels(.blue, gain: 0.78)
+        XCTAssertGreaterThan(brown.x, brown.z)
+        XCTAssertGreaterThan(blue.z, blue.x)
+        XCTAssertGreaterThan(brown.x, levels(.brown, gain: 0.15).x)
+    }
+
     func testSingleBufferPreservesBothChannelsInMonoAndInterleavedStereo() {
         let frames: AVAudioFrameCount = 4_096
         let layer = SoundLayer(source: .noise(.white), width: 1)

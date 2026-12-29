@@ -115,6 +115,13 @@ final class AudioEngineController {
 
     var currentRuntimeGain: Double { runtimeGain }
 
+    /// Read by the artwork at its own cadence, without publishing render callbacks to SwiftUI.
+    var visualizationLevels: SIMD3<Float> { renderer.visualizationLevels }
+
+    func setVisualizationEnabled(_ enabled: Bool) {
+        renderer.setVisualizationEnabled(enabled)
+    }
+
     init(
         defaults: UserDefaults = .standard,
         currentPorts: @escaping () -> [AVAudioSession.Port] = {

@@ -226,6 +226,21 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(element("listen.screen", in: cleanup).waitForExistence(timeout: 4))
     }
 
+    func testArtworkTogglesPlaybackAndResumesAfterChangingTabs() {
+        let app = launch(arguments: ["-driftSkipOnboarding", "-driftDisableAutoPlay", "-driftResetMix"])
+        let artwork = app.buttons["listen.artwork"]
+        XCTAssertTrue(artwork.waitForExistence(timeout: 4))
+        XCTAssertEqual(artwork.label, "Play")
+        artwork.tap()
+        XCTAssertEqual(app.buttons["playback.toggle"].label, "Pause")
+        app.buttons["tab.sounds"].tap()
+        app.buttons["tab.listen"].tap()
+        XCTAssertTrue(artwork.waitForExistence(timeout: 3))
+        XCTAssertEqual(artwork.label, "Pause")
+        artwork.tap()
+        XCTAssertEqual(app.buttons["playback.toggle"].label, "Play")
+    }
+
     func testListenTransportAndSecondaryActions() {
         let app = launch(arguments: ["-driftSkipOnboarding"])
         XCTAssertTrue(element("listen.screen", in: app).waitForExistence(timeout: 4))

@@ -58,8 +58,13 @@ struct ListenView: View {
             header
             Spacer(minLength: 0)
             Button(action: model.togglePlayback) {
-                FrequencyOrb(isPlaying: model.audio.isPlaying, size: size, kind: info.color)
-                    .contentShape(Circle())
+                ListeningStarMap(
+                    audio: model.audio,
+                    kind: info.color,
+                    enabled: canAnimateStarMap
+                )
+                .frame(width: size, height: size)
+                .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .padding(.horizontal, -24)
@@ -92,6 +97,11 @@ struct ListenView: View {
             Spacer(minLength: compact ? 14 : 36)
         }
         .frame(minHeight: available.height)
+    }
+
+    private var canAnimateStarMap: Bool {
+        model.audio.isPlaying && (model.hasAudibleMix || model.previewingSource != nil)
+            && !showSave && !model.showStudio && !model.showTimer && !model.showPaywall && !model.showSettings
     }
 
     private var header: some View {

@@ -1,7 +1,31 @@
+import Metal
 import XCTest
 @testable import DriftNoise
 
 final class UIStateReviewRegressionTests: XCTestCase {
+    func testStarMapShaderAndConstellationsAreValid() async throws {
+        guard MTLCreateSystemDefaultDevice() != nil else { throw XCTSkip("Metal unavailable") }
+        let pipeline = await StarMapPipeline.shared.value
+        XCTAssertNotNil(pipeline)
+        XCTAssertTrue(StarMapPipeline.edges.count.isMultiple(of: 2))
+        XCTAssertTrue(StarMapPipeline.edges.allSatisfy { Int($0) < StarMapPipeline.anchors.count })
+    }
+
+    func testStarMapReactsToIndividualBandsAndStopsInSilence() {
+        var frame = StarMapFrame()
+        frame.advance(seconds: 1.0 / 30, levels: .zero)
+        XCTAssertEqual(frame.bands, .zero)
+        frame.advance(seconds: 1.0 / 30, levels: [0.8, 0.3, 0])
+        XCTAssertGreaterThan(frame.bands.x, frame.bands.y)
+        XCTAssertGreaterThan(frame.bands.y, 0)
+        XCTAssertEqual(frame.bands.z, 0)
+        XCTAssertGreaterThan(frame.bands.w, 0)
+        for _ in 0..<60 { frame.advance(seconds: 1.0 / 30, levels: .zero) }
+        let phase = frame.bands.w
+        frame.advance(seconds: 1.0 / 30, levels: .zero)
+        XCTAssertEqual(frame.bands.w, phase, accuracy: 0.00001)
+    }
+
     func testClosingPresentedPaywallDiscardsAnUnpurchasedAction() {
         XCTAssertTrue(PaywallDismissalPolicy.shouldCancelPendingAction(
             wasPresented: true, isPresented: false, isPro: false, hasPendingStoreResult: false
