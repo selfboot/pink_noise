@@ -7,24 +7,30 @@ struct ListenView: View {
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var showSave = false
+    @State private var controlsVisible = false
 
     var body: some View {
         GeometryReader { geometry in
+            let visibleThreshold = geometry.size.height - 48
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        player(in: geometry.size)
+                        player(in: geometry.size, proxy: proxy)
+                            .id("listen.player")
                         quickListeningControls(proxy)
-                        SectionHeader(title: AppLocalization.string("For tonight"), actionTitle: AppLocalization.string("See all")) {
+                            .id("listen.controls")
+                            .onGeometryChange(for: Bool.self) { frame in
+                                frame.frame(in: .scrollView).minY < visibleThreshold
+                            } action: { controlsVisible = $0 }
+                        SectionHeader(title: AppLocalization.string("For tonight"), actionTitle: AppLocalization.string("Open sound library")) {
                             model.selectedTab = .sounds
                         }
-                        .padding(.top, 24)
-                        .padding(.bottom, 12)
+                        .padding(.top, 12)
+                        .padding(.bottom, 2)
 
-                        if dynamicTypeSize.isAccessibilitySize {
-                            VStack(spacing: 10) { presetButtons(proxy) }
-                        } else {
-                            HStack(spacing: 10) { presetButtons(proxy) }
+                        RecommendedScenes { preset in
+                            model.requestPreset(preset, isPro: purchases.isPro)
+                            revealTransport(proxy)
                         }
                     }
                     .padding(.horizontal, 24)
@@ -48,10 +54,10 @@ struct ListenView: View {
         }
     }
 
-    private func player(in available: CGSize) -> some View {
+    private func player(in available: CGSize, proxy: ScrollViewProxy) -> some View {
         let compact = available.height < 600
         let size = dynamicTypeSize.isAccessibilitySize ? 148 :
-            min(490, available.width - 20, max(144, available.height - 336))
+            min(490, max(144, available.width - 20), max(144, available.height - (compact ? 290 : 356)))
         let info = ListeningInfo(model: model)
 
         return VStack(spacing: 0) {
@@ -79,7 +85,7 @@ struct ListenView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(info.detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -87,14 +93,32 @@ struct ListenView: View {
             .accessibilityIdentifier("listen.nowPlaying")
 
             DriftMasterVolumeSlider(identifier: "listen.masterVolume", compact: true)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DriftTheme.subtle)
                 .padding(.horizontal, compact ? 0 : 12)
                 .padding(.top, compact ? 8 : 24)
                 .padding(.bottom, compact ? 8 : 18)
 
             transport(title: info.title, size: compact ? 68 : 80)
                 .id("listen.transport")
-            Spacer(minLength: compact ? 14 : 36)
+            Spacer(minLength: compact ? 0 : 4)
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.32)) {
+                    proxy.scrollTo(controlsVisible ? "listen.player" : "listen.controls", anchor: .top)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(AppLocalization.string(controlsVisible ? "Back to player" : "Tone and recommendations"))
+                    Image(systemName: controlsVisible ? "chevron.up" : "chevron.down")
+                        .font(.caption2.bold())
+                        .accessibilityHidden(true)
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(DriftTheme.subtle)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("listen.more")
         }
         .frame(minHeight: available.height)
     }
@@ -169,7 +193,7 @@ struct ListenView: View {
                 Text(title)
                     .font(.footnote.weight(.medium))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
                     .minimumScaleFactor(0.8)
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
@@ -208,7 +232,7 @@ struct ListenView: View {
                             .font(.subheadline.weight(.semibold))
                         Text(lastRoutineSummary)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DriftTheme.subtle)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if !dynamicTypeSize.isAccessibilitySize {
@@ -255,31 +279,6 @@ struct ListenView: View {
                 format: AppLocalization.string("Current mix · until %@"),
                 model.appLanguage.shortTime(date)
             )
-        }
-    }
-
-    @ViewBuilder
-    private func presetButtons(_ proxy: ScrollViewProxy) -> some View {
-        ForEach(ListeningPreset.allCases) { preset in
-            Button {
-                model.requestPreset(preset, isPro: purchases.isPro)
-                revealTransport(proxy)
-            } label: {
-                VStack(alignment: .leading, spacing: 5) {
-                    Image(systemName: preset.symbol)
-                        .foregroundStyle(DriftTheme.accent)
-                    Text(preset.name)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(preset.detail)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .driftPanel(radius: 17, tint: DriftTheme.accent)
-            }
-            .buttonStyle(.plain)
         }
     }
 }

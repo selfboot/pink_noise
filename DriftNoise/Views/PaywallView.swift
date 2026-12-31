@@ -4,6 +4,7 @@ struct PaywallView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var purchases: PurchaseManager
     @State private var restoreResult: RestoreResult?
     @State private var canRetryPendingPurchase = false
@@ -21,124 +22,67 @@ struct PaywallView: View {
                     Text("DRIFT PRO")
                         .font(.caption2.weight(.bold))
                         .tracking(1.4)
-                        .foregroundStyle(DriftTheme.violet)
+                        .foregroundStyle(DriftTheme.accent)
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
                 }
 
-                FrequencyOrb(isPlaying: true, size: 118)
-                    .padding(.top, 12)
+                introduction
 
-                Text("Keep it simple.\nKeep it yours.")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .tracking(-1.1)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 22)
-                Text("More control, still private. Pay once and keep every Pro feature.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 10)
-
-                VStack(spacing: 14) {
+                VStack(spacing: 12) {
+                    benefit("water.waves", title: AppLocalization.string("Nature & places"),
+                            detail: String(format: AppLocalization.string("%d more sounds, including thunder and ocean waves"),
+                                           AmbientKind.allCases.filter(\.isPro).count))
                     benefit("waveform.path", title: AppLocalization.string("All noise colors"), detail: AppLocalization.string("Green, Grey, Blue and future generators"))
                     benefit("slider.horizontal.3", title: AppLocalization.string("Three-layer Studio"), detail: AppLocalization.string("Shape tone, warmth and stereo width"))
                     benefit("bookmark", title: AppLocalization.string("Unlimited scenes"), detail: AppLocalization.string("Save a quiet place for every moment"))
                     benefit("command", title: AppLocalization.string("Shortcuts"), detail: AppLocalization.string("Start a scene with Siri or the Shortcuts app"))
                 }
-                .padding(.vertical, 24)
+                .padding(.vertical, 20)
 
-                HStack {
+                let priceLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 10))
+                priceLayout {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Drift Pro").font(.headline)
                         Text("One-time purchase · No subscription")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(DriftTheme.subtle)
                     }
-                    Spacer()
-                    Text(purchases.localizedPrice).font(.title3.bold())
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    HStack(spacing: 8) {
+                        if purchases.isLoadingOfferings && purchases.lifetimePackage == nil {
+                            ProgressView().tint(DriftTheme.accent)
+                        }
+                        Text(purchases.localizedPrice)
+                            .font(purchases.lifetimePackage == nil ? .subheadline.weight(.medium) : .title3.bold())
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(15)
-                .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(DriftTheme.hairline))
+                .driftPanel(radius: 18)
 
                 if let error = purchases.errorMessage {
                     Text(error)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(DriftTheme.errorLabel)
+                        .multilineTextAlignment(.center)
                         .padding(.top, 12)
                 } else if purchases.purchaseState == .pending {
                     Label("Purchase pending approval", systemImage: "clock")
                         .font(.caption)
-                        .foregroundStyle(DriftTheme.amber)
+                        .foregroundStyle(DriftTheme.symbolColor(DriftTheme.amber))
                         .padding(.top, 12)
                 } else if canRetryPendingPurchase {
                     Text("Pro is not active yet. If approval is still pending, wait before trying again.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DriftTheme.subtle)
                         .multilineTextAlignment(.center)
                         .padding(.top, 12)
                 }
 
-                if purchases.isConfigured, purchases.lifetimePackage == nil, !purchases.isPro {
-                    if purchases.isLoadingOfferings {
-                        ProgressView(AppLocalization.string("Loading price…"))
-                            .font(.caption)
-                            .padding(.top, 12)
-                    } else {
-                        Button("Retry loading purchase options") {
-                            Task {
-                                await purchases.loadOfferings()
-                                await purchases.refreshStatus()
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(purchases.storeOperation != nil)
-                        .padding(.top, 12)
-                        .accessibilityIdentifier("paywall.retryOfferings")
-                    }
-                }
-
-                DriftPrimaryButton(
-                    title: purchaseButtonTitle,
-                    isLoading: purchases.isPurchasing,
-                    disabled: purchases.isPro
-                        || purchases.isLoading
-                        || purchases.purchaseState == .pending
-                        || !purchases.isConfigured
-                        || purchases.lifetimePackage == nil
-                ) {
-                    Task {
-                        switch await purchases.purchaseLifetime() {
-                        case .purchased:
-                            model.completePendingPremiumAction()
-                            model.toastMessage = AppLocalization.string("Drift Pro unlocked")
-                            dismiss()
-                        case .pending:
-                            model.toastMessage = AppLocalization.string("Purchase is waiting for approval")
-                        case .cancelled, .failed:
-                            break
-                        }
-                    }
-                }
-                .padding(.top, 14)
-
-                if purchases.purchaseState == .pending {
-                    Button {
-                        Task {
-                            await purchases.refreshStatus(recheckPending: true)
-                            if purchases.isPro { dismiss() }
-                        }
-                    } label: {
-                        HStack {
-                            if purchases.statusRefreshInProgress { ProgressView() }
-                            Text("Check purchase status")
-                        }
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
-                    }
-                    .disabled(purchases.statusRefreshInProgress || purchases.storeOperation != nil)
-                    .accessibilityIdentifier("paywall.checkPurchaseStatus")
-                }
+                purchaseAction
+                    .padding(.top, 14)
 
                 HStack(spacing: 18) {
                     Button {
@@ -157,7 +101,7 @@ struct PaywallView: View {
                     Link("Terms", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DriftTheme.subtle)
                 .frame(minHeight: 44)
             }
             .padding(18)
@@ -192,9 +136,87 @@ struct PaywallView: View {
         }
     }
 
+    private var requestedSound: SoundSource? {
+        // The preview stops before the paywall appears. Its selection remains
+        // on the pending action until the purchase succeeds or is dismissed.
+        switch model.pendingPremiumAction {
+        case .selectNoise(let kind): return .noise(kind)
+        case .selectAmbient(let kind): return .ambient(kind)
+        case .selectLibrarySource(let source), .addLayer(let source), .addFirstLayer(let source, _, _),
+             .replaceLayer(_, let source):
+            return source.isPro ? source : nil
+        default: return nil
+        }
+    }
+
+    private var introduction: some View {
+        let sound = requestedSound
+        return VStack(spacing: 10) {
+            if let sound {
+                SoundThumbnail(source: sound, size: 76)
+                    .accessibilityHidden(true)
+            } else {
+                FrequencyOrb(isPlaying: true, size: 88)
+            }
+            Text(sound.map { String(format: AppLocalization.string("Unlock %@"), $0.title) }
+                 ?? AppLocalization.string("Keep it simple.\nKeep it yours."))
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .accessibilityIdentifier("paywall.headline")
+            Text(sound == nil
+                ? AppLocalization.string("More control, still private. Pay once and keep every Pro feature.")
+                : String(format: AppLocalization.string("Listen to all %d sounds with a single purchase."),
+                         NoiseKind.allCases.count + AmbientKind.allCases.count))
+                .font(.subheadline)
+                .foregroundStyle(DriftTheme.subtle)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.top, 6)
+    }
+
+    @ViewBuilder private var purchaseAction: some View {
+        if purchases.purchaseState == .pending {
+            DriftPrimaryButton(title: AppLocalization.string("Check purchase status"),
+                               isLoading: purchases.statusRefreshInProgress,
+                               disabled: purchases.storeOperation != nil) {
+                Task {
+                    await purchases.refreshStatus(recheckPending: true)
+                    if purchases.isPro { dismiss() }
+                }
+            }
+            .accessibilityIdentifier("paywall.checkPurchaseStatus")
+        } else if purchases.lifetimePackage == nil && !purchases.isPro {
+            if purchases.isConfigured && !purchases.isLoadingOfferings {
+                DriftPrimaryButton(title: AppLocalization.string("Retry loading purchase options"),
+                                   disabled: purchases.storeOperation != nil) {
+                    Task {
+                        await purchases.loadOfferings()
+                        await purchases.refreshStatus()
+                    }
+                }
+                .accessibilityIdentifier("paywall.retryOfferings")
+            }
+        } else {
+            DriftPrimaryButton(title: purchaseButtonTitle,
+                               isLoading: purchases.isPurchasing,
+                               disabled: purchases.isPro || purchases.isLoading || !purchases.isConfigured) {
+                Task {
+                    switch await purchases.purchaseLifetime() {
+                    case .purchased:
+                        model.completePendingPremiumAction()
+                        model.toastMessage = AppLocalization.string("Drift Pro unlocked")
+                        dismiss()
+                    case .pending:
+                        model.toastMessage = AppLocalization.string("Purchase is waiting for approval")
+                    case .cancelled, .failed: break
+                    }
+                }
+            }
+            .accessibilityIdentifier("paywall.purchase")
+        }
+    }
+
     private var purchaseButtonTitle: String {
         if purchases.isPro { return AppLocalization.string("Drift Pro is unlocked") }
-        if purchases.purchaseState == .pending { return AppLocalization.string("Purchase pending") }
         if canRetryPendingPurchase { return AppLocalization.string("Retry purchase") }
         return AppLocalization.string("Unlock Drift Pro")
     }
@@ -202,12 +224,13 @@ struct PaywallView: View {
     private func benefit(_ symbol: String, title: String, detail: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .foregroundStyle(DriftTheme.pink)
+                .foregroundStyle(DriftTheme.symbolColor(DriftTheme.pink))
                 .frame(width: 38, height: 38)
                 .background(DriftTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(DriftTheme.subtle)
             }
             Spacer()
         }

@@ -14,9 +14,6 @@ struct SavedView: View {
 
     var body: some View {
         List {
-            recommendedScenes
-                .savedListRow(bottom: 18)
-
             if scenes.isEmpty {
                 VStack(spacing: 16) {
                     FrequencyOrb(isPlaying: false, size: 128)
@@ -24,7 +21,7 @@ struct SavedView: View {
                         .font(.title2.bold())
                     Text("Open Studio, shape a mix, and keep it for later.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DriftTheme.subtle)
                         .multilineTextAlignment(.center)
                     Button("Open Studio") { model.showStudio = true }
                         .buttonStyle(.borderedProminent)
@@ -32,36 +29,11 @@ struct SavedView: View {
                         .foregroundStyle(DriftTheme.onAccent)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 64)
-                .savedListRow()
+                .padding(.vertical, 28)
+                .savedListRow(bottom: 16)
             } else {
-                HStack {
-                    Text("Your scenes").font(.headline)
-                    Spacer()
-                    Text(
-                        purchases.isPro
-                            ? AppLocalization.string("Unlimited")
-                            : String(
-                                format: AppLocalization.string(scenes.count > 1 ? "%d saved" : "%d of 1 free"),
-                                scenes.count
-                            )
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    Button(action: addScene) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(DriftTheme.onAccent)
-                            .frame(width: 38, height: 38)
-                            .background(DriftTheme.accent, in: Circle())
-                            .padding(3)
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(Circle())
-                    .accessibilityLabel(AppLocalization.string("Add scene"))
-                    .accessibilityIdentifier("saved.addScene")
-                }
-                .savedListRow(bottom: 10)
+                savedHeading
+                    .savedListRow(bottom: 10)
 
                 ForEach(scenes) { scene in
                     SavedSceneRow(
@@ -87,14 +59,25 @@ struct SavedView: View {
                 }
 
                 if !purchases.isPro {
-                    Button("Unlock unlimited scenes") { model.showPaywall = true }
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
-                        .savedListRow(top: 8, bottom: 8)
+                    Button { model.showPaywall = true } label: {
+                        Label("Unlock unlimited scenes", systemImage: "sparkles")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(DriftTheme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .savedListRow(bottom: 4)
                 }
-
             }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Recommended").font(.headline).accessibilityAddTraits(.isHeader)
+                RecommendedScenes { preset in
+                    model.requestPreset(preset, isPro: purchases.isPro)
+                }
+            }
+            .savedListRow(top: 14, bottom: 16)
         }
         .listStyle(.plain)
         .contentMargins(.top, DriftTheme.tabTopSpacing, for: .scrollContent)
@@ -141,25 +124,38 @@ struct SavedView: View {
         }
     }
 
-    private var recommendedScenes: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Recommended").font(.headline)
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 10) {
-                    ForEach(ListeningPreset.allCases) { preset in
-                        recommendedButton(preset, compact: false)
-                    }
-                }
-            } else {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
-                        ForEach(ListeningPreset.allCases) { preset in
-                            recommendedButton(preset, compact: true)
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
+    private var savedHeading: some View {
+        let count = purchases.isPro
+            ? AppLocalization.string("Unlimited")
+            : String(format: AppLocalization.string(scenes.count > 1 ? "%d saved" : "%d of 1 free"),
+                     scenes.count)
+        let stacked = dynamicTypeSize >= .xxLarge
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+        return HStack(spacing: 10) {
+            layout {
+                Text("Your scenes")
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                if !stacked { Spacer(minLength: 0) }
+                Text(count)
+                    .font(.caption)
+                    .foregroundStyle(DriftTheme.subtle)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: addScene) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(DriftTheme.onAccent)
+                    .frame(width: 38, height: 38)
+                    .background(DriftTheme.accent, in: Circle())
+                    .padding(3)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(AppLocalization.string("Add scene"))
+            .accessibilityIdentifier("saved.addScene")
         }
     }
 
@@ -169,55 +165,6 @@ struct SavedView: View {
             return
         }
         model.showStudio = true
-    }
-
-    private func recommendedButton(
-        _ preset: ListeningPreset,
-        compact: Bool
-    ) -> some View {
-        Button {
-            model.requestPreset(preset, isPro: purchases.isPro)
-        } label: {
-            Group {
-                if compact {
-                    VStack(alignment: .leading, spacing: 7) {
-                        recommendedContent(preset)
-                    }
-                    .frame(width: 132, alignment: .leading)
-                } else {
-                    HStack(spacing: 14) {
-                        Image(systemName: preset.symbol)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(DriftTheme.accent)
-                            .frame(width: 40, height: 40)
-                            .background(DriftTheme.accent.opacity(0.12), in: Circle())
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(preset.name).font(.headline)
-                            Text(preset.detail).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "play.fill").font(.caption)
-                    }
-                }
-            }
-            .padding(12)
-            .driftPanel(radius: 16, tint: DriftTheme.accent.opacity(0.5))
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private func recommendedContent(_ preset: ListeningPreset) -> some View {
-        Image(systemName: preset.symbol)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(DriftTheme.accent)
-            .frame(width: 30, height: 30)
-            .background(DriftTheme.accent.opacity(0.12), in: Circle())
-        Text(preset.name)
-            .font(.subheadline.weight(.semibold))
-        Text(preset.detail)
-            .font(.caption2)
-            .foregroundStyle(.secondary)
     }
 
     private func play(_ scene: SceneRecord) {
@@ -309,6 +256,8 @@ struct SavedView: View {
 }
 
 private struct SavedSceneRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     let scene: SceneRecord
     let play: () -> Void
     let rename: () -> Void
@@ -317,28 +266,36 @@ private struct SavedSceneRow: View {
 
     var body: some View {
         let layers = scene.layers
+        let selected = model.activeSceneIdentifier == scene.id && model.previewingSource == nil
+        let playing = selected && model.audio.isPlaying
         return Button(action: play) {
             HStack(spacing: 12) {
-                SceneThumbnail(source: NowPlayingPresentation.coverSource(for: layers))
+                SoundThumbnail(source: NowPlayingPresentation.coverSource(for: layers), size: 50)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(scene.name)
                         .font(.headline)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     Text(layers.map(\.source.title).joined(separator: " · "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .foregroundStyle(DriftTheme.subtle)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "play.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 34, height: 34)
-                    .background(DriftTheme.secondarySurface, in: Circle())
+                Image(systemName: playing ? "waveform" : selected ? "checkmark" : "play.fill")
+                    .font(.system(size: selected ? 16 : 13, weight: .semibold))
+                    .foregroundStyle(selected ? DriftTheme.onAccent : DriftTheme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(selected ? DriftTheme.accent : DriftTheme.secondarySurface, in: Circle())
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 72)
-            .driftPanel(radius: 18)
+            .padding(12)
+            .driftPanel(radius: 18, tint: selected ? DriftTheme.accent : .clear)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(DriftTheme.accent.opacity(0.65), lineWidth: 1.5)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -348,7 +305,8 @@ private struct SavedSceneRow: View {
             Button(AppLocalization.string("Delete"), role: .destructive, action: requestDelete)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityValue(selected ? AppLocalization.string(playing ? "Playing" : "Paused") : "")
         .accessibilityIdentifier("saved.scene.\(scene.id.uuidString)")
     }
 }
@@ -358,30 +316,5 @@ private extension View {
         listRowInsets(EdgeInsets(top: top, leading: 18, bottom: bottom, trailing: 18))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-    }
-}
-
-private struct SceneThumbnail: View {
-    let source: SoundSource?
-
-    var body: some View {
-        Group {
-            switch source {
-            case .ambient(let kind):
-                AmbientSceneArtwork(kind: kind)
-            case .noise(let kind):
-                kind.color.opacity(0.18)
-                    .overlay {
-                        Image(systemName: kind.symbol)
-                            .foregroundStyle(DriftTheme.symbolColor(kind.color))
-                    }
-            case .unavailable, nil:
-                DriftTheme.secondarySurface
-                    .overlay { Image(systemName: "speaker.slash").foregroundStyle(.secondary) }
-            }
-        }
-        .frame(width: 44, height: 44)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityHidden(true)
     }
 }

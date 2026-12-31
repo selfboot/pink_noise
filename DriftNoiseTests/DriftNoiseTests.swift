@@ -670,6 +670,14 @@ final class DriftNoiseTests: XCTestCase {
             max(trainRhythm[.fan] ?? 0, trainRhythm[.cabin] ?? 0) + 0.5,
             "The train needs an audible rail-joint rhythm: \(trainRhythm)"
         )
+        // Rail joints should be audible as low thuds. Look for recurring
+        // sharp clicks in 5 ms windows, ignoring isolated carriage sounds.
+        let train = samples[.train]!
+        let differences = zip(train.dropFirst(), train).map { $0 - $1 }
+        let blocks = stride(from: 0, through: differences.count - 240, by: 240).map { start in
+            rms(Array(differences[start..<(start + 240)]))
+        }.sorted()
+        XCTAssertLessThan(blocks[blocks.count * 99 / 100], blocks[blocks.count / 2] * 5)
         XCTAssertGreaterThan(
             cabinEngine[.cabin] ?? -.infinity,
             max(cabinEngine[.fan] ?? 0, cabinEngine[.train] ?? 0) + 0.5,
@@ -692,7 +700,11 @@ final class DriftNoiseTests: XCTestCase {
         XCTAssertLessThan(brown, pink, "Brown \(brown), Pink \(pink)")
         XCTAssertLessThan(pink, white, "Pink \(pink), White \(white)")
         XCTAssertLessThan(white, blue, "White \(white), Blue \(blue)")
-        XCTAssertLessThan(abs(white), 9, "White slope was \(white) dB/decade")
+        // 100 Hz to 10 kHz, dB per octave, per the noise color specification.
+        XCTAssertEqual(white, 0, accuracy: 1)
+        XCTAssertEqual(pink, -3, accuracy: 0.75)
+        XCTAssertEqual(brown, -6, accuracy: 1)
+        XCTAssertEqual(blue, 3, accuracy: 1)
     }
 
     func testAllSixNoiseColorsHaveDistinctCalibratedSpectralFingerprints() {
@@ -908,7 +920,7 @@ final class DriftNoiseTests: XCTestCase {
             120.75,
             accuracy: 0.0001
         )
-        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .fan), 2.0)
+        XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .fan), 1.165)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .train), 1.25)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .cabin), 2.5)
         XCTAssertEqual(AmbientLoopPolicy.crossfadeSeconds(for: .airConditioner), 3.0)
@@ -1924,9 +1936,23 @@ final class DriftNoiseTests: XCTestCase {
             XCTAssertTrue((0...1).contains(transformed.warmth))
         }
 
-        XCTAssertEqual(SoundCharacterPreset.closest(to: [deep]), .deep)
-        XCTAssertEqual(SoundCharacterPreset.closest(to: [natural]), .natural)
-        XCTAssertEqual(SoundCharacterPreset.closest(to: [clear]), .clear)
+        XCTAssertEqual(SoundCharacterPreset.matching([deep]), .deep)
+        XCTAssertEqual(SoundCharacterPreset.matching([natural]), .natural)
+        XCTAssertEqual(SoundCharacterPreset.matching([clear]), .clear)
+    }
+
+    func testSoundCharacterRequiresEveryLayerToMatchButIgnoresVolumeWidthAndMute() {
+        var mix = SoundCharacterPreset.deep.apply(to: ListeningPreset.deepRest.layers)
+        mix[0].volume = 0.2
+        mix[0].width = 0.82
+        mix[1].isMuted = true
+        XCTAssertEqual(SoundCharacterPreset.matching(mix), .deep)
+        mix[1].warmth -= 0.01
+        XCTAssertNil(SoundCharacterPreset.matching(mix))
+        mix = SoundCharacterPreset.natural.apply(to: mix)
+        mix[0].tone += 0.01
+        XCTAssertNil(SoundCharacterPreset.matching(mix))
+        XCTAssertNil(SoundCharacterPreset.matching([]))
     }
 
     func testTimerRoutinePersistsDurationAndRepeatsClockTime() throws {
@@ -2122,7 +2148,7 @@ final class DriftNoiseTests: XCTestCase {
             let frequency = Float(bin) * sampleRate / Float(segmentSize)
             guard frequency >= 100, frequency <= 10_000 else { continue }
             let power = max(accumulated[bin] / segmentCount, 1e-20)
-            x.append(log10(frequency))
+            x.append(log2(frequency))
             y.append(10 * log10(power))
         }
         let xMean = mean(x)

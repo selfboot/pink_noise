@@ -91,7 +91,8 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 2))
         let miniPlayer = app.buttons["miniPlayer.listen"]
         XCTAssertTrue(miniPlayer.isHittable)
-        XCTAssertTrue(app.buttons["miniPlayer.studio"].isHittable)
+        XCTAssertTrue(app.buttons["sounds.studio"].isHittable)
+        XCTAssertFalse(app.buttons["miniPlayer.studio"].exists)
         XCTAssertTrue(playback.isHittable)
         XCTAssertLessThan(playback.frame.maxY, soundsTab.frame.minY)
         XCTAssertEqual(app.buttons.matching(identifier: "playback.toggle").count, 1)
@@ -102,6 +103,7 @@ final class DriftNoiseUITests: XCTestCase {
 
         savedTab.tap()
         XCTAssertTrue(element("saved.screen", in: app).waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["miniPlayer.studio"].isHittable)
         XCTAssertFalse(app.navigationBars.firstMatch.exists)
         attachScreenshot(app, name: "tabs-saved")
 
@@ -265,6 +267,24 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(element("listen.character.clear", in: app).exists)
         XCTAssertTrue(element("listen.playLast", in: app).exists)
         XCTAssertTrue(app.sliders["listen.masterVolume"].isHittable)
+        let more = app.buttons["listen.more"]
+        more.tap()
+        let library = app.buttons["Open sound library"]
+        XCTAssertTrue(library.isHittable)
+        XCTAssertTrue(app.buttons["recommendation.deepRest"].isHittable)
+        XCTAssertEqual(more.label, "Back to player")
+        more.tap()
+        XCTAssertTrue(app.buttons["listen.save"].isHittable)
+        XCTAssertEqual(more.label, "Tone and recommendations")
+        more.tap()
+        // Wait for the second animated scroll to finish before tapping its destination.
+        let expanded = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", "Back to player"), object: more
+        )
+        wait(for: [expanded], timeout: 3)
+        XCTAssertTrue(library.isHittable)
+        library.tap()
+        XCTAssertTrue(element("sounds.screen", in: app).waitForExistence(timeout: 3))
     }
 
     func testListenHeartOpensSaveDialogWithoutLeavingPlayer() {
@@ -301,6 +321,11 @@ final class DriftNoiseUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS %@", "Rain at dusk")
         ).firstMatch
         XCTAssertTrue(scene.waitForExistence(timeout: 3))
+        XCTAssertTrue(scene.isSelected)
+        XCTAssertEqual(scene.value as? String, "Paused")
+        app.buttons["playback.toggle"].tap()
+        XCTAssertEqual(scene.value as? String, "Playing")
+        app.buttons["playback.toggle"].tap()
         app.buttons["miniPlayer.listen"].tap()
         XCTAssertTrue(heart.waitForExistence(timeout: 3))
         heart.tap()
@@ -435,7 +460,7 @@ final class DriftNoiseUITests: XCTestCase {
         element("listen.timer", in: relaunched).tap()
         XCTAssertTrue(element("timer.screen", in: relaunched).waitForExistence(timeout: 2))
         XCTAssertTrue(element("timer.active", in: relaunched).exists)
-        relaunched.buttons["Cancel"].tap()
+        relaunched.buttons["timer.cancel"].tap()
     }
 
     func testProSoundCharacterControlsAreReachableAndKeepStudioStable() {
@@ -514,14 +539,24 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(pink.waitForExistence(timeout: 4))
         XCTAssertTrue(element("sounds.jump.all", in: app).isSelected)
 
+        func assertVisibleHeading(_ section: String, above card: XCUIElement) {
+            let heading = element("sounds.section.\(section)", in: app)
+            XCTAssertTrue(heading.exists)
+            XCTAssertTrue(element("sounds.jump.\(section)", in: app).isSelected)
+            XCTAssertGreaterThanOrEqual(heading.frame.minY, element("sounds.screen", in: app).frame.minY - 1)
+            XCTAssertLessThanOrEqual(heading.frame.maxY, card.frame.minY + 1)
+        }
+
         element("sounds.jump.nature", in: app).tap()
         XCTAssertTrue(rain.waitForExistence(timeout: 3))
         XCTAssertTrue(rain.isHittable)
+        assertVisibleHeading("nature", above: rain)
         XCTAssertTrue(element("sounds.jump.noise", in: app).exists)
 
         element("sounds.jump.places", in: app).tap()
         XCTAssertTrue(airConditioner.waitForExistence(timeout: 3))
         XCTAssertTrue(airConditioner.isHittable)
+        assertVisibleHeading("places", above: airConditioner)
         XCTAssertTrue(element("sounds.jump.nature", in: app).exists)
         let placesAttachment = XCTAttachment(screenshot: app.screenshot())
         placesAttachment.name = "sounds-unified-library-places-jump"
@@ -573,12 +608,42 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(pink.label.contains("Soft & balanced"), pink.label)
     }
 
+    func testNoiseCardsAdaptToDarkAppearanceAndLargeText() {
+        for size in [UIContentSizeCategory.large, .accessibilityLarge] {
+            let app = launch(arguments: [
+                "-driftSkipOnboarding", "-driftDisableAutoPlay", "-driftProUnlocked",
+                "-driftScreen", "sounds", "-driftLanguage", "zh-Hans",
+                "-driftAppearance", "dark",
+                "-UIPreferredContentSizeCategoryName", size.rawValue
+            ])
+            let white = app.buttons["sound.noise.white"]
+            let pink = app.buttons["sound.noise.pink"]
+            XCTAssertTrue(white.waitForExistence(timeout: 4))
+            XCTAssertTrue(pink.waitForExistence(timeout: 3))
+            XCTAssertTrue(pink.label.contains("粉红噪音"), pink.label)
+            XCTAssertTrue(pink.label.contains("柔和均衡"), pink.label)
+            if size == .large {
+                XCTAssertEqual(white.frame.minY, pink.frame.minY, accuracy: 1)
+                XCTAssertLessThan(white.frame.maxX, pink.frame.minX)
+                XCTAssertEqual(white.frame.height, pink.frame.height, accuracy: 2)
+                XCTAssertGreaterThanOrEqual(pink.frame.height, 88)
+                XCTAssertLessThan(pink.frame.height, 130)
+            } else {
+                XCTAssertLessThan(white.frame.maxY, pink.frame.minY)
+                XCTAssertEqual(white.frame.minX, pink.frame.minX, accuracy: 1)
+            }
+            attachScreenshot(app, name: size == .large ? "noise-dark" : "noise-dark-large-text")
+            app.terminate()
+        }
+    }
+
     func testAmbientSceneCardsAndSettingsRowsAreAligned() {
         let sounds = launch(arguments: [
             "-driftSkipOnboarding",
             "-driftProUnlocked",
             "-driftScreen", "sounds",
-            "-driftSoundsNature"
+            "-driftSoundsNature",
+            "-UIPreferredContentSizeCategoryName", UIContentSizeCategory.large.rawValue
         ])
         let rain = sounds.buttons["sound.ambient.rain"]
         let ocean = sounds.buttons["sound.ambient.ocean"]
@@ -588,8 +653,9 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertEqual(rain.frame.width, ocean.frame.width, accuracy: 1)
         XCTAssertEqual(rain.frame.height, ocean.frame.height, accuracy: 2)
         XCTAssertLessThan(rain.frame.maxX, ocean.frame.minX)
-        XCTAssertGreaterThan(rain.frame.height, 140)
-        XCTAssertLessThan(rain.frame.height, 210)
+        XCTAssertGreaterThanOrEqual(rain.frame.height, 100)
+        XCTAssertLessThan(rain.frame.height, 140)
+        XCTAssertTrue(rain.label.contains("Fine, steady rainfall"), rain.label)
         ocean.tap()
         XCTAssertEqual(ocean.value as? String, "Playing")
         XCTAssertEqual(rain.value as? String, "Not selected")
@@ -669,6 +735,45 @@ final class DriftNoiseUITests: XCTestCase {
         XCTAssertTrue(feedback.waitForExistence(timeout: 3))
     }
 
+    func testFeedbackRequiresSummaryAndKeepsDetailsAcrossTabs() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding", "-driftScreen", "settings", "-driftAppearance", "dark"
+        ])
+        let feedback = element("settings.feedback", in: app)
+        func openFeedback() {
+            XCTAssertTrue(element("settings.membership", in: app).waitForExistence(timeout: 4))
+            for _ in 0..<5 where !feedback.isHittable { app.swipeUp() }
+            feedback.tap()
+            XCTAssertTrue(element("feedback.screen", in: app).waitForExistence(timeout: 3))
+        }
+        openFeedback()
+        let details = element("feedback.details", in: app)
+        details.tap()
+        details.typeText("Please keep my draft")
+        app.buttons["feedback.keyboardDone"].tap()
+        let send = app.buttons["feedback.send"]
+        XCTAssertFalse(send.isEnabled)
+        XCTAssertTrue(app.staticTexts["Add a summary to send your feedback."].exists)
+        app.buttons["feedback.close"].tap()
+        app.buttons["tab.listen"].tap()
+        app.buttons["tab.settings"].tap()
+        openFeedback()
+        XCTAssertEqual(details.value as? String, "Please keep my draft")
+        let summary = element("feedback.summary", in: app)
+        summary.tap()
+        summary.typeText("Playback")
+        app.buttons["feedback.keyboardDone"].tap()
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertLessThan(send.frame.maxY, app.windows.firstMatch.frame.maxY)
+        app.buttons["feedback.discard"].tap()
+        let discard = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND identifier != %@", "Discard draft", "feedback.discard")
+        ).firstMatch
+        XCTAssertTrue(discard.waitForExistence(timeout: 2))
+        discard.tap()
+        XCTAssertFalse(send.isEnabled)
+    }
+
     func testSettingsAndFeedbackSupportAppearanceLanguageAndLargeText() {
         let variants: [(String, String, Bool)] = [
             ("zh-Hans", "light", false), ("en", "dark", false), ("en", "light", true)
@@ -746,23 +851,26 @@ final class DriftNoiseUITests: XCTestCase {
         let viewport = library.frame.insetBy(dx: 0, dy: 12)
         // isHittable accepts even a sliver of a card. A tap on a clipped card
         // can trigger a second, automatic scroll just as the event is sent.
-        func reveal(_ card: XCUIElement) {
+        func reveal(_ card: XCUIElement, towardEnd: Bool = true) {
             for _ in 0..<9 {
                 // Background snapshots still report hittable elements.
                 if app.state == .runningBackground || app.state == .runningBackgroundSuspended {
                     app.activate()
                 }
                 XCTAssertTrue(app.wait(for: .runningForeground, timeout: 2))
-                let frame = card.frame
-                if frame.minY >= viewport.minY && frame.maxY <= viewport.maxY && card.isHittable {
-                    return
+                // LazyVGrid can remove a row entirely once it has scrolled out of view.
+                var scrollForward = towardEnd
+                if card.exists {
+                    let frame = card.frame
+                    if viewport.contains(frame) && card.isHittable { return }
+                    scrollForward = frame.midY > viewport.midY
                 }
-                let startY: CGFloat = frame.midY > viewport.midY ? 0.72 : 0.28
+                let startY: CGFloat = scrollForward ? 0.72 : 0.28
                 let start = library.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
                 let end = library.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1 - startY))
                 start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.2)
             }
-            XCTFail("Could not fully reveal \(card.identifier) in \(viewport), frame \(card.frame)")
+            XCTFail("Could not fully reveal \(card) in \(viewport)")
         }
 
         let identifiers = [
@@ -783,11 +891,13 @@ final class DriftNoiseUITests: XCTestCase {
         add(attachment)
 
         let campfire = app.buttons["sound.ambient.campfire"]
-        reveal(campfire)
+        reveal(campfire, towardEnd: false)
         XCTAssertTrue(campfire.isHittable)
         campfire.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertEqual(campfire.value as? String, "Playing")
-        XCTAssertEqual(app.buttons["sound.ambient.forest_morning"].value as? String, "Not selected")
+        let birds = app.buttons["sound.ambient.forest_morning"]
+        reveal(birds)
+        XCTAssertEqual(birds.value as? String, "Not selected")
     }
 
     func testPhotographicAmbientCardsRenderInLightAndDarkAppearance() {
@@ -895,9 +1005,28 @@ final class DriftNoiseUITests: XCTestCase {
 
         element("listen.timer", in: app).tap()
         XCTAssertTrue(element("timer.active", in: app).waitForExistence(timeout: 2))
-        app.buttons["Cancel"].tap()
+        app.buttons["timer.cancel"].tap()
         XCTAssertTrue(playback.waitForExistence(timeout: 2))
         playback.tap()
+    }
+
+    func testThunderPreviewCarriesTheRequestedSoundToPro() {
+        let app = launch(arguments: [
+            "-driftSkipOnboarding", "-driftScreen", "sounds", "-driftSoundsNature",
+            "-driftDisableAutoPlay", "-driftAppearance", "dark"
+        ])
+        let thunder = app.buttons["sound.ambient.thunder"]
+        XCTAssertTrue(thunder.waitForExistence(timeout: 5))
+        thunder.tap()
+        app.buttons["sounds.preview.unlock"].tap()
+        let headline = app.staticTexts["paywall.headline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 4))
+        XCTAssertEqual(headline.label, "Unlock Distant Thunder")
+        XCTAssertTrue(app.staticTexts["13 more sounds, including thunder and ocean waves"].exists)
+        XCTAssertFalse(app.buttons["paywall.retryOfferings"].exists && app.buttons["paywall.purchase"].exists)
+        app.buttons["paywall.close"].tap()
+        XCTAssertTrue(thunder.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["sounds.preview.unlock"].exists)
     }
 
     func testLockedNoiseStartsAndStopsPreviewWithoutShowingPaywall() {

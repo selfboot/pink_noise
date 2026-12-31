@@ -3,6 +3,40 @@ import XCTest
 @testable import DriftNoise
 
 final class SampleReleaseRegressionTests: XCTestCase {
+    func testRecordingSwitchBridgesDecodeWithoutPlayingTheSyntheticFallback() {
+        let renderer = NoiseRenderer()
+        var preparation = AmbientSamplePreparation()
+        let rain = SoundLayer(source: .ambient(.rain))
+        let fan = SoundLayer(source: .ambient(.fan))
+        let first = preparation.request([rain], on: renderer)
+        XCTAssertTrue(preparation.playbackLayers.isEmpty)
+        renderer.prepareAmbientSamples(kinds: first)
+        preparation.finish(first, on: renderer)
+        let next = preparation.request([fan], on: renderer, isPlaying: true)
+        XCTAssertEqual(preparation.playbackLayers, [rain])
+        renderer.prepareAmbientSamples(kinds: next)
+        preparation.finish(next, on: renderer, isPlaying: true)
+        XCTAssertEqual(preparation.playbackLayers, [fan])
+    }
+
+    func testPendingRecordingDoesNotBlockMutePauseOrOtherLayers() {
+        let renderer = NoiseRenderer()
+        var preparation = AmbientSamplePreparation()
+        let pink = SoundLayer(source: .noise(.pink))
+        var rain = SoundLayer(source: .ambient(.rain))
+        let missing = preparation.request([pink, rain], on: renderer, isPlaying: true)
+        XCTAssertEqual(preparation.playbackLayers, [pink])
+        _ = preparation.request([rain], on: renderer, isPlaying: true)
+        preparation.selectPlayback(on: renderer, isPlaying: false)
+        XCTAssertTrue(preparation.playbackLayers.isEmpty)
+        _ = preparation.request([pink], on: renderer, isPlaying: true)
+        rain.isMuted = true
+        _ = preparation.request([rain], on: renderer, isPlaying: true)
+        XCTAssertTrue(preparation.playbackLayers.isEmpty)
+        preparation.finish(missing, on: renderer, isPlaying: true)
+        XCTAssertEqual(preparation.playbackLayers, [rain])
+    }
+
     func testReturningBeforeDecodeCompletionPreservesInstalledRecording() {
         let renderer = NoiseRenderer()
         var preparation = AmbientSamplePreparation()
@@ -39,6 +73,7 @@ final class SampleReleaseRegressionTests: XCTestCase {
         // mark ocean ready or keep it permanently in flight.
         renderer.prepareAmbientSamples(kinds: [.rain])
         preparation.finish(first, on: renderer)
+        XCTAssertEqual(preparation.playbackLayers, mix, "Failed recordings still need their fallback")
         XCTAssertEqual(preparation.request(mix, on: renderer), [.ocean])
     }
 

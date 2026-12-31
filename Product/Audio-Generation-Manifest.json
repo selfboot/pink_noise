@@ -1,6 +1,6 @@
 {
   "schemaVersion": 11,
-  "generatedAt": "2026-12-26",
+  "generatedAt": "2026-12-31",
   "policy": {
     "noiseColors": "app-owned procedural DSP code",
     "ambientPlayback": "Offline stereo masters blending field recordings with OpenAI Sound ambience. Selected Places also use subtle procedural cues.",
@@ -78,13 +78,13 @@
       "fieldProcessing": "curated 235–335 s excerpt with a clear first rumble in 2–6 s and five storm events no more than about 30 s apart; 48 kHz stereo AAC at 160 kbps from the 181 kbps source preview; 25 Hz high-pass; narrow 100/300 Hz hum reduction; -21.7 LUFS measured integrated loudness with 17.6 LU of real storm dynamics; -3.0 dBTP; runtime 2.0 s equal-power loop overlap",
       "fieldRecordingSHA256": "20c989c609014241e7180dae6e7fc2e823adb3e161f40d6c421cffdf757179dd",
       "fieldRecordingLicense": "CC0-1.0",
-      "generatedWAVSHA256": "607d99ca7d7b17fccddfbc7a07318ae070e1d6090b6bd62bf8d312c7f9e681b7",
-      "generatedDurationSeconds": 74,
-      "processing": "Distant low thunder and rain with reduced dynamic range",
-      "integratedLUFS": -21.3,
-      "truePeakDBTP": -4.5,
-      "loudnessRangeLU": 6.2,
-      "processedSHA256": "2f1c277b881be29c23c9a6670c24609814fef2b1a9a81c53b734be748cb50e73"
+      "generatedWAVSHA256": "6f869057c597bce1abcf82dd4db4f41853bc3a937c0821a285648e0c9940bc79",
+      "generatedDurationSeconds": 62,
+      "processing": "Four distinct rolling thunderclaps over the 100 s field recording, with filtered rain from the same recording and reduced wind rumble",
+      "integratedLUFS": -20.9,
+      "truePeakDBTP": -4.4,
+      "loudnessRangeLU": 8.8,
+      "processedSHA256": "f5b25b4fe5c1601b424b70652fcb88715499f8ec81ef083d9a6a0fece390d712"
     },
     {
       "id": "ocean",
@@ -100,11 +100,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "335fc1e5065f7f28d322a19c2037ffaf927f9cf3881a4b2d563d2f1ae703054c",
       "generatedDurationSeconds": 66,
-      "processing": "Shallow, slow surf and fine retreating foam",
+      "processing": "Shallow surf with softened wave crests, reduced microphone rumble and continuous foam",
       "integratedLUFS": -20.5,
-      "truePeakDBTP": -4.4,
-      "loudnessRangeLU": 4.6,
-      "processedSHA256": "272f8d2d8aec4f3d624db108ee71b1d412ea652abd7db5d5bc241e0b42fbaf49"
+      "truePeakDBTP": -4.5,
+      "loudnessRangeLU": 3.8,
+      "processedSHA256": "a7120f2b2f061f6f1108581d2dd11676a48c6f28c726b6e0e91698ff4fa76877"
     },
     {
       "id": "wind",
@@ -120,11 +120,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "c789c87dc14ae896febf22d2fc171924dc133ebf9c8ab445313cdacf260202c0",
       "generatedDurationSeconds": 64,
-      "processing": "Meadow grass and canopy rustle with wind rumble rolled off",
+      "processing": "Leaf and grass rustle with the two close microphone gusts patched from the same field recording",
       "integratedLUFS": -20.5,
-      "truePeakDBTP": -6.6,
-      "loudnessRangeLU": 2.7,
-      "processedSHA256": "10f533eca0d6f15ad41dce4f20a1117f17fb71250976dc5903f8911c6d619fc0"
+      "truePeakDBTP": -9.0,
+      "loudnessRangeLU": 2.5,
+      "processedSHA256": "0c34321751fbe600c94c4672ea908d8ff346d9dc0c8535371cb14889ec30add8"
     },
     {
       "id": "summer_night",
@@ -140,11 +140,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "05492ca4a0ee5687fa1fe297e4246bebc9256eab4e3eec7b29d2540c7a6cacca",
       "generatedDurationSeconds": 80,
-      "processing": "Cricket chorus over a softer low meadow bed",
-      "integratedLUFS": -20.6,
-      "truePeakDBTP": -7.0,
+      "processing": "Softer cricket chorus with reduced high chirps and a narrower stereo meadow bed",
+      "integratedLUFS": -20.5,
+      "truePeakDBTP": -9.6,
       "loudnessRangeLU": 0.3,
-      "processedSHA256": "62940bc5fc089775da0336fd8141827e6259716c98b02b3b8dd52363d86223bd"
+      "processedSHA256": "538523644d12d937cda0ff3daf4fe446abd0a0eea70f139a9d6d5e44f3194281"
     },
     {
       "id": "forest_stream",
@@ -180,11 +180,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "891ee37fffd3af5f25bdfe2aa513c108258d978f72a95d67d8ed1d6bc2b4d567",
       "generatedDurationSeconds": 89,
-      "processing": "Steady log fire with restrained ember ticks",
+      "processing": "Log fire with less sub-bass rumble and clearer ember crackles",
       "integratedLUFS": -20.5,
       "truePeakDBTP": -6.4,
       "loudnessRangeLU": 0.7,
-      "processedSHA256": "6cfae9913e37a57d0eb6f1f585b95e6160a67fb5d1e928fd8090727554b6df31"
+      "processedSHA256": "e79b30eb8920df6aabb9f034a0ae541622ba7220a0099dfcd3e5dc1947ef09c3"
     },
     {
       "id": "forest_morning",
@@ -200,11 +200,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "98cfece2b847f371a26ad056a7e20992940673293f4759026204ad26e760827d",
       "generatedDurationSeconds": 82,
-      "processing": "Layered dawn calls, filtered to soften close birds",
-      "integratedLUFS": -20.5,
-      "truePeakDBTP": -6.7,
-      "loudnessRangeLU": 3.1,
-      "processedSHA256": "766306d7d33797b2f56d4f8f9068cc7656ac70c591a457ed782e17df7a0948d7"
+      "processing": "Layered dawn calls with short gain reductions on the closest birds",
+      "integratedLUFS": -20.6,
+      "truePeakDBTP": -8.4,
+      "loudnessRangeLU": 2.1,
+      "processedSHA256": "55b14802e9076f70db4ebfc307488cfbdf6e50d9eb5c243927d84f2181fdf80a"
     },
     {
       "id": "fan",
@@ -215,7 +215,7 @@
       "sourceDurationSeconds": 403.704,
       "bundledDurationSeconds": 240,
       "sourcePreviewSHA256": "45570276534b626f8434f8d6240c081147dc02053a296686b0b12c0cd22f9083",
-      "fieldProcessing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.1 LUFS measured integrated loudness; -8.8 dBTP; runtime 2.0 s equal-power loop overlap",
+      "fieldProcessing": "curated 40–280 s stable middle excerpt, excluding the sliding-door activity at the recording edges; 48 kHz stereo AAC at 160 kbps; 25 Hz high-pass; -20.1 LUFS measured integrated loudness; -8.8 dBTP; runtime 1.165 s equal-power loop overlap",
       "fieldRecordingSHA256": "7f6bf2cf9bf1501a2f5c66401b42c2493d3efe20e8953af8ecd79998980296b0",
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "fc507d363827d910e28afab1b79160b73468781c88d98361c647f18f85bf0cf0",
@@ -240,7 +240,7 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "91b3f56f7648bd79548a839c3bdc0900a1c5e94e9fe857265ae68509e245e937",
       "generatedDurationSeconds": 88,
-      "processing": "Soft carriage clatter and paired rail joints",
+      "processing": "Soft carriage clatter with filtered paired wheel impacts at playback",
       "integratedLUFS": -20.4,
       "truePeakDBTP": -5.4,
       "loudnessRangeLU": 2.0,
@@ -260,11 +260,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "0cb7df29e23e6dbe63b5906e4f4a1e38a8813ac75a8b4e0d5951f337ad381548",
       "generatedDurationSeconds": 73,
-      "processing": "Filtered fuselage airflow and distant engines",
+      "processing": "Steady cabin airflow with three short squeaks repaired from nearby engine ambience",
       "integratedLUFS": -20.4,
       "truePeakDBTP": -8.0,
       "loudnessRangeLU": 0.7,
-      "processedSHA256": "9bf74eb582295915932bfc0ada169fbc917c8640c536c596a239be807fcd0c9a"
+      "processedSHA256": "f7b93265fa7d3f958145771f6e325d20460170cb6a959e87633c58f3967aa985"
     },
     {
       "id": "air_conditioner",
@@ -280,11 +280,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "342e1ed9e8a7dac46e33c84db621ead759374b647932d55445683723f7517a15",
       "generatedDurationSeconds": 70,
-      "processing": "Wall vent airflow above the low compressor",
+      "processing": "Steady compressor and vent airflow with short ticks repaired before extending the layer",
       "integratedLUFS": -20.4,
       "truePeakDBTP": -6.1,
       "loudnessRangeLU": 0.3,
-      "processedSHA256": "ff835bb0235c7fc02006f863c628509c0f1149005a06d7466eb18c1a867cac91"
+      "processedSHA256": "78535616e5be010d22fb70614f7b8d738910a444128255c9e3ed7f8c165d6edc"
     },
     {
       "id": "quiet_cafe",
@@ -300,11 +300,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "bcd0be12f5d227bf8eade492fae5182ca97a7ae9338d2b33b152e593473cb0de",
       "generatedDurationSeconds": 86,
-      "processing": "Diffuse table chatter and soft cups at the counter",
+      "processing": "Diffuse conversation with close voices and clatter softened before layering",
       "integratedLUFS": -20.5,
-      "truePeakDBTP": -4.6,
-      "loudnessRangeLU": 1.2,
-      "processedSHA256": "442fb0e5ca2bb9aa52f053f35f7c7f319b828bb513a644849dc8aa9cc2491a72"
+      "truePeakDBTP": -6.0,
+      "loudnessRangeLU": 0.8,
+      "processedSHA256": "787b0a027eb7b4be8d84788ac4bc5bbaf58c3598a760a0095bdc4bc417e7d5f9"
     },
     {
       "id": "warm_laundry",
@@ -320,11 +320,11 @@
       "fieldRecordingLicense": "CC0-1.0",
       "generatedWAVSHA256": "28c51ea35c59a6321daf3d18358b3536f37482b3eb1881c4b98de62473de2192",
       "generatedDurationSeconds": 76,
-      "processing": "Steady low drum rotation and softened cloth tumbles",
+      "processing": "Rolling drum and cloth tumbles with metallic ticks repaired before extending the layer",
       "integratedLUFS": -20.4,
-      "truePeakDBTP": -8.6,
-      "loudnessRangeLU": 1.4,
-      "processedSHA256": "c9b99331c1733b86db8e373cf74cbced30d59c0858658811cfd58da7fcb8c3b9"
+      "truePeakDBTP": -8.5,
+      "loudnessRangeLU": 1.3,
+      "processedSHA256": "3e72500bf25ba06c168881f18aac4aab0596c65e70895cc30f949c2152f8f4dd"
     }
   ]
 }

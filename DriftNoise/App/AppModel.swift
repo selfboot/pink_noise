@@ -76,6 +76,7 @@ final class AppModel {
     @ObservationIgnored private var remoteScenes: [SoundSceneSnapshot] = []
     private var activeSceneID: UUID?
     private var activeSceneName: String?
+    private var onboardingChoice: OnboardingChoice?
     private var mixGeneration = 0
     @ObservationIgnored private var launchPlaybackPending = false
     @ObservationIgnored private var paywallWaitingForDismissal = false
@@ -130,6 +131,9 @@ final class AppModel {
         }
         activeSceneID = defaults.string(forKey: Keys.activeSceneID).flatMap(UUID.init(uuidString:))
         activeSceneName = defaults.string(forKey: Keys.activeSceneName)
+        onboardingChoice = defaults.data(forKey: Keys.onboardingChoice).flatMap {
+            try? JSONDecoder().decode(OnboardingChoice.self, from: $0)
+        }
         let defaultLayers = [
             SoundLayer(source: .noise(.pink), volume: 0.72, tone: 0.48, warmth: 0.62, width: 0.38),
             SoundLayer(source: .ambient(.rain), volume: 0.28, tone: 0.5, warmth: 0.45, width: 0.7)
@@ -265,6 +269,7 @@ final class AppModel {
 
     var currentTitle: String {
         if let activeSceneName, !activeSceneName.isEmpty { return activeSceneName }
+        if let onboardingTitle { return onboardingTitle }
         let audible = layers.filter(\.isAudible)
         let sources = (audible.isEmpty ? layers : audible).map(\.source)
         if sources.isEmpty { return selectedNoise.displayName }
@@ -307,13 +312,33 @@ final class AppModel {
         return String(format: AppLocalization.string("%@ · Available offline"), sources)
     }
 
-    func previewOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind?) {
-        let preset: ListeningPreset = switch intent {
-        case .sleep: .deepRest
-        case .focus: .softFocus
-        case .travel: .quietCabin
+    // A customized sleep mix can use the same sounds as the focus preset.
+    // Keep its intent tied to those particular layers, independent of language.
+    private struct OnboardingChoice: Codable {
+        let intent: String
+        let ids: [UUID]
+        let sources: [SoundSource]
+    }
+
+    var onboardingTitle: String? {
+        guard activeSceneID == nil, let choice = onboardingChoice,
+              let intent = ListeningIntent(rawValue: choice.intent),
+              layers.allSatisfy(\.isAudible),
+              layers.map(\.id) == choice.ids, layers.map(\.source) == choice.sources,
+              case let .noise(kind) = choice.sources.first else { return nil }
+        let preference: String
+        switch kind {
+        case .white: preference = AppLocalization.string("Bright")
+        case .pink: preference = AppLocalization.string("Balanced")
+        case .brown: preference = AppLocalization.string("Deep")
+        default: return nil
         }
-        var mix = preset.layers
+        return [intent.title, preference].joined(separator: " · ")
+    }
+
+    func previewOnboarding(intent: ListeningIntent, preferredNoise: NoiseKind?) {
+        var mix = intent.initialPreset.layers
+        let presetSource = mix[0].source
         if let preferredNoise, !preferredNoise.isPro {
             // Keep the supporting layer distinct when the chosen color is
             // already part of the travel preset.
@@ -328,6 +353,14 @@ final class AppModel {
         // completion, including the current playback position in the rain.
         for index in mix.indices where layers.indices.contains(index) && layers[index].source == mix[index].source {
             mix[index].id = layers[index].id
+        }
+        if mix[0].source != presetSource {
+            let choice = OnboardingChoice(intent: intent.rawValue, ids: mix.map(\.id), sources: mix.map(\.source))
+            onboardingChoice = choice
+            defaults.set(try? JSONEncoder().encode(choice), forKey: Keys.onboardingChoice)
+        } else {
+            onboardingChoice = nil
+            defaults.removeObject(forKey: Keys.onboardingChoice)
         }
         activeSceneID = nil
         activeSceneName = nil
@@ -442,6 +475,15 @@ final class AppModel {
         replaceLayer(id: layerID, source: source)
     }
 
+    func requestFirstLayerUnlock(_ source: SoundSource, original: StudioEditingSnapshot) {
+        guard source.isPro, layers.isEmpty, isCurrentStudioSnapshot(original) else { return }
+        // Never leave an empty mix behind if the purchase is cancelled.
+        let draftVolume = audio.masterVolume
+        restoreStudioSnapshot(original, isPro: false)
+        pendingPremiumAction = .addFirstLayer(source, restored: studioSnapshot(), draftVolume: draftVolume)
+        showPaywall = true
+    }
+
     func completePendingPremiumAction() {
         guard let action = pendingPremiumAction else { return }
         cancelPendingPremiumAction()
@@ -455,6 +497,13 @@ final class AppModel {
         case .selectAmbient(let kind): applyAmbient(kind)
         case .selectLibrarySource(let source): applyLibrarySource(source)
         case .addLayer(let source): addLayer(source)
+        case .addFirstLayer(let source, let restored, let draftVolume):
+            guard isCurrentStudioSnapshot(restored), layers == restored.layers else { return }
+            // A delayed approval can arrive after a separate volume adjustment.
+            if audio.masterVolume == restored.masterVolume {
+                audio.masterVolume = draftVolume
+            }
+            updateLayers([.calibrated(source: source, volumeScale: 0.62)], isPro: true)
         case .replaceLayer(let id, let source): replaceLayer(id: id, source: source)
         case .startTimer(let minutes, let fadeMinutes):
             startTimer(minutes: minutes, fadeMinutes: fadeMinutes)
@@ -728,8 +777,8 @@ final class AppModel {
         notifySuccess()
     }
 
-    var currentSoundCharacter: SoundCharacterPreset {
-        SoundCharacterPreset.closest(to: layers)
+    var currentSoundCharacter: SoundCharacterPreset? {
+        SoundCharacterPreset.matching(layers)
     }
 
     func playLastRoutine(isPro: Bool) {
@@ -749,6 +798,12 @@ final class AppModel {
 
     func previewLockedSource(_ source: SoundSource, durationSeconds: Double = 30) {
         guard source.isPro else { return }
+        previewSource(source, durationSeconds: durationSeconds)
+    }
+
+    /// Studio can audition any bundled source without committing it to the mix.
+    func previewSource(_ source: SoundSource, durationSeconds: Double = 30) {
+        guard !source.isUnavailable else { return }
         cancelDeferredPlayback()
         // An edit from a previous paywall must not replace the audio under
         // this preview while its countdown is still visible.
@@ -1045,6 +1100,7 @@ final class AppModel {
 
     private enum Keys {
         static let onboarding = "drift.onboarding.completed"
+        static let onboardingChoice = "drift.onboarding.choice"
         static let appearance = "drift.appearance"
         static let language = "drift.language"
         static let layers = "drift.layers"
@@ -1058,7 +1114,7 @@ final class AppModel {
     }
 }
 
-struct StudioEditingSnapshot {
+struct StudioEditingSnapshot: Equatable {
     let mixGeneration: Int
     let layers: [SoundLayer]
     let masterVolume: Double
@@ -1123,6 +1179,7 @@ enum PremiumAction: Equatable {
     case selectAmbient(AmbientKind)
     case selectLibrarySource(SoundSource)
     case addLayer(SoundSource)
+    case addFirstLayer(SoundSource, restored: StudioEditingSnapshot, draftVolume: Double)
     case replaceLayer(UUID, SoundSource)
     case startTimer(minutes: Int, fadeMinutes: Int)
     case startTimerAt(endDate: Date, fadeMinutes: Int)
@@ -1132,10 +1189,25 @@ enum PremiumAction: Equatable {
 
     var startsPlayback: Bool {
         switch self {
-        case .addLayer, .replaceLayer, .applySoundCharacter: false
+        case .addLayer, .addFirstLayer, .replaceLayer, .applySoundCharacter: false
         case .selectNoise, .selectAmbient, .selectLibrarySource, .startTimer,
              .startTimerAt, .applyPreset, .playScene: true
         }
+    }
+}
+
+extension ListeningIntent {
+    var initialPreset: ListeningPreset {
+        switch self {
+        case .sleep: .deepRest
+        case .focus: .softFocus
+        case .travel: .quietCabin
+        }
+    }
+
+    var initialNoise: NoiseKind {
+        if case let .noise(kind) = initialPreset.layers.first?.source { return kind }
+        return .pink
     }
 }
 

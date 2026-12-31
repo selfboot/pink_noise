@@ -73,6 +73,17 @@ thunder_early_low_band_peak="$(
 awk -v value="${thunder_early_low_band_peak}" 'BEGIN { exit !(value >= -17.5) }' \
   || { printf 'thunder has no clear low-frequency rumble in seconds 2–9: %s dBFS\n' "${thunder_early_low_band_peak}" >&2; exit 1; }
 
+# A continuous bass rumble alone can pass the low-band checks. The first
+# clap also needs an audible rise above the rain on small speakers.
+ffmpeg -hide_banner -nostats -t 8 -i "${AUDIO_DIR}/thunder.m4a" \
+  -af 'highpass=f=280,highpass=f=280,lowpass=f=1200,asetnsamples=n=48000:p=1,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level' \
+  -f null - 2>&1 \
+  | awk -F= '/RMS_level=/ {
+      if (!count++) first = peak = $2
+      if ($2 > peak) peak = $2
+    } END { exit !(count >= 2 && peak - first >= 4) }' \
+  || { printf 'thunder opening lacks a distinct midrange clap\n' >&2; exit 1; }
+
 for start_second in 0 25 50 75; do
   thunder_quarter_peak="$(
     ffmpeg -hide_banner -nostats -ss "${start_second}" -t 25 \

@@ -16,6 +16,7 @@ struct DriftMasterVolumeSlider: View {
                 .accessibilityHidden(true)
             Slider(value: $audio.masterVolume, in: SoundSceneSafety.masterVolumeRange)
                 .tint(DriftTheme.accent)
+                .driftSliderTrack()
                 .frame(minHeight: 44)
                 .accessibilityLabel(AppLocalization.string("Master volume"))
                 .accessibilityValue(percentage)
@@ -53,11 +54,17 @@ struct DriftSoundCharacterControls: View {
         let selectedPreset = model.currentSoundCharacter
 
         return VStack(alignment: .leading, spacing: 9) {
-            HStack {
+            HStack(spacing: 8) {
                 Text("SOUND CHARACTER")
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
+                    .foregroundStyle(DriftTheme.subtle)
+                if selectedPreset == nil && !model.layers.isEmpty {
+                    Text("Custom")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DriftTheme.accent)
+                        .accessibilityIdentifier("\(identifierPrefix).character.custom")
+                }
+                Spacer(minLength: 0)
                 if !purchases.isPro {
                     Label("PRO", systemImage: "lock.fill")
                         .font(.caption2.weight(.bold))
@@ -66,7 +73,7 @@ struct DriftSoundCharacterControls: View {
             }
             layout {
                 ForEach(SoundCharacterPreset.allCases) { preset in
-                    let selected = selectedPreset == preset && !model.layers.isEmpty
+                    let selected = selectedPreset == preset
                     Button {
                         model.requestSoundCharacter(preset, isPro: purchases.isPro)
                         if !purchases.isPro { onLocked?() }
@@ -97,6 +104,25 @@ struct DriftSoundCharacterControls: View {
     }
 }
 
+struct DriftPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    var isLoading = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .foregroundStyle((isEnabled || isLoading) ? DriftTheme.primaryActionForeground : DriftTheme.subtle)
+            .background((isEnabled || isLoading) ? DriftTheme.primaryActionBackground : DriftTheme.secondarySurface,
+                        in: Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 struct DriftPrimaryButton: View {
     let title: String
     var isLoading = false
@@ -105,29 +131,15 @@ struct DriftPrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if isLoading {
-                    ProgressView().tint(DriftTheme.primaryActionForeground)
-                } else {
-                    Text(title)
-                        .fontWeight(.bold)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                }
+            if isLoading {
+                ProgressView().tint(DriftTheme.primaryActionForeground)
+            } else {
+                Text(title).fontWeight(.bold)
             }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 56)
-            .foregroundStyle(DriftTheme.primaryActionForeground)
-            .background(
-                DriftTheme.primaryActionBackground,
-                in: Capsule()
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DriftPrimaryButtonStyle(isLoading: isLoading))
         .accessibilityLabel(title)
         .disabled(disabled || isLoading)
-        .opacity(disabled ? 0.55 : 1)
     }
 }
 
@@ -141,9 +153,14 @@ struct SectionHeader: View {
             Text(title).font(.headline)
             Spacer()
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(.subheadline)
-                    .foregroundStyle(DriftTheme.accent)
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(DriftTheme.accent)
+                        .multilineTextAlignment(.trailing)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
             }
         }
     }

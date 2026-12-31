@@ -39,78 +39,120 @@ struct TimerView: View {
     @State private var customMinutes = 120.0
     @State private var endTime = Date().addingTimeInterval(60 * 60)
     @State private var fade = 5
+    @State private var isReplacing = false
 
     private let durations: [DurationChoice] = [.minutes(20), .minutes(45), .minutes(60), .minutes(90), .endOfDay, .custom]
     private let fadeOptions = [1, 5, 10, 20]
 
     var body: some View {
+        let showingCountdown = model.sleepTimer.isActive && !isReplacing
         VStack(spacing: 0) {
-            DriftEditorHeader(title: "Timer", closeLabel: "Done") { dismiss() }
+            DriftEditorHeader(
+                title: model.sleepTimer.isActive && isReplacing ? "Change timer" : "Timer",
+                closeLabel: "Done"
+            ) { dismiss() }
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if model.sleepTimer.isActive {
-                        activeTimerCard
-                    }
-
-                    TimelineView(.everyMinute) { _ in
-                        timerSummary
-                    }
-
-                    Picker(AppLocalization.string("Timer mode"), selection: $timerMode) {
-                        Text(AppLocalization.string("Duration")).tag(TimerMode.duration)
-                        Text(AppLocalization.string("End time")).tag(TimerMode.endTime)
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("timer.mode")
-
-                    if timerMode == .duration {
-                        durationPicker
+                    if showingCountdown, let end = model.sleepTimer.endDate {
+                        activeCountdown(until: end)
                     } else {
-                        DatePicker(
-                            AppLocalization.string("Stop playback at"),
-                            selection: $endTime,
-                            displayedComponents: .hourAndMinute
-                        )
-                        .datePickerStyle(.compact)
-                        .accessibilityIdentifier("timer.endTime")
-                        .padding(14)
-                        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+                        timerEditor
                     }
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("FADE OUT").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                        LazyVGrid(columns: columns(4), spacing: 10) {
-                            ForEach(fadeOptions, id: \.self) { option in
-                                choiceButton(
-                                    title: String(format: AppLocalization.string("%d min"), option),
-                                    selected: fade == option,
-                                    locked: option != 5 && !purchases.isPro
-                                ) { fade = option }
-                                .accessibilityIdentifier("timer.fade.\(option)")
-                            }
-                        }
-                    }
-
                     currentSoundCard
                 }
-                .padding(.horizontal, 22)
                 .padding(.vertical, 8)
-            }
-            .scrollIndicators(.hidden)
-            DriftPrimaryButton(title: startTitle, disabled: !model.hasAudibleMix, action: startTimer)
-                .accessibilityIdentifier("timer.start")
                 .padding(.horizontal, 22)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
+            }
+            .id(showingCountdown)
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 6) {
+                if showingCountdown {
+                    activeActions
+                } else {
+                    DriftPrimaryButton(title: startTitle, disabled: !model.hasAudibleMix, action: startTimer)
+                        .accessibilityIdentifier("timer.start")
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
         }
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
         .background(DriftTheme.surface.ignoresSafeArea())
         .tint(DriftTheme.accent)
-        .presentationDetents([.large])
+        .presentationDetents(showingCountdown && typeSize < .xxLarge ? [.height(510), .large] : [.large])
         .presentationDragIndicator(.visible)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("timer.screen")
+    }
+
+    @ViewBuilder
+    private var timerEditor: some View {
+        if model.sleepTimer.isActive {
+            Button {
+                isReplacing = false
+            } label: {
+                Label(String(format: AppLocalization.string("%@ remaining"), model.sleepTimer.remainingText),
+                      systemImage: "chevron.backward")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+            }
+            .accessibilityHint("Back")
+            .accessibilityIdentifier("timer.back")
+        }
+
+        TimelineView(.everyMinute) { _ in timerSummary }
+        modePicker
+            .accessibilityIdentifier("timer.mode")
+        if timerMode == .duration {
+            durationPicker
+        } else {
+            DatePicker(
+                AppLocalization.string("Stop playback at"),
+                selection: $endTime,
+                displayedComponents: .hourAndMinute
+            )
+            .datePickerStyle(.compact)
+            .accessibilityIdentifier("timer.endTime")
+            .padding(14)
+            .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 16))
+        }
+
+        VStack(alignment: .leading, spacing: 10) {
+            Text("FADE OUT").font(.subheadline.weight(.semibold)).foregroundStyle(DriftTheme.subtle)
+            LazyVGrid(columns: columns(4), spacing: 10) {
+                ForEach(fadeOptions, id: \.self) { option in
+                    choiceButton(
+                        title: String(format: AppLocalization.string("%d min"), option),
+                        selected: fade == option,
+                        locked: option != 5 && !purchases.isPro
+                    ) { fade = option }
+                    .accessibilityIdentifier("timer.fade.\(option)")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var modePicker: some View {
+        if typeSize >= .xxLarge {
+            VStack(spacing: 8) {
+                choiceButton(title: AppLocalization.string("Duration"), selected: timerMode == .duration) {
+                    timerMode = .duration
+                }
+                choiceButton(title: AppLocalization.string("End time"), selected: timerMode == .endTime) {
+                    timerMode = .endTime
+                }
+            }
+            .accessibilityElement(children: .contain)
+        } else {
+            Picker(AppLocalization.string("Timer mode"), selection: $timerMode) {
+                Text(AppLocalization.string("Duration")).tag(TimerMode.duration)
+                Text(AppLocalization.string("End time")).tag(TimerMode.endTime)
+            }
+            .pickerStyle(.segmented)
+        }
     }
 
     private var timerSummary: some View {
@@ -131,7 +173,7 @@ struct TimerView: View {
             }
             Text(timerDescription)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DriftTheme.subtle)
                 .accessibilityIdentifier("timer.description")
         }
         .frame(maxWidth: .infinity)
@@ -157,7 +199,7 @@ struct TimerView: View {
 
     private var durationPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("DURATION").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text("DURATION").font(.subheadline.weight(.semibold)).foregroundStyle(DriftTheme.subtle)
             LazyVGrid(columns: columns(3), spacing: 10) {
                 ForEach(durations, id: \.self) { option in
                     choiceButton(title: option.title, selected: duration == option) {
@@ -181,6 +223,7 @@ struct TimerView: View {
                     .accessibilityValue(minutes)
                     .accessibilityIdentifier("timer.customStepper")
                     Slider(value: $customMinutes, in: 1...240, step: 1)
+                        .driftSliderTrack()
                         .frame(minHeight: 44)
                         .accessibilityLabel("Custom duration")
                         .accessibilityValue(minutes)
@@ -198,47 +241,77 @@ struct TimerView: View {
         return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
     }
 
-    private var activeTimerCard: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("Timer active", systemImage: "timer")
-                    .font(.headline)
-                Text(String(format: AppLocalization.string("%@ remaining"), model.sleepTimer.remainingText))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(role: .destructive) {
-                model.cancelTimer()
-                dismiss()
-            } label: {
-                Text("Cancel")
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
+    private func activeCountdown(until end: Date) -> some View {
+        VStack(spacing: 10) {
+            Label("Timer active", systemImage: "moon.stars.fill")
+                .font(.headline)
+                .foregroundStyle(DriftTheme.accent)
+                .accessibilityAddTraits(.isHeader)
+            Text(timerInterval: min(Date.now, end)...end, countsDown: true)
+                .font(.system(size: displaySize * 1.15, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .accessibilityIdentifier("timer.remaining")
+            Text(scheduleDetails(end: end, fadeMinutes: model.sleepTimer.fadeMinutes))
+                .font(.subheadline)
+                .foregroundStyle(DriftTheme.subtle)
+                .accessibilityIdentifier("timer.description")
         }
-        .padding(14)
-        .background(DriftTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .padding(.horizontal, 14)
+        .driftPanel(radius: 24, tint: DriftTheme.accent)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("timer.active")
     }
 
+    @ViewBuilder
+    private var activeActions: some View {
+        DriftPrimaryButton(title: AppLocalization.string("Change timer"), action: beginReplacement)
+            .accessibilityIdentifier("timer.replace")
+        Button(role: .destructive) {
+            model.cancelTimer()
+            dismiss()
+        } label: {
+            Text("Cancel timer")
+                .font(.body.weight(.semibold))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("timer.cancel")
+    }
+
+    private func beginReplacement() {
+        // Seed a separate draft. The running countdown is untouched until confirmation.
+        if let routine = model.lastTimerRoutine {
+            if let minutes = routine.minutes, (1...240).contains(minutes) {
+                timerMode = .duration
+                duration = durations.contains(.minutes(minutes)) ? .minutes(minutes) : .custom
+                customMinutes = Double(minutes)
+            } else if let end = model.sleepTimer.endDate {
+                timerMode = .endTime
+                endTime = end
+            }
+            fade = purchases.isPro && fadeOptions.contains(routine.fadeMinutes) ? routine.fadeMinutes : 5
+        }
+        isReplacing = true
+    }
+
     private var currentSoundCard: some View {
         HStack(spacing: 14) {
-            if !typeSize.isAccessibilitySize { currentSoundArtwork }
+            if !typeSize.isAccessibilitySize {
+                SoundThumbnail(source: NowPlayingPresentation.coverSource(for: model.layers), size: 52)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Current sound")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
                 Text(ListeningInfo(model: model).title)
                     .font(.headline)
-                Text(AppLocalization.string(model.hasAudibleMix
-                    ? (model.audio.isPlaying ? "Playing" : "Starts with timer")
-                    : "Unmute or turn up a layer to hear this mix."))
+                Text(playbackDescription)
                     .font(.caption)
                     .foregroundStyle(model.audio.isPlaying ? DriftTheme.symbolColor(DriftTheme.sage) : DriftTheme.subtle)
             }
@@ -264,29 +337,12 @@ struct TimerView: View {
         .accessibilityIdentifier("timer.currentSound")
     }
 
-    @ViewBuilder
-    private var currentSoundArtwork: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        if let ambient = model.activeAmbient {
-            AmbientSceneArtwork(kind: ambient)
-                .frame(width: 52, height: 52)
-                .clipShape(shape)
-        } else if let noise = model.layers.compactMap({ layer -> NoiseKind? in
-            guard layer.isAudible, case .noise(let kind) = layer.source else { return nil }
-            return kind
-        }).first {
-            Image(systemName: noise.symbol)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(DriftTheme.symbolColor(noise.color))
-                .frame(width: 52, height: 52)
-                .background(noise.color.opacity(0.14), in: shape)
-        } else {
-            Image(systemName: "waveform")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(DriftTheme.accent)
-                .frame(width: 52, height: 52)
-                .background(DriftTheme.secondarySurface, in: shape)
+    private var playbackDescription: String {
+        guard model.hasAudibleMix else {
+            return AppLocalization.string("Unmute or turn up a layer to hear this mix.")
         }
+        if model.audio.isPlaying { return AppLocalization.string("Playing") }
+        return AppLocalization.string(model.sleepTimer.isActive ? "Paused" : "Starts with timer")
     }
 
     private var startTitle: String {
@@ -311,15 +367,18 @@ struct TimerView: View {
 
     private var timerDescription: String {
         let end = effectiveEndDate
+        return scheduleDetails(end: end, fadeMinutes: TimerSchedule.effectiveFadeMinutes(
+            fade, durationSeconds: end.timeIntervalSinceNow
+        ))
+    }
+
+    private func scheduleDetails(end: Date, fadeMinutes: Int) -> String {
         let endText = end.formatted(
             Date.FormatStyle(date: Calendar.autoupdatingCurrent.isDateInToday(end) ? .omitted : .abbreviated,
                              time: .shortened)
                 .locale(locale)
         )
-        let fadeText = String(
-            format: AppLocalization.string("%d min"),
-            TimerSchedule.effectiveFadeMinutes(fade, durationSeconds: end.timeIntervalSinceNow)
-        )
+        let fadeText = String(format: AppLocalization.string("%d min"), fadeMinutes)
         return String(
             format: AppLocalization.string("Ends at %@ · fades for %@"),
             endText,
@@ -395,6 +454,12 @@ struct TimerView: View {
                 selected ? DriftTheme.accent : DriftTheme.secondarySurface,
                 in: RoundedRectangle(cornerRadius: 15, style: .continuous)
             )
+            .overlay {
+                if !selected {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(DriftTheme.hairline)
+                }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

@@ -137,6 +137,41 @@ final class AudioReviewRegressionTests: XCTestCase {
         }
     }
 
+    func testColorChangesKeepPowerThroughTheCrossfade() {
+        let renderer = NoiseRenderer()
+        var transitions = 0.0
+        var stable = 0.0
+        for (index, kind) in NoiseKind.allCases.enumerated() {
+            // Studio can retain an ID while library selections replace it.
+            let id = UUID(uuidString: "00000000-0000-0000-0000-00000000003\(max(1, index))")!
+            let layer = SoundLayer.calibrated(id: id, source: .noise(kind))
+            renderer.update(layers: [layer], masterGain: 1)
+            let audio = renderStereo(renderer, frames: 24_000)
+            if index > 0 {
+                for channel in [audio.left, audio.right] {
+                    transitions += weightedPower(channel[1_440..<3_840])
+                    stable += weightedPower(channel.suffix(9_600))
+                }
+            }
+        }
+        XCTAssertEqual(10 * log10(transitions / stable), 0, accuracy: 1)
+    }
+
+    func testSynchronizedRecordingsShareMixHeadroom() {
+        let renderer = NoiseRenderer(ambientSessionSalt: 0)
+        let layers = (0..<3).map { _ in SoundLayer(source: .ambient(.thunder), volume: 1) }
+        renderer.prepareAmbientSamples(for: layers)
+        renderer.update(layers: layers, masterGain: 1)
+        let stacked = render(renderer, frames: 144_000)
+
+        let reference = NoiseRenderer(ambientSessionSalt: 0)
+        reference.prepareAmbientSamples(for: layers)
+        reference.update(layers: [layers[0]], masterGain: 1)
+        let solo = render(reference, frames: 144_000)
+        XCTAssertGreaterThan(rms(solo.suffix(96_000)), 0.02)
+        XCTAssertEqual(rms(stacked.suffix(96_000)), rms(solo.suffix(96_000)), accuracy: 0.001)
+    }
+
     func testNoiseWidthPreservesLevelAndFoldsDownToMono() {
         let id = UUID(uuidString: "00000000-0000-0000-0000-000000000031")!
         for kind in NoiseKind.allCases {

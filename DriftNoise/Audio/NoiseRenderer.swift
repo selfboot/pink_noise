@@ -6,22 +6,40 @@ import Foundation
 /// recording before the actor sees its completion, including while the user
 /// briefly visits another scene. Keep that install alive until completion.
 struct AmbientSamplePreparation {
-    private var requested: Set<AmbientKind> = []
+    private var requested: [SoundLayer] = []
     private var inFlight: Set<AmbientKind> = []
+    private(set) var playbackLayers: [SoundLayer] = []
 
-    mutating func request(_ layers: [SoundLayer], on renderer: NoiseRenderer) -> Set<AmbientKind> {
-        requested = NoiseRenderer.ambientKinds(in: layers)
-        let installed = renderer.releaseUnusedAmbientSamples(keeping: requested.union(inFlight))
-        let missing = requested.subtracting(installed).subtracting(inFlight)
+    mutating func request(
+        _ layers: [SoundLayer], on renderer: NoiseRenderer, isPlaying: Bool = false
+    ) -> Set<AmbientKind> {
+        requested = layers
+        let kinds = NoiseRenderer.ambientKinds(in: layers)
+        let installed = renderer.installedAmbientKinds
+        let missing = kinds.subtracting(installed).subtracting(inFlight)
         inFlight.formUnion(missing)
+        selectPlayback(on: renderer, isPlaying: isPlaying)
         return missing
     }
 
-    mutating func finish(_ kinds: Set<AmbientKind>, on renderer: NoiseRenderer) {
+    mutating func finish(_ kinds: Set<AmbientKind>, on renderer: NoiseRenderer, isPlaying: Bool = false) {
         inFlight.subtract(kinds)
-        // A failed decode leaves no installed sample. A future request can
-        // retry it without starting a tight loop for a missing or corrupt file.
-        renderer.releaseUnusedAmbientSamples(keeping: requested.union(inFlight))
+        selectPlayback(on: renderer, isPlaying: isPlaying)
+    }
+
+    mutating func selectPlayback(on renderer: NoiseRenderer, isPlaying: Bool) {
+        // Wait for the recording before starting a voice. A failed decode
+        // leaves inFlight and can then use the procedural fallback.
+        let ready = requested.filter { layer in
+            guard case .ambient(let kind) = layer.source else { return true }
+            return !inFlight.contains(kind)
+        }
+        // Bridge a single-source switch with the outgoing sound. Studio edits,
+        // mute and pause must still take effect while decoding.
+        let bridge = isPlaying && ready.isEmpty && requested.count == 1
+            && requested[0].isAudible && playbackLayers.count == 1 && playbackLayers[0].isAudible
+        if !bridge { playbackLayers = ready }
+        renderer.releaseUnusedAmbientSamples(keeping: NoiseRenderer.ambientKinds(in: playbackLayers).union(inFlight))
     }
 }
 
@@ -42,6 +60,7 @@ final class NoiseRenderer: @unchecked Sendable {
     private var lastReclamationEpoch: UInt64 = 0
     private var runtimes: [RuntimeLayer] = []
     private var scratchRuntimes: [RuntimeLayer] = []
+    private var alignedPairs: [(Int, Int)] = []
     private var masterGain: Float = 0.78
     private var targetMasterGain: Float = 0.78
     private var mixNormalization: Float = 1
@@ -58,6 +77,12 @@ final class NoiseRenderer: @unchecked Sendable {
         return registeredSamples.count
     }
 
+    fileprivate var installedAmbientKinds: Set<AmbientKind> {
+        sampleInstallLock.lock()
+        defer { sampleInstallLock.unlock() }
+        return Set(preparedSamples.keys)
+    }
+
     init(ambientSessionSalt: UInt64 = UInt64.random(in: 1...UInt64.max)) {
         self.ambientSessionSalt = ambientSessionSalt
         // Eight existing voices plus three replacements coexist briefly while
@@ -65,6 +90,8 @@ final class NoiseRenderer: @unchecked Sendable {
         let transitionCapacity = Int(DRIFT_AUDIO_MAX_RUNTIMES + DRIFT_AUDIO_MAX_LAYERS)
         runtimes.reserveCapacity(transitionCapacity)
         scratchRuntimes.reserveCapacity(transitionCapacity)
+        let maxVoices = Int(DRIFT_AUDIO_MAX_RUNTIMES)
+        alignedPairs.reserveCapacity(maxVoices * (maxVoices - 1) / 2)
     }
 
     deinit {
@@ -249,7 +276,7 @@ final class NoiseRenderer: @unchecked Sendable {
             // old tail and ramp only the latest mix from silence.
             runtimes.removeAll { $0.isRetiring }
             for index in runtimes.indices {
-                runtimes[index].gain = 0
+                runtimes[index].restartFade()
             }
             masterGain = targetMasterGain
             mixNormalization = 1
@@ -257,6 +284,14 @@ final class NoiseRenderer: @unchecked Sendable {
             runtimes.removeAll { $0.canBeRemoved }
         }
 
+        // Copies of the same recording at the same frame add coherently.
+        // Find pairs once per buffer, outside the sample loop.
+        alignedPairs.removeAll(keepingCapacity: true)
+        for i in runtimes.indices where runtimes[i].ambientSamplePointer != 0 {
+            for j in 0..<i where runtimes[i].isAligned(with: runtimes[j]) {
+                alignedPairs.append((i, j))
+            }
+        }
         let rate = Float(max(sampleRate, 8_000))
         let masterStep = smoothingFactor(milliseconds: 50, sampleRate: rate)
         let normalizationStep = smoothingFactor(milliseconds: 120, sampleRate: rate)
@@ -274,8 +309,14 @@ final class NoiseRenderer: @unchecked Sendable {
                 gainEnergy += layerGain * layerGain
             }
 
+            for (i, j) in alignedPairs {
+                gainEnergy += 2 * runtimes[i].currentGain * runtimes[j].currentGain
+            }
             let normalizationTarget: Float = gainEnergy > 1 ? 1 / sqrt(gainEnergy) : 1
             mixNormalization += (normalizationTarget - mixNormalization) * normalizationStep
+            // Layer gains already ramp. Waiting another 120 ms here would
+            // let stacked, in-phase transients overshoot on entry.
+            if !alignedPairs.isEmpty { mixNormalization = min(mixNormalization, normalizationTarget) }
             let gain = masterGain * mixNormalization
             if let right {
                 left[frame * stride] = safetyLimit(leftMix * gain)
@@ -306,6 +347,7 @@ final class NoiseRenderer: @unchecked Sendable {
         targetMasterGain = max(0, min(command.masterGain, 1))
         scratchRuntimes.removeAll(keepingCapacity: true)
         var matchedMask: UInt64 = 0
+        let switchingNoise = command.layerCount == 1 && runtimes.contains { $0.isPlayingNoise }
 
         for index in 0..<Int(min(command.layerCount, UInt32(DRIFT_AUDIO_MAX_LAYERS))) {
             let layer = DriftAudioRenderCommandGetLayer(&command, UInt32(index))
@@ -323,6 +365,7 @@ final class NoiseRenderer: @unchecked Sendable {
                     runtime.apply(layer)
                     scratchRuntimes.append(runtime)
                 } else {
+                    let replacingNoise = runtime.isPlayingNoise
                     runtime.retire()
                     scratchRuntimes.append(runtime)
                     scratchRuntimes.append(RuntimeLayer(
@@ -330,7 +373,7 @@ final class NoiseRenderer: @unchecked Sendable {
                         source: source,
                         samplePointer: layer.samplePointer,
                         ambientStartSeed: ambientStartSeed(for: layer.identity),
-                        startsSilent: true
+                        replacingNoise: replacingNoise
                     ))
                 }
             } else {
@@ -339,10 +382,7 @@ final class NoiseRenderer: @unchecked Sendable {
                     source: source,
                     samplePointer: layer.samplePointer,
                     ambientStartSeed: ambientStartSeed(for: layer.identity),
-                    // A cold start can begin at any point in a long recording.
-                    // Always ramp a newly-created layer so a non-zero first
-                    // sample cannot become an audible click.
-                    startsSilent: true
+                    replacingNoise: switchingNoise
                 ))
             }
         }
@@ -546,6 +586,7 @@ private struct RuntimeLayer {
     private var recordedMidPassRight: Float = 0
     private(set) var ambientSamplePointer: UInt = 0
     private var ambientFrame: Double = 0
+    private var powerFade = false
     private var phase: Float = 0
     private var phase2: Float = 0
     private var phase3: Float = 0
@@ -560,11 +601,12 @@ private struct RuntimeLayer {
         source: SoundSource,
         samplePointer: UInt,
         ambientStartSeed: UInt64,
-        startsSilent: Bool
+        replacingNoise: Bool
     ) {
         id = command.identity
         self.source = source
-        gain = startsSilent ? 0 : command.gain
+        gain = 0
+        if case .noise = source { powerFade = replacingNoise }
         tone = command.tone
         warmth = command.warmth
         width = command.width
@@ -594,12 +636,26 @@ private struct RuntimeLayer {
 
     var currentGain: Float { gain }
     var canBeRemoved: Bool { isRetiring && gain < 0.000_05 }
+    var isPlayingNoise: Bool {
+        if case .noise = source { return !isRetiring && gain > 0 }
+        return false
+    }
+
+    func isAligned(with other: RuntimeLayer) -> Bool {
+        ambientSamplePointer == other.ambientSamplePointer && ambientFrame == other.ambientFrame
+    }
+
+    mutating func restartFade() {
+        gain = 0
+        powerFade = false
+    }
 
     func hasCompatibleSample(_ samplePointer: UInt) -> Bool {
         (ambientSamplePointer == 0) == (samplePointer == 0)
     }
 
     mutating func apply(_ command: DriftAudioLayerCommand) {
+        if command.gain != targetGain { powerFade = false }
         targetGain = command.gain
         targetTone = command.tone
         targetWarmth = command.warmth
@@ -613,6 +669,7 @@ private struct RuntimeLayer {
 
     mutating func retire() {
         isRetiring = true
+        powerFade = false
         targetGain = 0
     }
 
@@ -622,7 +679,15 @@ private struct RuntimeLayer {
         let safeRate = max(sampleRate, 8_000)
         let gainStep = 1 - exp(-1 / (0.075 * safeRate))
         let shapeStep = 1 - exp(-1 / (0.095 * safeRate))
-        gain += (targetGain - gain) * gainStep
+        if powerFade {
+            // The retiring voice retains (1 - gainStep)² of its power per
+            // sample. Bring the independent noise up by the complement.
+            let power = gain * gain
+            gain = sqrt(power + (targetGain * targetGain - power) * gainStep * (2 - gainStep))
+            if gain >= targetGain * 0.999 { powerFade = false }
+        } else {
+            gain += (targetGain - gain) * gainStep
+        }
         tone += (targetTone - tone) * shapeStep
         warmth += (targetWarmth - warmth) * shapeStep
         width += (targetWidth - width) * shapeStep
@@ -979,20 +1044,24 @@ private struct RuntimeLayer {
                 railSecondaryCountdown -= 1
                 if railSecondaryCountdown == 0 { railSecondaryEnvelope = 0.78 }
             }
-            phase2 += 730 / sampleRate
+            phase2 += 0.071 / sampleRate
             if phase2 >= 1 { phase2 -= 1 }
             phase3 += 42 / sampleRate
             if phase3 >= 1 { phase3 -= 1 }
-            eventEnvelope *= 0.9965
-            eventEnvelope2 *= 0.99955
-            railSecondaryEnvelope *= 0.9962
+            eventEnvelope *= 0.99925
+            eventEnvelope2 *= 0.99965
+            railSecondaryEnvelope *= 0.9992
             let carriage = brown * 1.24
                 + sourceLowPass * 0.68
                 + sin(phase3 * .pi * 2) * 0.020
                 + sin(phase3 * .pi * 4) * 0.013
-            let axleClicks = eventEnvelope + railSecondaryEnvelope
-            let railJoint = white2 * axleClicks * 0.92
-                + sin(phase2 * .pi * 2) * (eventEnvelope2 + railSecondaryEnvelope * 0.45) * 0.18
+            // A carriage muffles the wheel impacts. Filter the paired pulses
+            // before adding them to the bed so they don't tick like a clock.
+            let axle = eventEnvelope + railSecondaryEnvelope
+            let weight = 0.82 + 0.18 * sin(phase2 * .pi * 2)
+            sourceMidPass += (white2 * axle - sourceMidPass) * 0.105
+            sourceLowPass2 += (sourceMidPass - sourceLowPass2) * 0.085
+            let railJoint = (sourceLowPass2 * 2.6 + sourceLowPass * eventEnvelope2 * 1.1) * weight
             return carriage + railJoint
         case .cabin:
             sourceLowPass = sourceLowPass * 0.992 + white * 0.008
@@ -1085,7 +1154,8 @@ enum AmbientLoopPolicy {
 
     static func crossfadeSeconds(for kind: AmbientKind) -> Double {
         switch kind {
-        case .fan: 2.0
+        // At two seconds the motor hum cancels in the left channel.
+        case .fan: 1.165
         case .train: 1.25
         case .cabin: 2.5
         case .airConditioner: 3.0

@@ -10,6 +10,10 @@ final class AudioEngineController {
     private(set) var isPlaying = false {
         didSet {
             guard oldValue != isPlaying else { return }
+            if !isPlaying && ambientPreparation.playbackLayers != layers {
+                ambientPreparation.selectPlayback(on: renderer, isPlaying: false)
+                updateRendererGain()
+            }
             onPlaybackStateChange?(isPlaying)
             notifyPersonalPlaybackIfNeeded()
         }
@@ -165,7 +169,7 @@ final class AudioEngineController {
 
     func setLayers(_ layers: [SoundLayer]) {
         self.layers = SoundSceneSafety.normalizedLayers(layers)
-        let missing = ambientPreparation.request(self.layers, on: renderer)
+        let missing = ambientPreparation.request(self.layers, on: renderer, isPlaying: isPlaying)
         updateRendererGain()
         prepareAmbientRecordingsIfNeeded(missing)
         updateNowPlaying()
@@ -187,7 +191,7 @@ final class AudioEngineController {
                 renderer.prepareAmbientSamples(kinds: missing)
             }.value
             guard let self else { return }
-            self.ambientPreparation.finish(missing, on: renderer)
+            self.ambientPreparation.finish(missing, on: renderer, isPlaying: self.isPlaying)
             self.updateRendererGain()
         }
     }
@@ -358,7 +362,7 @@ final class AudioEngineController {
     }
 
     private func updateRendererGain() {
-        renderer.update(layers: layers, masterGain: masterVolume * runtimeGain)
+        renderer.update(layers: ambientPreparation.playbackLayers, masterGain: masterVolume * runtimeGain)
     }
 
     private func clearPlaybackIntent() {

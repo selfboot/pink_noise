@@ -18,7 +18,7 @@ struct SoundsView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 if !scrollsHeader { header }
 
                 SoundLibraryJumpBar(selection: focusedSection) { section in
@@ -45,7 +45,7 @@ struct SoundsView: View {
                     .accessibilityIdentifier("sounds.screen")
                 }
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 20)
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
             .onAppear {
@@ -77,7 +77,7 @@ struct SoundsView: View {
             .accessibilityIdentifier("sounds.back")
 
             Text("Sound library")
-                .font(.system(.title2, design: .rounded, weight: .bold))
+                .font(.system(.title3, design: .rounded, weight: .bold))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)
@@ -128,77 +128,73 @@ struct SoundsView: View {
 
     private func soundLibrary(in viewport: CGSize) -> some View {
         let wideLayout = viewport.width >= 520 && dynamicTypeSize < .xxLarge
-        let singleColumn = dynamicTypeSize.isAccessibilitySize || (viewport.width < 310 && dynamicTypeSize >= .xxLarge)
+        let singleColumn = dynamicTypeSize.isAccessibilitySize || viewport.width < 290
+            || (viewport.width < 340 && dynamicTypeSize >= .xxLarge)
         let count = singleColumn ? 1 : (wideLayout ? 3 : 2)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: count)
+        let compact = viewport.height < 550
+        let gap: CGFloat = compact ? 10 : 12
+        let columns = Array(repeating: GridItem(.flexible(), spacing: gap, alignment: .top), count: count)
         return VStack(alignment: .leading, spacing: 0) {
             Color.clear
-                .frame(height: 4)
+                .frame(height: 8)
                 .id(SoundLibrarySection.all)
                 .recordLibrarySectionPosition(.all)
                 .accessibilityHidden(true)
 
-            if scrollsHeader { header.padding(.bottom, 12) }
-            sectionTitle("Noise colors", section: .noise)
-            LazyVGrid(columns: columns, spacing: 16) {
+            if scrollsHeader { header.padding(.bottom, 8) }
+
+            sectionTitle("Noise colors", section: .noise, count: NoiseKind.allCases.count)
+            LazyVGrid(columns: columns, spacing: gap) {
                 ForEach(NoiseKind.allCases) { kind in
                     let source = SoundSource.noise(kind)
-                    let state = self.state(for: source)
                     SoundLibraryTile(
-                        name: kind.displayName, subtitle: kind.subtitle, state: state,
-                        action: { activate(source) }
-                    ) {
-                        NoiseArtwork(kind: kind, showsBadge: state.isLocked)
+                        source: source, subtitle: kind.subtitle, state: state(for: source),
+                        compact: compact, action: { activate(source) }
+                    )
+                }
+            }
+
+            ForEach(AmbientGroup.allCases) { group in
+                let kinds = AmbientKind.libraryKinds(in: group)
+                let isNature = group == .nature
+                VStack(alignment: .leading, spacing: 0) {
+                    sectionTitle(isNature ? "Nature" : "Places", section: isNature ? .nature : .places, count: kinds.count)
+                    LazyVGrid(columns: columns, spacing: gap) {
+                        ForEach(kinds) { kind in
+                            let source = SoundSource.ambient(kind)
+                            SoundLibraryTile(
+                                source: source, subtitle: kind.subtitle, state: state(for: source),
+                                compact: compact, action: { activate(source) }
+                            )
+                        }
                     }
-                    .accessibilityIdentifier("sound.noise.\(kind.rawValue)")
                 }
-            }
-            .id(SoundLibrarySection.noise)
-            .recordLibrarySectionPosition(.noise)
-
-            sectionTitle("Nature", section: .nature)
-            ambientGrid(.nature, columns: columns)
-                .id(SoundLibrarySection.nature)
-                .recordLibrarySectionPosition(.nature)
-
-            sectionTitle("Places", section: .places)
-            ambientGrid(.places, columns: columns)
-                .padding(.bottom, 16)
                 // Leave enough scroll range to align the last jump even on iPad.
-                .frame(minHeight: viewport.height, alignment: .top)
-                .id(SoundLibrarySection.places)
-                .recordLibrarySectionPosition(.places)
-        }
-    }
-
-    // Jump directly to the artwork. Section titles separate groups during continuous scrolling.
-    private func sectionTitle(_ title: LocalizedStringKey, section: SoundLibrarySection) -> some View {
-        Text(title)
-            .font(.headline)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("sounds.section.\(section.rawValue)")
-            .padding(.top, section == .noise ? 0 : 24)
-            .padding(.bottom, 12)
-    }
-
-    private func ambientGrid(_ group: AmbientGroup, columns: [GridItem]) -> some View {
-        LazyVGrid(columns: columns, spacing: 16) {
-            ForEach(AmbientKind.libraryKinds(in: group)) { kind in
-                let source = SoundSource.ambient(kind)
-                let state = self.state(for: source)
-                SoundLibraryTile(
-                    name: kind.name, subtitle: kind.subtitle, state: state,
-                    action: { activate(source) }
-                ) {
-                    AmbientSceneBackdrop(kind: kind, isActive: state == .playing || state == .previewing)
-                }
-                .accessibilityIdentifier("sound.ambient.\(kind.rawValue)")
+                .frame(minHeight: isNature ? nil : viewport.height, alignment: .top)
+                .padding(.top, compact ? 8 : 12)
             }
         }
+    }
+
+    private func sectionTitle(_ title: LocalizedStringKey, section: SoundLibrarySection, count: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(.title3.weight(.semibold))
+            Text(count, format: .number)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(DriftTheme.subtle)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("sounds.section.\(section.rawValue)")
+        .padding(.bottom, 11)
+        .padding(.top, section == .noise ? 0 : 8)
+        .id(section)
+        .recordLibrarySectionPosition(section)
     }
 }
 
-private enum SoundLibrarySection: String, Hashable {
+enum SoundLibrarySection: String, Hashable {
     case all
     case noise
     case nature
@@ -235,8 +231,9 @@ private extension View {
     }
 }
 
-private struct SoundLibraryJumpBar: View {
+struct SoundLibraryJumpBar: View {
     let selection: SoundLibrarySection
+    var identifierPrefix = "sounds"
     let action: (SoundLibrarySection) -> Void
 
     var body: some View {
@@ -253,13 +250,10 @@ private struct SoundLibraryJumpBar: View {
                 }
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 1)
-        .background(DriftTheme.secondarySurface, in: Capsule())
     }
 
     private var categories: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 10) {
             jumpButton("All", section: .all)
             jumpButton("Noise colors", section: .noise)
             jumpButton("Nature", section: .nature)
@@ -276,21 +270,23 @@ private struct SoundLibraryJumpBar: View {
             action(section)
         } label: {
             Text(title)
-                .font(.subheadline.weight(.semibold))
+                .font(.subheadline.weight(selected ? .semibold : .medium))
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 8)
-                .frame(minWidth: 44, minHeight: 38)
+                .frame(minWidth: 44, minHeight: 44)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 3)
-                .foregroundStyle(selected ? DriftTheme.onAccent : Color.secondary)
-                .background {
-                    if selected { Capsule().fill(DriftTheme.accent).padding(.vertical, 3) }
+                .foregroundStyle(selected ? DriftTheme.accent : DriftTheme.subtle)
+                .overlay(alignment: .bottom) {
+                    if selected {
+                        Capsule().fill(DriftTheme.accent)
+                            .frame(width: 22, height: 3)
+                            .padding(.bottom, 2)
+                    }
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .id(section.rawValue)
-        .accessibilityIdentifier("sounds.jump.\(section.rawValue)")
+        .accessibilityIdentifier("\(identifierPrefix).jump.\(section.rawValue)")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -341,82 +337,122 @@ private extension View {
     }
 }
 
-private struct SoundLibraryTile<Artwork: View>: View {
-    let name: String
+private struct SoundLibraryTile: View {
+    @Environment(\.colorScheme) private var scheme
+    let source: SoundSource
     let subtitle: String
     let state: LibraryCardState
+    let compact: Bool
     let action: () -> Void
-    @ViewBuilder let artwork: () -> Artwork
+
+    private var dark: Bool { scheme == .dark }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 20, style: .continuous) }
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 9) {
-                artwork()
-                    .aspectRatio(1.7, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-                    .overlay(alignment: .topLeading) {
-                        if state.isLocked {
-                            HStack(spacing: 4) {
-                                Text("PRO")
-                                Text(verbatim: "·")
-                                Text("30s")
-                            }
-                            .font(.caption2.bold())
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(.black.opacity(0.62), in: Capsule())
-                            .padding(8)
-                        }
-                    }
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: state.symbol)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(state.isActive ? DriftTheme.onAccent : Color.white)
-                            .frame(width: 32, height: 32)
-                            .background(state.isActive ? DriftTheme.accent : Color.black.opacity(0.58), in: Circle())
-                            .overlay { Circle().strokeBorder(.white.opacity(0.32), lineWidth: 1) }
-                            .padding(10)
-                    }
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(name)
-                        .font(.callout.weight(.semibold))
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+            Group {
+                switch source {
+                case .noise(let kind): noiseCard(.style(for: kind))
+                case .ambient(let kind): sceneCard(kind)
+                case .unavailable: EmptyView()
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .multilineTextAlignment(.leading)
-                .padding(.horizontal, 3)
             }
-            .contentShape(Rectangle())
+            .multilineTextAlignment(.leading)
+            .clipShape(shape)
+            .overlay {
+                if state.isActive {
+                    shape.strokeBorder(DriftTheme.accent, lineWidth: 2)
+                }
+            }
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .soundCardAccessibility(name: name, subtitle: subtitle, state: state)
+        .soundCardAccessibility(name: source.title, subtitle: subtitle, state: state)
+        .accessibilityIdentifier("sound.\(source.sourceIdentifier)")
     }
-}
 
-private struct NoiseArtwork: View {
-    let kind: NoiseKind
-    let showsBadge: Bool
-
-    var body: some View {
-        ZStack {
-            kind.color
-            EllipticalGradient(
-                colors: [.white.opacity(0.55), .clear],
-                center: UnitPoint(x: 0.72, y: 0.21),
-                endRadiusFraction: 0.64
-            )
-            Image(systemName: kind.symbol)
-                .font(.system(size: 30, weight: .medium))
-                .foregroundStyle(.black.opacity(0.66))
-                .offset(y: showsBadge ? 8 : 0)
+    private func noiseCard(_ palette: NoiseWaveStyle) -> some View {
+        let titleColor = dark ? palette.pale : palette.ink
+        let detailColor = dark ? palette.base : palette.shade
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 4) {
+                title
+                    .padding(.top, 3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                indicator(tint: dark ? palette.pale : palette.shade, fill: .white.opacity(dark ? 0.15 : 0.72))
+            }
+            .foregroundStyle(titleColor)
+            detail.foregroundStyle(detailColor)
+            if state.isLocked {
+                previewBadge
+                    .foregroundStyle(titleColor)
+                    .background(dark ? palette.night.opacity(0.96) : .white.opacity(0.88), in: Capsule())
+            }
         }
+        .padding(.leading, 14)
+        .padding(.trailing, 11)
+        .padding(.top, 11)
+        .padding(.bottom, state.isLocked ? 16 : (compact ? 34 : 40))
+        .frame(maxWidth: .infinity, minHeight: compact ? 96 : 103, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            NoiseWaveArtwork(style: palette, height: state.isLocked ? 33 : (compact ? 45 : 51))
+        }
+    }
+
+    private func sceneCard(_ kind: AmbientKind) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 4) {
+                if state.isLocked {
+                    previewBadge.background(.black.opacity(0.63), in: Capsule())
+                }
+                Spacer(minLength: 0)
+                indicator(tint: Color(hex: 0x302D39), fill: .white.opacity(0.88))
+            }
+            Spacer(minLength: 5)
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                detail.foregroundStyle(.white.opacity(0.95))
+            }
+            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+            .padding(.leading, 3)
+        }
+        .foregroundStyle(.white)
+        .padding(11)
+        .padding(.bottom, 2)
+        .frame(maxWidth: .infinity, minHeight: compact ? 110 : 116, maxHeight: .infinity, alignment: .bottomLeading)
+        .background {
+            AmbientSceneBackdrop(kind: kind, isActive: state == .playing || state == .previewing)
+        }
+    }
+
+    private var title: some View {
+        Text(source.title)
+            .font(.body.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var detail: some View {
+        Text(subtitle)
+            .font(.caption)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var previewBadge: some View {
+        Text(verbatim: AppLocalization.string("PRO") + " · " + AppLocalization.string("30s"))
+            .font(.caption2.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+    }
+
+    private func indicator(tint: Color, fill: Color) -> some View {
+        Image(systemName: state.symbol)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(state.isActive ? DriftTheme.onAccent : tint)
+            .frame(width: 29, height: 29)
+            .background(state.isActive ? DriftTheme.accent : fill, in: Circle())
+            .accessibilityHidden(true)
     }
 }
 
@@ -434,7 +470,11 @@ private struct AmbientSceneBackdrop: View {
                     .opacity(0.48)
             }
             LinearGradient(
-                colors: [.black.opacity(0.02), .clear, .black.opacity(0.30)],
+                stops: [
+                    .init(color: .clear, location: 0.18),
+                    .init(color: Color(hex: 0x100F20).opacity(0.32), location: 0.5),
+                    .init(color: Color(hex: 0x0C0B19).opacity(0.85), location: 1)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )

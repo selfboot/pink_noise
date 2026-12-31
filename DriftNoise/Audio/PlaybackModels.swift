@@ -195,20 +195,14 @@ enum SoundCharacterPreset: String, CaseIterable, Identifiable {
         }
     }
 
-    static func closest(to layers: [SoundLayer]) -> SoundCharacterPreset {
-        guard !layers.isEmpty else { return .natural }
-        return allCases.min { lhs, rhs in
-            distance(of: lhs, from: layers) < distance(of: rhs, from: layers)
-        } ?? .natural
-    }
-
-    private static func distance(
-        of preset: SoundCharacterPreset,
-        from layers: [SoundLayer]
-    ) -> Double {
-        let transformed = preset.apply(to: layers)
-        return zip(layers, transformed).reduce(0) { result, pair in
-            result + abs(pair.0.tone - pair.1.tone) + abs(pair.0.warmth - pair.1.warmth)
+    /// Volume, stereo width and mute are independent of sound character.
+    static func matching(_ layers: [SoundLayer]) -> SoundCharacterPreset? {
+        guard !layers.isEmpty else { return nil }
+        return allCases.first { preset in
+            zip(layers, preset.apply(to: layers)).allSatisfy { layer, expected in
+                abs(layer.tone - expected.tone) < 0.000_001 &&
+                abs(layer.warmth - expected.warmth) < 0.000_001
+            }
         }
     }
 

@@ -11,6 +11,7 @@ struct RootView: View {
     @Query(sort: \SceneRecord.updatedAt, order: .reverse) private var scenes: [SceneRecord]
     @State private var paywallWasPresented = false
     @State private var dismissedPaywallAwaitingStoreResult = false
+    @State private var feedbackDraft = FeedbackDraft()
 
     var body: some View {
         @Bindable var model = model
@@ -31,26 +32,6 @@ struct RootView: View {
                 )
             }
 
-            if let toast = model.toastMessage,
-               !model.showStudio, !model.showTimer, !model.showPaywall, !model.showSettings {
-                VStack {
-                    Spacer()
-                    Text(toast)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .padding(.bottom, 118)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                .allowsHitTesting(false)
-                .task(id: toast) {
-                    guard await TransientMessageLifetime.waitForDismissal(after: .seconds(2)),
-                          model.toastMessage == toast else { return }
-                    withAnimation { model.toastMessage = nil }
-                }
-            }
-
             if let error = model.audio.lastError {
                 VStack {
                     HStack(spacing: 10) {
@@ -69,23 +50,20 @@ struct RootView: View {
                     Spacer()
                 }
             } else if let notice = model.audio.noticeMessage {
-                VStack {
-                    HStack(spacing: 10) {
-                        Image(systemName: "headphones")
-                        Text(notice).font(.caption)
-                        Spacer()
+                banner(notice, symbol: "headphones")
+                    .task(id: notice) {
+                        guard await TransientMessageLifetime.waitForDismissal(after: .seconds(4)),
+                              model.audio.noticeMessage == notice else { return }
+                        model.audio.clearNotice()
                     }
-                    .padding(12)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    Spacer()
-                }
-                .task(id: notice) {
-                    guard await TransientMessageLifetime.waitForDismissal(after: .seconds(4)),
-                          model.audio.noticeMessage == notice else { return }
-                    model.audio.clearNotice()
-                }
+            } else if let toast = model.toastMessage,
+                      !model.showStudio, !model.showTimer, !model.showPaywall, !model.showSettings {
+                banner(toast)
+                    .task(id: toast) {
+                        guard await TransientMessageLifetime.waitForDismissal(after: .seconds(2)),
+                              model.toastMessage == toast else { return }
+                        withAnimation { model.toastMessage = nil }
+                    }
             }
         }
         .sheet(isPresented: $model.showStudio, onDismiss: editorSheetDidDismiss) { StudioView() }
@@ -98,6 +76,7 @@ struct RootView: View {
                 }
         }
         .sheet(isPresented: $model.showSettings) { SettingsView() }
+        .environment(feedbackDraft)
         .environment(\.locale, model.appLanguage.locale)
         .preferredColorScheme(model.appearance.colorScheme)
         .animation(.easeInOut(duration: 0.25), value: model.hasCompletedOnboarding)
@@ -153,6 +132,27 @@ struct RootView: View {
         .onOpenURL { url in
             model.handleSystemControlURL(url, isPro: purchases.isPro)
         }
+    }
+
+    private func banner(_ message: String, symbol: String? = nil) -> some View {
+        HStack(spacing: 10) {
+            if let symbol {
+                Image(systemName: symbol).foregroundStyle(DriftTheme.accent).accessibilityHidden(true)
+            }
+            Text(message)
+                .font(.subheadline.weight(.medium))
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .driftPanel(radius: 18)
+        .frame(maxWidth: 540)
+        .padding(.horizontal, 18)
+        .padding(.top, model.selectedTab == .listen ? 58 : 8)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+        .transition(.opacity)
     }
 
     private var sceneSnapshots: [SoundSceneSnapshot] {
@@ -278,10 +278,10 @@ private struct MainTabView: View {
             if model.selectedTab != .listen {
                 MiniPlayer()
                     .frame(maxWidth: 620)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 7)
             }
-            Divider()
+            if model.selectedTab == .listen { Divider() }
             HStack(spacing: 0) {
                 tabButton(.listen, title: AppLocalization.string("Listen"), symbol: "headphones")
                 tabButton(.sounds, title: AppLocalization.string("Sounds"), symbol: "waveform")
@@ -311,7 +311,7 @@ private struct MainTabView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .foregroundStyle(selected ? DriftTheme.accent : Color.secondary)
+            .foregroundStyle(selected ? DriftTheme.accent : DriftTheme.subtle)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .contentShape(Rectangle())

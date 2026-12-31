@@ -42,7 +42,8 @@ struct ListeningInfo {
             }
         } else {
             let preset = Self.presetSources.first { $0.sources == sources }?.preset
-            title = preset?.name ?? String(format: AppLocalization.string("%d-layer mix"), sources.count)
+            title = model.onboardingTitle ?? preset?.name
+                ?? String(format: AppLocalization.string("%d-layer mix"), sources.count)
             detail = sources.map(\.title).joined(separator: " · ")
         }
     }
@@ -81,13 +82,15 @@ struct MiniPlayer: View {
     @Environment(AppModel.self) private var model
     @EnvironmentObject private var purchases: PurchaseManager
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    private var inLibrary: Bool { model.selectedTab == .sounds }
 
     var body: some View {
         let info = ListeningInfo(model: model)
         let preview = model.previewingSource
         HStack(spacing: 6) {
             if let preview, let end = model.previewEndsAt {
-                cover(info)
+                cover
                 VStack(alignment: .leading, spacing: 3) {
                     Text(preview.title)
                         .font(.subheadline.weight(.semibold))
@@ -96,7 +99,7 @@ struct MiniPlayer: View {
                     Text(timerInterval: min(Date(), end)...end, countsDown: true, showsHours: false)
                         .monospacedDigit()
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DriftTheme.subtle)
                         .accessibilityIdentifier("sounds.preview.remaining")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,7 +117,7 @@ struct MiniPlayer: View {
                     model.selectedTab = .listen
                 } label: {
                     HStack(spacing: 10) {
-                        cover(info)
+                        cover
                         VStack(alignment: .leading, spacing: 3) {
                             Text(info.title)
                                 .font(.subheadline.weight(.semibold))
@@ -124,7 +127,7 @@ struct MiniPlayer: View {
                                  ? String(format: AppLocalization.string("%@ remaining"), model.sleepTimer.remainingText)
                                  : info.detail)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DriftTheme.subtle)
                                 .lineLimit(2)
                         }
                         .multilineTextAlignment(.leading)
@@ -136,14 +139,17 @@ struct MiniPlayer: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("miniPlayer.listen")
 
-                Button { model.showStudio = true } label: {
-                    Image(systemName: "slider.horizontal.3")
-                        .font(.title3)
-                        .frame(width: 44, height: 44)
+                // The library's fixed header already provides a Studio shortcut.
+                if !inLibrary || typeSize.isAccessibilitySize || verticalSizeClass == .compact {
+                    Button { model.showStudio = true } label: {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.title3)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(AppLocalization.string("Studio"))
+                    .accessibilityIdentifier("miniPlayer.studio")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(AppLocalization.string("Studio"))
-                .accessibilityIdentifier("miniPlayer.studio")
             }
             PlayButton(isPlaying: model.audio.isPlaying, size: 44, isPreviewing: preview != nil, action: model.togglePlayback)
                 .accessibilityValue(info.title)
@@ -152,23 +158,13 @@ struct MiniPlayer: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(9)
-        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(DriftTheme.hairline))
+        .driftPanel(radius: 22)
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private func cover(_ info: ListeningInfo) -> some View {
+    @ViewBuilder private var cover: some View {
         if !typeSize.isAccessibilitySize {
-            if let kind = model.visualAmbient {
-                Image(kind.sceneAssetName)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 46, height: 46)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .accessibilityHidden(true)
-            } else {
-                FrequencyOrb(isPlaying: false, size: 46, kind: info.color)
-            }
+            SoundThumbnail(source: model.previewingSource ?? NowPlayingPresentation.coverSource(for: model.layers))
         }
     }
 }
@@ -188,5 +184,61 @@ struct RoundIconButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// Shortcuts to the same three mixes on Listen and Saved.
+struct RecommendedScenes: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
+    let play: (ListeningPreset) -> Void
+
+    var body: some View {
+        let stacked = typeSize >= .xxLarge
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            ForEach(ListeningPreset.allCases) { preset in
+                Button { play(preset) } label: {
+                    card(for: preset, stacked: stacked)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(AppLocalization.string("Play"))
+                .accessibilityIdentifier("recommendation.\(preset.rawValue)")
+            }
+        }
+    }
+
+    private func card(for preset: ListeningPreset, stacked: Bool) -> some View {
+        let kind: NoiseKind = switch preset {
+        case .deepRest: .brown
+        case .softFocus: .pink
+        case .quietCabin: .white
+        }
+        let palette = NoiseWaveStyle.style(for: kind)
+        let layout = stacked
+            ? AnyLayout(HStackLayout(spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
+        return layout {
+            Image(systemName: preset.symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(height: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(preset.name)
+                    .font(.subheadline.weight(.semibold))
+                Text(preset.detail)
+                    .font(.caption2)
+                    .foregroundStyle(scheme == .dark ? palette.pale : palette.shade)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(scheme == .dark ? .white : palette.ink)
+        .padding(12)
+        .padding(.bottom, stacked ? 14 : 22)
+        .frame(maxWidth: .infinity, maxHeight: stacked ? nil : .infinity, alignment: .topLeading)
+        .background { NoiseWaveArtwork(style: palette, height: stacked ? 21 : 33) }
+        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 }

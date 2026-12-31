@@ -277,6 +277,72 @@ final class StateReviewRegressionTests: XCTestCase {
     }
 
     @MainActor
+    func testFirstLayerUnlockKeepsOriginalMixUntilApprovedThenRestoresDraftVolume() {
+        let (model, _) = makeModel()
+        model.audio.masterVolume = 0.51
+        let original = model.studioSnapshot()
+        for approve in [false, true] {
+            model.updateLayers([], isPro: false)
+            model.audio.masterVolume = 0.24
+            model.requestFirstLayerUnlock(.ambient(.ocean), original: original)
+            model.deferPaywallUntilDismissal()
+            model.editorSheetDidDismiss(isPro: false)
+            XCTAssertTrue(model.showPaywall)
+            XCTAssertEqual(model.layers, original.layers)
+            XCTAssertEqual(model.audio.masterVolume, original.masterVolume)
+
+            model.showPaywall = false
+            if !approve { model.cancelPendingPremiumAction() }
+            model.completePendingPremiumAction()
+            if approve {
+                XCTAssertEqual(model.layers.map(\.source), [.ambient(.ocean)])
+                XCTAssertEqual(model.audio.masterVolume, 0.24)
+            } else {
+                XCTAssertEqual(model.layers, original.layers)
+                XCTAssertEqual(model.audio.masterVolume, original.masterVolume)
+            }
+            XCTAssertNil(model.pendingPremiumAction)
+            XCTAssertFalse(model.audio.isPlaying)
+        }
+    }
+
+    @MainActor
+    func testDelayedFirstLayerApprovalPreservesANewerVolumeAdjustment() {
+        let (model, _) = makeModel()
+        let original = model.studioSnapshot()
+        model.updateLayers([], isPro: false)
+        model.audio.masterVolume = 0.42
+        model.requestFirstLayerUnlock(.noise(.green), original: original)
+        model.showPaywall = false
+        model.audio.masterVolume = 0.12
+        model.completePendingPremiumAction()
+        XCTAssertEqual(model.layers.map(\.source), [.noise(.green)])
+        XCTAssertEqual(model.audio.masterVolume, 0.12)
+        XCTAssertFalse(model.audio.isPlaying)
+    }
+
+    @MainActor
+    func testFirstLayerApprovalCannotReplaceANewerSceneWithIdenticalLayers() throws {
+        let (model, _) = makeModel()
+        let original = model.studioSnapshot()
+        model.updateLayers([], isPro: false)
+        model.audio.masterVolume = 0.25
+        model.requestFirstLayerUnlock(.noise(.green), original: original)
+        let stale = try XCTUnwrap(model.pendingPremiumAction)
+        model.showPaywall = false
+        var next = scene("New", .white, volume: original.masterVolume)
+        next.layers = original.layers
+        model.playScene(next)
+        XCTAssertNil(model.pendingPremiumAction)
+        // Even a re-delivered action must match the scene generation.
+        model.pendingPremiumAction = stale
+        model.completePendingPremiumAction()
+        XCTAssertEqual(model.activeSceneIdentifier, next.id)
+        XCTAssertEqual(model.layers, next.layers)
+        XCTAssertEqual(model.audio.masterVolume, next.masterVolume)
+    }
+
+    @MainActor
     func testUndoInsertionDoesNotExceedTheProLayerLimit() {
         let (model, _) = makeModel()
         let removed = SoundLayer.calibrated(source: .ambient(.ocean))

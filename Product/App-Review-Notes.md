@@ -6,7 +6,7 @@ Drift uses the `audio` background mode only after the user deliberately starts a
 
 ## Audio content and licensing
 
-White, Pink, Brown, Green, Grey and Blue noise are synthesized locally by app-owned DSP code. Rain, Thunder, Ocean, Wind, Summer Night, Forest Stream, Campfire, Morning Forest, Box Fan, Night Train and Quiet Cabin use eleven bundled CC0 1.0 field recordings with a procedural fallback. Places also add a quiet app-owned scene-identity layer so fan harmonics, train rhythm and aircraft engine beating remain distinguishable on phone speakers. `Audio-Generation-Manifest.json` records the source page, author, license and SHA-256 digest for every file; the build fails if a bundled recording is missing or its digest changes without a manifest update.
+White, Pink, Brown, Green, Grey and Blue noise are synthesized locally. The fourteen Nature and Places soundscapes combine CC0 1.0 field recordings with ambience created using OpenAI Sound during production. The finished mixes ship in the app. There is no generation service, network connection or microphone required to play them. Settings → Audio Licenses lists the sources for the field recordings. The build verifies each mix against its digest in `Audio-Generation-Manifest.json`.
 
 ## In-app purchase
 
@@ -26,7 +26,7 @@ data and is not a regulated medical device.
 
 1. Complete or skip onboarding.
 2. Start Pink Noise from Listen.
-3. Open Sounds to switch White/Pink/Brown and inspect the offline CC0 Nature recordings.
+3. Open Sounds to switch White/Pink/Brown and play the offline Nature mixes.
 4. Open Studio to adjust layer volume and save a scene.
 5. Set and cancel a Timer.
 6. Preview a marked Pro sound in Sounds, then open Studio and choose that sound to inspect the paywall.

@@ -4,6 +4,7 @@ import SwiftUI
 struct DriftEditorHeader: View {
     let title: LocalizedStringKey
     let closeLabel: LocalizedStringKey
+    var showsCloseText = false
     let onClose: () -> Void
 
     var body: some View {
@@ -13,11 +14,19 @@ struct DriftEditorHeader: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44)
-                    .background(DriftTheme.secondarySurface, in: Circle())
+                if showsCloseText {
+                    Text(closeLabel)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(DriftTheme.accent)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                } else {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .background(DriftTheme.secondarySurface, in: Circle())
+                }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(closeLabel))
@@ -37,10 +46,18 @@ struct StudioView: View {
     @State private var showNamePrompt = false
     @State private var removedLayer: RemovedLayer?
     @State private var originalSnapshot: StudioEditingSnapshot?
+    @State private var confirmingDismissal = false
+    @State private var picker: LayerPickerTarget?
+    @State private var pendingChoice: (target: LayerPickerTarget, source: SoundSource)?
+
+    private var hasChanges: Bool {
+        guard let originalSnapshot, model.isCurrentStudioSnapshot(originalSnapshot) else { return false }
+        return originalSnapshot.layers != layers || originalSnapshot.masterVolume != model.audio.masterVolume
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            DriftEditorHeader(title: "Studio", closeLabel: "Cancel", onClose: cancelChanges)
+            DriftEditorHeader(title: "Studio", closeLabel: "Cancel", showsCloseText: true, onClose: cancelChanges)
             ScrollViewReader { proxy in
                 ScrollView {
                     mixControls.id("studio.mix")
@@ -59,10 +76,13 @@ struct StudioView: View {
         }
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
-        .background(DriftTheme.surface.ignoresSafeArea())
-        .tint(DriftTheme.accent)
+        .driftBackground()
         .sceneSaveDialog(isPresented: $showNamePrompt, studioSnapshot: originalSnapshot)
+        .sheet(item: $picker, onDismiss: applySourceChoice) { target in
+            StudioSourcePicker(target: target) { pendingChoice = (target, $0) }
+        }
         .onAppear {
+            guard originalSnapshot == nil else { return }
             let snapshot = model.studioSnapshot()
             originalSnapshot = snapshot
             layers = snapshot.layers
@@ -71,7 +91,19 @@ struct StudioView: View {
             if layers != updated { layers = updated }
         }
         .onDisappear { model.flushPendingMixPersistence() }
-        .interactiveDismissDisabled(layers.isEmpty)
+        .interactiveDismissDisabled(hasChanges || layers.isEmpty)
+        .background {
+            if hasChanges || layers.isEmpty {
+                StudioDismissObserver { confirmingDismissal = true }
+            }
+        }
+        .confirmationDialog("Keep your mix changes?", isPresented: $confirmingDismissal, titleVisibility: .visible) {
+            if !layers.isEmpty {
+                Button("Keep Changes") { dismiss() }
+            }
+            Button("Discard Changes", role: .destructive, action: cancelChanges)
+            Button("Keep Editing", role: .cancel) {}
+        }
         .presentationDragIndicator(.visible)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("studio.screen")
@@ -103,7 +135,7 @@ struct StudioView: View {
                     Spacer()
                     Text(model.audio.masterVolume, format: .percent.precision(.fractionLength(0)))
                         .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DriftTheme.subtle)
                         .accessibilityHidden(true)
                 }
                 DriftMasterVolumeSlider(identifier: "studio.masterVolume", compact: true)
@@ -112,19 +144,19 @@ struct StudioView: View {
     }
 
     private var mixControls: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             mixHeader
 
             HStack(alignment: .firstTextBaseline) {
                 Text(activeLayerSummary)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("studio.activeLayers")
                 Spacer()
                 Text("\(layers.count) / \(SoundSceneSafety.maximumLayerCount(isPro: purchases.isPro))")
                     .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
                     .fixedSize()
             }
             if !layers.isEmpty {
@@ -159,17 +191,7 @@ struct StudioView: View {
 
             if layers.count < 3 {
                 Button {
-                    if layers.count >= 2 && !purchases.isPro {
-                        model.requestThirdLayer(.ambient(.ocean), isPro: false)
-                        presentPaywallAfterDismiss()
-                    } else {
-                        if model.insertLayer(
-                            .calibrated(source: suggestedSource, volumeScale: 0.62),
-                            isPro: purchases.isPro
-                        ) {
-                            layers = model.layers
-                        }
-                    }
+                    picker = LayerPickerTarget(layer: nil)
                 } label: {
                     Label(
                         layers.count >= 2 && !purchases.isPro
@@ -183,6 +205,7 @@ struct StudioView: View {
                     .background(DriftTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("studio.add")
             }
 
             DriftSoundCharacterControls(
@@ -195,9 +218,8 @@ struct StudioView: View {
     }
 
     private var layerEditors: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 10) {
             ForEach($layers) { $layer in
-                if layer.id != layers.first?.id { Divider() }
                 LayerEditorCard(
                     layer: $layer,
                     ordinal: (layers.firstIndex(where: { $0.id == layer.id }) ?? 0) + 1,
@@ -211,27 +233,14 @@ struct StudioView: View {
                     sync()
                 } onChanged: {
                     sync()
-                } onReplace: { source in
-                    if source.isPro && !purchases.isPro {
-                        layers = model.updateLayers(layers, isPro: purchases.isPro)
-                        model.requestReplacement(
-                            layerID: layer.id,
-                            source: source,
-                            isPro: false
-                        )
-                        presentPaywallAfterDismiss()
-                    } else {
-                        layer.replaceSourceWithCalibration(source)
-                        sync()
-                    }
+                } onReplace: {
+                    picker = LayerPickerTarget(layer: layer)
                 } onUnlockAdvanced: {
                     model.pendingPremiumAction = nil
                     presentPaywallAfterDismiss()
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .background(DriftTheme.secondarySurface, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var playbackBar: some View {
@@ -247,6 +256,7 @@ struct StudioView: View {
         .padding(.horizontal, 22)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .driftPlaybackFooter()
     }
 
     private func sync() {
@@ -266,11 +276,25 @@ struct StudioView: View {
         }
     }
 
-    private var suggestedSource: SoundSource {
-        let candidates: [SoundSource] = [.ambient(.ocean), .ambient(.rain), .noise(.pink), .noise(.brown)]
-        return candidates.first { candidate in
-            (purchases.isPro || !candidate.isPro) && !layers.contains { $0.source == candidate }
-        } ?? .noise(.white)
+    // Dismiss the picker before any paywall transition. An external scene change
+    // can dismiss both sheets while a choice is still waiting to be applied.
+    private func applySourceChoice() {
+        guard let choice = pendingChoice else { return }
+        pendingChoice = nil
+        guard let originalSnapshot, model.isCurrentStudioSnapshot(originalSnapshot), model.showStudio else { return }
+        let source = choice.source
+        model.stopPreview()
+        if let layer = choice.target.layer {
+            guard let index = model.layers.firstIndex(where: { $0.id == layer.id }),
+                  model.layers[index].source != source else { return }
+            model.requestReplacement(layerID: layer.id, source: source, isPro: purchases.isPro)
+        } else if model.layers.isEmpty && source.isPro && !purchases.isPro {
+            model.requestFirstLayerUnlock(source, original: originalSnapshot)
+        } else {
+            model.insertLayer(.calibrated(source: source, volumeScale: 0.62), isPro: purchases.isPro)
+        }
+        layers = model.layers
+        if model.showPaywall { presentPaywallAfterDismiss() }
     }
 
     private func presentPaywallAfterDismiss() {
@@ -423,7 +447,7 @@ private struct LayerEditorCard: View {
     let advancedControlsUnlocked: Bool
     let onRemove: () -> Void
     let onChanged: () -> Void
-    let onReplace: (SoundSource) -> Void
+    let onReplace: () -> Void
     let onUnlockAdvanced: () -> Void
 
     @State private var expanded = false
@@ -445,14 +469,14 @@ private struct LayerEditorCard: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .foregroundStyle(layer.isMuted ? DriftTheme.symbolColor(DriftTheme.amber) : Color.secondary)
+                    .foregroundStyle(layer.isMuted ? DriftTheme.symbolColor(DriftTheme.amber) : DriftTheme.subtle)
                     .accessibilityLabel(AppLocalization.string(layer.isMuted ? "Unmute layer" : "Mute layer"))
                     .accessibilityValue(accessibilitySource)
                     .accessibilityIdentifier("studio.layer.\(ordinal).mute")
                     Button(role: .destructive, action: onRemove) {
                         Image(systemName: "minus.circle")
                             .frame(minWidth: 44, minHeight: 44)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DriftTheme.subtle)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel(
@@ -465,7 +489,7 @@ private struct LayerEditorCard: View {
                 slider(AppLocalization.string("Volume"), value: $layer.volume, display: volumeText)
                 Text(volumeText)
                     .font(.caption.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DriftTheme.subtle)
                     .frame(minWidth: 44, alignment: .trailing)
                     .accessibilityHidden(true)
             }
@@ -481,7 +505,10 @@ private struct LayerEditorCard: View {
                 .padding(.vertical, 10)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 4)
+        .driftPanel(radius: 20, tint: layer.isMuted ? .clear : sourceColor)
     }
 
     private var volumeText: String {
@@ -495,7 +522,7 @@ private struct LayerEditorCard: View {
         } label: {
             Image(systemName: "slider.horizontal.3")
                 .font(.body.weight(.medium))
-                .foregroundStyle(expanded || !advancedControlsUnlocked ? DriftTheme.accent : Color.secondary)
+                .foregroundStyle(expanded || !advancedControlsUnlocked ? DriftTheme.accent : DriftTheme.subtle)
                 .overlay(alignment: .topTrailing) {
                     if !advancedControlsUnlocked {
                         Image(systemName: "lock.fill")
@@ -517,36 +544,31 @@ private struct LayerEditorCard: View {
     }
 
     private var sourcePicker: some View {
-        Menu {
-            Section("Noise colors") {
-                ForEach(NoiseKind.allCases) { sourceOption(.noise($0)) }
-            }
-            Section("Nature") {
-                ForEach(AmbientKind.libraryKinds(in: .nature)) { sourceOption(.ambient($0)) }
-            }
-            Section("Places") {
-                ForEach(AmbientKind.libraryKinds(in: .places)) { sourceOption(.ambient($0)) }
-            }
-        } label: {
+        Button(action: onReplace) {
             HStack(spacing: 10) {
-                Image(systemName: layer.source.symbol)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(DriftTheme.symbolColor(sourceColor))
-                    .frame(width: 40, height: 40)
-                    .background(sourceColor.opacity(0.14), in: Circle())
+                SoundThumbnail(source: layer.source, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(layer.source.title)
                         .font(.body.weight(.semibold))
-                    if layer.isMuted || layer.source.isUnavailable {
-                        Text(layer.source.isUnavailable ? sourceDetail : AppLocalization.string("Muted"))
+                    if layer.source.isUnavailable {
+                        Text(layer.source.studioDetail)
                             .font(.caption)
-                            .foregroundStyle(DriftTheme.symbolColor(DriftTheme.amber))
+                            .foregroundStyle(DriftTheme.subtle)
                     }
+                    HStack(spacing: 4) {
+                        if layer.isMuted {
+                            Text("Muted")
+                                .foregroundStyle(DriftTheme.symbolColor(DriftTheme.amber))
+                        }
+                        Text("Change")
+                        Image(systemName: "chevron.forward")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(DriftTheme.accent)
                 }
                 .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(minHeight: 44)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -554,18 +576,8 @@ private struct LayerEditorCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilitySource)
-        .accessibilityHint(sourceDetail)
+        .accessibilityHint(layer.source.isUnavailable ? layer.source.studioDetail : AppLocalization.string("Change sound"))
         .accessibilityIdentifier("studio.layer.\(ordinal).source")
-    }
-
-    private func sourceOption(_ source: SoundSource) -> some View {
-        let title = source.isPro && !advancedControlsUnlocked
-            ? "\(source.title) · \(AppLocalization.string("PRO"))" : source.title
-        return Button {
-            if layer.source != source { onReplace(source) }
-        } label: {
-            Label(title, systemImage: layer.source == source ? "checkmark" : source.symbol)
-        }
     }
 
     private var sourceColor: Color {
@@ -578,15 +590,6 @@ private struct LayerEditorCard: View {
 
     private var accessibilitySource: String {
         "\(String(format: AppLocalization.string("Layer %d"), ordinal)), \(layer.source.title)"
-    }
-
-    private var sourceDetail: String {
-        switch layer.source {
-        case .noise(let kind): kind.subtitle
-        case .ambient(let kind): kind.subtitle
-        case .unavailable(let identifier):
-            String(format: AppLocalization.string("Missing source: %@"), identifier)
-        }
     }
 
     private var toneLabel: String {
@@ -604,7 +607,7 @@ private struct LayerEditorCard: View {
         let display = description.map { "\($0) · \(percentage)" } ?? percentage
         return VStack(spacing: 0) {
             HStack {
-                Text(title).foregroundStyle(.secondary)
+                Text(title).foregroundStyle(DriftTheme.subtle)
                 Spacer()
                 Text(display).fontWeight(.medium).monospacedDigit()
             }
@@ -624,8 +627,249 @@ private struct LayerEditorCard: View {
         )
         return Slider(value: liveValue, in: 0...1)
             .tint(layer.isMuted ? DriftTheme.subtle : DriftTheme.symbolColor(sourceColor))
+            .driftSliderTrack()
             .frame(minHeight: 44)
             .accessibilityLabel("\(accessibilitySource), \(title)")
             .accessibilityValue(display)
+    }
+}
+
+private struct LayerPickerTarget: Identifiable {
+    let id = UUID()
+    let layer: SoundLayer?
+}
+
+private extension SoundSource {
+    var studioDetail: String {
+        switch self {
+        case .noise(let kind): kind.subtitle
+        case .ambient(let kind): kind.subtitle
+        case .unavailable(let identifier):
+            String(format: AppLocalization.string("Missing source: %@"), identifier)
+        }
+    }
+}
+
+private struct StudioSourcePicker: View {
+    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var purchases: PurchaseManager
+    @Environment(\.dismiss) private var dismiss
+    let target: LayerPickerTarget
+    let onConfirm: (SoundSource) -> Void
+    @State private var category: SoundLibrarySection = .all
+    @State private var selection: SoundSource?
+
+    private var current: SoundSource? { target.layer?.source }
+    private var requiresThirdLayer: Bool { target.layer == nil && model.layers.count >= 2 }
+    private var actionTitle: String {
+        if !purchases.isPro && (requiresThirdLayer || selection?.isPro == true) {
+            return AppLocalization.string("Unlock Pro")
+        }
+        return AppLocalization.string(target.layer == nil ? "Add layer" : "Change sound")
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DriftEditorHeader(
+                title: target.layer == nil ? "Add layer" : "Change sound",
+                closeLabel: "Cancel", showsCloseText: true
+            ) { dismiss() }
+            SoundLibraryJumpBar(selection: category, identifierPrefix: "studio.picker") { category = $0 }
+                .padding(.horizontal, 20)
+            ScrollView {
+                LazyVStack(spacing: 16) {
+                    if category == .all || category == .noise {
+                        group("Noise colors", sources: NoiseKind.allCases.map(SoundSource.noise))
+                    }
+                    if category == .all || category == .nature {
+                        group("Nature", sources: AmbientKind.libraryKinds(in: .nature).map(SoundSource.ambient))
+                    }
+                    if category == .all || category == .places {
+                        group("Places", sources: AmbientKind.libraryKinds(in: .places).map(SoundSource.ambient))
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+            }
+            .id(category)
+            footer
+        }
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+        .driftBackground()
+        .presentationDragIndicator(.visible)
+        .onDisappear {
+            if selection == model.previewingSource { model.stopPreview() }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("studio.picker")
+    }
+
+    private var footer: some View {
+        VStack(spacing: 8) {
+            if let selection {
+                HStack {
+                    Text(selection.title)
+                        .font(.subheadline.weight(.semibold))
+                    if let end = model.previewEndsAt, model.previewingSource == selection {
+                        Spacer()
+                        Text(timerInterval: min(Date(), end)...end, countsDown: true, showsHours: false)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(DriftTheme.subtle)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("studio.picker.remaining")
+                        Button { model.stopPreview() } label: {
+                            Image(systemName: "stop.fill")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Stop preview")
+                    }
+                }
+            }
+            DriftPrimaryButton(title: actionTitle, disabled: selection == nil || selection == current) {
+                guard let selection, selection != current else { return }
+                model.stopPreview()
+                onConfirm(selection)
+                dismiss()
+            }
+            .accessibilityIdentifier("studio.picker.confirm")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .driftPlaybackFooter()
+    }
+
+    private func group(_ title: LocalizedStringKey, sources: [SoundSource]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if category == .all {
+                Text(title)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(sources, id: \.self) { source in
+                option(source)
+            }
+        }
+    }
+
+    private func option(_ source: SoundSource) -> some View {
+        let selected = source == (selection ?? current)
+        let previewing = model.previewingSource == source
+        let locked = source.isPro && !purchases.isPro
+        return HStack(spacing: 6) {
+            Button {
+                if model.previewingSource != source { model.stopPreview() }
+                selection = source
+            } label: {
+                HStack(spacing: 10) {
+                    SoundThumbnail(source: source, size: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(source.title)
+                            .font(.body.weight(.semibold))
+                        Text(source.studioDetail)
+                            .font(.caption)
+                            .foregroundStyle(DriftTheme.subtle)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if locked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(DriftTheme.violetLabel)
+                    }
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(DriftTheme.accent)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(locked ? "\(source.title) · \(AppLocalization.string("PRO"))" : source.title)
+            .accessibilityValue(source.studioDetail)
+            .accessibilityHint("Selects this sound")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("studio.picker.option.\(source.sourceIdentifier)")
+
+            Button {
+                selection = source
+                model.previewSource(source)
+            } label: {
+                Image(systemName: previewing ? "stop.fill" : "play.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(previewing ? DriftTheme.onAccent : DriftTheme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(previewing ? DriftTheme.accent : DriftTheme.secondarySurface, in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(AppLocalization.string(previewing ? "Stop preview" : "30s preview"))
+            .accessibilityValue(source.title)
+            .accessibilityIdentifier("studio.picker.preview.\(source.sourceIdentifier)")
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 11)
+        .padding(.trailing, 8)
+        .padding(.vertical, 8)
+        .driftPanel(radius: 18, tint: selected ? DriftTheme.accent : .clear)
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(DriftTheme.accent, lineWidth: 1.5)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+// On iOS 17–26 interactiveDismissDisabled prevents a swipe but doesn't expose
+// the attempt. Observe this sheet only while dirty and give back its delegate
+// as soon as the edits match the original snapshot again.
+private struct StudioDismissObserver: UIViewControllerRepresentable {
+    let onAttempt: () -> Void
+
+    func makeUIViewController(context: Context) -> Observer {
+        Observer()
+    }
+
+    func updateUIViewController(_ controller: Observer, context: Context) {
+        controller.onAttempt = onAttempt
+        controller.attach()
+    }
+
+    static func dismantleUIViewController(_ controller: Observer, coordinator: ()) {
+        controller.detach()
+    }
+
+    final class Observer: UIViewController, UIAdaptivePresentationControllerDelegate {
+        var onAttempt: (() -> Void)?
+        private weak var sheet: UIPresentationController?
+        private weak var originalDelegate: UIAdaptivePresentationControllerDelegate?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            attach()
+        }
+
+        func attach() {
+            guard let presentation = parent?.presentationController, presentation.delegate !== self else { return }
+            sheet = presentation
+            originalDelegate = presentation.delegate
+            presentation.delegate = self
+        }
+
+        func detach() {
+            if let sheet, sheet.delegate === self { sheet.delegate = originalDelegate }
+        }
+
+        func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool {
+            false
+        }
+
+        func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+            onAttempt?()
+        }
     }
 }

@@ -12,9 +12,7 @@ final class FixesIntegrationUITests: XCTestCase {
         reveal(removeRain, in: app)
         removeRain.tap()
 
-        let add = app.buttons["Add layer"]
-        reveal(add, in: app)
-        add.tap()
+        addAmbient("rain", in: app)
 
         XCTAssertTrue(app.buttons["Remove Soft Rain"].exists)
         XCTAssertFalse(app.buttons["Remove Ocean Low Tide"].exists)
@@ -28,17 +26,13 @@ final class FixesIntegrationUITests: XCTestCase {
 
     func testProStudioUndoCannotCreateAFourthLayer() {
         let app = launch(["-driftProUnlocked", "-driftSheet", "studio"])
-        let add = app.buttons["Add layer"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        reveal(add, in: app)
-        add.tap()
+        addAmbient("ocean", in: app)
         XCTAssertEqual(layerRemovalButtons(in: app).count, 3)
 
         let removeOcean = app.buttons["Remove Ocean Low Tide"].firstMatch
         reveal(removeOcean, in: app)
         removeOcean.tap()
-        reveal(add, in: app)
-        add.tap()
+        addAmbient("ocean", in: app)
 
         let undo = app.buttons["Undo"]
         reveal(undo, in: app)
@@ -62,6 +56,71 @@ final class FixesIntegrationUITests: XCTestCase {
         let homePlayback = app.buttons["playback.toggle"].firstMatch
         XCTAssertTrue(homePlayback.waitForExistence(timeout: 3))
         XCTAssertEqual(homePlayback.label, "Play")
+    }
+
+    func testStudioSwipeAsksWhetherToKeepOrDiscardLayerEdits() {
+        let app = launch(["-driftSheet", "studio"])
+        let studio = app.descendants(matching: .any)["studio.screen"]
+        let mute = app.buttons["studio.layer.1.mute"]
+        for keep in [false, true] {
+            XCTAssertTrue(mute.waitForExistence(timeout: 5))
+            mute.tap()
+            XCTAssertEqual(mute.label, "Unmute layer")
+            let start = studio.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04))
+            let end = studio.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86))
+            start.press(forDuration: 0.1, thenDragTo: end)
+            let action = app.buttons[keep ? "Keep Changes" : "Discard Changes"]
+            XCTAssertTrue(action.waitForExistence(timeout: 4))
+            action.tap()
+            let open = app.buttons["listen.studio"]
+            XCTAssertTrue(open.waitForExistence(timeout: 4))
+            open.tap()
+            XCTAssertTrue(mute.waitForExistence(timeout: 4))
+            XCTAssertEqual(mute.label, keep ? "Unmute layer" : "Mute layer")
+        }
+    }
+
+    func testStudioAuditionOnlyChangesTheChosenLayerAfterConfirmation() {
+        let app = launch(["-driftSheet", "studio"])
+        let first = app.buttons["studio.layer.1.source"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        let preview = app.buttons["studio.picker.preview.noise.white"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 4))
+        preview.tap()
+        XCTAssertTrue(app.staticTexts["studio.picker.remaining"].waitForExistence(timeout: 4))
+        let picker = app.descendants(matching: .any)["studio.picker"]
+        picker.buttons["Cancel"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Remove Pink Noise"].exists)
+        XCTAssertTrue(app.buttons["Remove Soft Rain"].exists)
+        let studio = app.descendants(matching: .any)["studio.screen"]
+        XCTAssertEqual(studio.buttons["playback.toggle"].firstMatch.label, "Play")
+        first.tap()
+        let white = app.buttons["studio.picker.option.noise.white"]
+        XCTAssertTrue(white.waitForExistence(timeout: 4))
+        white.tap()
+        app.buttons["studio.picker.confirm"].tap()
+        XCTAssertTrue(app.buttons["Remove White Noise"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Remove Soft Rain"].exists)
+        app.buttons["Cancel"].tap()
+        let reopen = app.buttons["listen.studio"]
+        XCTAssertTrue(reopen.waitForExistence(timeout: 4))
+        reopen.tap()
+        XCTAssertTrue(app.buttons["Remove Pink Noise"].waitForExistence(timeout: 4))
+    }
+
+    func testFreeStudioOnlyGatesThirdLayerWhenConfirmed() {
+        let app = launch(["-driftSheet", "studio"])
+        addAmbient("rain", in: app, locked: true)
+        let close = app.buttons["paywall.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        let studio = app.buttons["listen.studio"]
+        XCTAssertTrue(studio.waitForExistence(timeout: 4))
+        studio.tap()
+        XCTAssertTrue(app.buttons["Remove Soft Rain"].waitForExistence(timeout: 5))
+        XCTAssertEqual(layerRemovalButtons(in: app).count, 2)
     }
 
     func testStudioShowsSelectedCharacterAndTracksAudibleLayers() {
@@ -153,6 +212,27 @@ final class FixesIntegrationUITests: XCTestCase {
 
     private func layerRemovalButtons(in app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Remove "))
+    }
+
+    private func addAmbient(_ kind: String, in app: XCUIApplication, locked: Bool = false) {
+        let add = app.buttons["studio.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        reveal(add, in: app)
+        add.tap()
+        let nature = app.buttons["studio.picker.jump.nature"]
+        XCTAssertTrue(nature.waitForExistence(timeout: 5))
+        nature.tap()
+        let option = app.buttons["studio.picker.option.ambient.\(kind)"]
+        XCTAssertTrue(option.waitForExistence(timeout: 4))
+        option.tap()
+        let confirm = app.buttons["studio.picker.confirm"]
+        XCTAssertTrue(confirm.isEnabled)
+        XCTAssertEqual(confirm.label, locked ? "Unlock Pro" : "Add layer")
+        confirm.tap()
+        if !locked {
+            XCTAssertTrue(app.buttons["Remove " + (kind == "rain" ? "Soft Rain" : "Ocean Low Tide")]
+                .waitForExistence(timeout: 4))
+        }
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {

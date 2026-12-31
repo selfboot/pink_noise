@@ -33,8 +33,11 @@
 
 - [ ] Two physical devices complete an eight-hour background playback run.
 - [ ] Lock Screen play/pause updates immediately.
-- [ ] Wired and Bluetooth route removal pauses when the safety toggle is on.
-- [ ] Phone call / Siri interruption resumes only when the system allows it.
+- [ ] At low device volume, unplug wired headphones and put both AirPods in their case. With default settings, the same mix continues on the available output and the sleep timer keeps counting down.
+- [ ] Enable Pause Instead of Switching to Speaker. Repeat both removals during playback and during a preview. Confirm silence on the speaker, then verify a deliberate Play starts the original mix.
+- [ ] Switch directly between two headphone outputs. Verify the same mix continues, the volume icon reflects the route and the Lock Screen pause command works.
+- [ ] Disconnect headphones during a phone call or Siri interruption. Verify the app respects both the disconnect preference and the system's resume recommendation. Repeat with Resume after interruption turned off.
+- [ ] Let a sleep timer expire during an interruption. End the call, reconnect headphones and foreground the app. Playback must remain stopped.
 - [ ] Timer ends and fades correctly while screen is locked.
 - [ ] VoiceOver and Dynamic Type complete the core playback and purchase flows.
 
@@ -49,6 +52,6 @@
 - [x] Generic iOS Device Release build succeeds for arm64 with code signing disabled.
 - [x] Sixty-second fixed-seed Welch/FFT spectral audit passes.
 - [x] Release simulator playback profile is within implementation budget: 6.3% CPU, 33 MB physical footprint.
-- [x] Audio manifest declares six procedural generators and hash-validates eleven CC0 field recordings.
+- [x] Audio manifest declares six procedural generators and hash-validates fourteen offline mixes of CC0 field recordings and OpenAI Sound ambience.
 - [x] English and Simplified Chinese localization files and PrivacyInfo manifest pass `plutil` validation.
 - [x] Visual QA covers iPhone 16 Pro, iPhone SE, iPad Pro, Dark/Light, Simplified Chinese and XXXL Dynamic Type.

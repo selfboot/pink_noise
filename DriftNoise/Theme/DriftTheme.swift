@@ -1,5 +1,15 @@
 import SwiftUI
 
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}
+
 enum DriftTheme {
     static let tabTopSpacing: CGFloat = 8
 
@@ -33,18 +43,28 @@ enum DriftTheme {
 
     static let surface = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.098, green: 0.094, blue: 0.125, alpha: 1)
+            ? UIColor(red: 0.125, green: 0.118, blue: 0.161, alpha: 1)
             : UIColor.white
     })
 
     static let secondarySurface = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.133, green: 0.129, blue: 0.176, alpha: 1)
+            ? UIColor(red: 0.202, green: 0.192, blue: 0.251, alpha: 1)
             : UIColor(red: 0.922, green: 0.902, blue: 0.949, alpha: 1)
     })
 
-    static let subtle = Color(uiColor: .secondaryLabel)
-    static let hairline = Color.primary.opacity(0.10)
+    // Keep captions readable over both the base surface and tinted playback controls.
+    static let subtle = Color(uiColor: UIColor { traits in
+        if traits.accessibilityContrast == .high { return .label }
+        return traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.769, green: 0.749, blue: 0.824, alpha: 1)
+            : UIColor(red: 0.374, green: 0.345, blue: 0.422, alpha: 1)
+    })
+    static let hairline = Color(uiColor: UIColor { traits in
+        let dark = traits.userInterfaceStyle == .dark
+        let opacity: CGFloat = traits.accessibilityContrast == .high ? 0.46 : (dark ? 0.19 : 0.11)
+        return UIColor(white: dark ? 1 : 0, alpha: opacity)
+    })
     static let panelSheen = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.037) : .clear
     })
@@ -69,6 +89,15 @@ enum DriftTheme {
 
     static let primaryActionBackground = accent
     static let primaryActionForeground = onAccent
+    static let errorLabel = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 1, green: 0.61, blue: 0.64, alpha: 1)
+            : UIColor(red: 0.67, green: 0.14, blue: 0.2, alpha: 1)
+    })
+    static let trackHighlight = Color(uiColor: UIColor { traits in
+        guard traits.userInterfaceStyle == .dark else { return .clear }
+        return UIColor(white: 1, alpha: traits.accessibilityContrast == .high ? 0.34 : 0.17)
+    })
 }
 
 struct DriftBackground: ViewModifier {
@@ -81,6 +110,15 @@ struct DriftBackground: ViewModifier {
 
 extension View {
     func driftBackground() -> some View { modifier(DriftBackground()) }
+
+    func driftSliderTrack() -> some View {
+        background {
+            Capsule().fill(DriftTheme.trackHighlight)
+                .frame(height: 4)
+                .padding(.horizontal, 4)
+                .allowsHitTesting(false)
+        }
+    }
 
     func driftPanel(radius: CGFloat, tint: Color = .clear) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)

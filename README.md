@@ -32,12 +32,6 @@ The `puzzle_ios` public key is deliberately not reused: RevenueCat SDK keys and 
 - `Product/Docs/` — PRD, technical spec, UI design spec and acceptance traceability.
 - `Product/Design/` — interactive HTML design, visual QA notes and reference screenshots.
 
-## Languages
-
-The app supports English, French, German, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. Settings → Language follows iOS by default. Choosing a language changes the app immediately and preserves saved scene names, the device region and the user's 12- or 24-hour clock preference. Siri, Control Center and the Home Screen use the language selected by iOS.
-
-Run `ruby tools/validate-localizations.rb` to check the app and control extension tables, including format arguments and Siri phrases. After adding a locale, run `xcodegen generate` to include its resources in both targets.
-
 ## Implementation map
 
 - `DriftNoise/Audio/` — AVAudioEngine, procedural DSP, timer and system audio handling.
@@ -45,15 +39,36 @@ Run `ruby tools/validate-localizations.rb` to check the app and control extensio
 - `DriftNoise/Models/` — sound definitions and SwiftData saved scenes.
 - `DriftNoise/Views/` — onboarding, listen, sounds, studio, timer, saved, paywall and settings.
 
-Six noise colors are generated locally at a canonical 48 kHz. Nature and Places use declared, licensed field recordings with a quiet procedural identity layer; attribution and source hashes live in the audio manifest. `tools/validate_audio_manifest.sh` runs as a build-phase license gate and rejects undeclared generators or recordings.
+## Languages
+
+The app supports English, French, German, Spanish, Japanese, Korean, Simplified Chinese and Traditional Chinese. Settings → Language follows iOS by default. Choosing a language changes the app immediately and preserves saved scene names, the device region and the user's 12- or 24-hour clock preference. Siri, Control Center and the Home Screen use the language selected by iOS.
+
+Run `ruby tools/validate-localizations.rb` to check the app and control extension tables, including format arguments and Siri phrases. After adding a locale, run `xcodegen generate` to include its resources in both targets.
+
+## Audio
+
+Six noise colors are synthesized locally at 48 kHz. Each of the fourteen Nature and Places tracks combines a CC0 field recording and a scene-specific layer generated with OpenAI Sound. All playback is offline. Settings → Audio Licenses links to the field recordings. The build checks master filenames and hashes against [the audio manifest](Product/Audio-Generation-Manifest.json).
+
+## Remastering the ambience
+
+The checked-in AAC files are ready to play. The offline mix tool needs Python 3, NumPy and FFmpeg only when remastering. It reads the pre-mix field masters and manifest at the revision in `policy.fieldSourceRevision`, plus the original Sound WAVs named by scene ID. Keep the WAVs outside the app target. The field recording license only covers the field layer.
+
+```sh
+python3 tools/mix_ambient_audio.py FIELD_DIR SOUND_DIR OUTPUT_DIR
+```
+
+Use a fresh output directory. The script retains the long field bed, crossfades the shorter details, controls isolated transients, and measures the encoded masters. Review the full tracks and their loop joins before updating bundled files, measured levels and SHA-256 values together. Check scene calibration through the renderer too, since its tone, width and gain settings affect playback.
 
 ## Verification
 
-- Debug unit/UI test suite: 32 passed, 0 failed and 0 skipped on iPhone 16 Pro / iOS 18.2.
-- Release simulator build: passed with the audio-manifest gate enabled.
-- Generic iOS Device Release build: passed for arm64 with signing disabled; signing/archive still requires the owner's Apple team.
-- Visual QA: iPhone 16 Pro, iPhone SE, iPad Pro, Simplified Chinese and accessibility XXXL Dynamic Type.
-- Release playback profile with display output disabled: 6.3% CPU and 33 MB physical footprint.
-- Continuous playback smoke test: 20 seconds with live procedural mixing and no crash.
+Run the complete local verification gate with an available simulator ID:
 
-See `Product/Implementation-QA/README.md` and its contact sheet for the evidence index.
+```sh
+xcrun simctl list devices available
+tools/verify-local.sh --destination 'platform=iOS Simulator,id=DEVICE_ID'
+```
+
+The gate validates app, Control Widget and App Shortcuts localizations, audio
+provenance, audio quality, and all Debug unit/UI tests. It regenerates the Xcode
+project first so newly added regression tests are included. Logs and the
+`Tests.xcresult` bundle are saved under `build/verification/`.

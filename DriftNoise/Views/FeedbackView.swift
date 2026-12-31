@@ -1,15 +1,39 @@
 import PhotosUI
 import SwiftUI
 
+/// Kept by the app's root view for this session only. Selected photos are
+/// decoded on demand so a closed sheet doesn't retain full-size bitmaps.
+@Observable
+final class FeedbackDraft {
+    var kind: FeedbackKind = .general
+    var summary = ""
+    var details = ""
+    var selectedImages: [PhotosPickerItem] = []
+
+    var hasContent: Bool {
+        kind != .general || !summary.isEmpty || !details.isEmpty || !selectedImages.isEmpty
+    }
+
+    var hasSummary: Bool {
+        !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func clear() {
+        kind = .general
+        summary = ""
+        details = ""
+        selectedImages = []
+    }
+}
+
 struct FeedbackView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @State private var kind: FeedbackKind = .general
-    @State private var summary = ""
-    @State private var details = ""
-    @State private var selectedImages: [PhotosPickerItem] = []
+    @Environment(FeedbackDraft.self) private var draft
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var screenshots: [FeedbackScreenshot] = []
-    @State private var isLoadingImages = false
+    @State private var loadedSelection: [PhotosPickerItem] = []
+    @State private var confirmDiscard = false
     @State private var showsSystemInfo = false
     @State private var mail: FeedbackMailPayload?
     @State private var mailResult: FeedbackMailResult?
@@ -21,89 +45,100 @@ struct FeedbackView: View {
     private enum Field: Hashable { case summary, details }
 
     var body: some View {
-        List {
+        @Bindable var draft = draft
+        return List {
             Section {
-                SettingsPickerRow("Type", symbol: kind.symbol, selection: $kind, selectedTitle: kind.title) {
+                SettingsPickerRow("Feedback type", symbol: draft.kind.symbol,
+                                  selection: $draft.kind, selectedTitle: draft.kind.title) {
                     ForEach(FeedbackKind.allCases) { kind in
                         Text(kind.title).tag(kind)
                     }
                 }
                 .accessibilityIdentifier("feedback.type")
-            } header: {
-                Text(AppLocalization.string("Feedback type"))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    let label = AppLocalization.string("Brief summary (required)")
+                    TextField(label, text: $draft.summary, prompt: Text(label).foregroundColor(DriftTheme.subtle))
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.next)
+                        .onSubmit { focusedField = .details }
+                        .focused($focusedField, equals: .summary)
+                        .accessibilityIdentifier("feedback.summary")
+                    if !draft.hasSummary && draft.hasContent {
+                        Text(AppLocalization.string("Add a summary to send your feedback."))
+                            .font(.caption)
+                            .foregroundStyle(DriftTheme.accent)
+                    }
+                }
             }
             .driftSettingsSection()
 
             Section {
-                TextField(AppLocalization.string("Brief summary"), text: $summary,
-                          prompt: Text(AppLocalization.string("Brief summary"))
-                            .foregroundColor(Color(uiColor: .secondaryLabel)))
-                    .textInputAutocapitalization(.sentences)
-                    .focused($focusedField, equals: .summary)
-                    .accessibilityIdentifier("feedback.summary")
-
-                ZStack(alignment: .topLeading) {
-                    if details.isEmpty {
-                        Text(AppLocalization.string("Please describe your feedback in detail…"))
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 8)
-                            .padding(.leading, 5)
-                            .allowsHitTesting(false)
-                    }
-                    TextEditor(text: $details)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 140)
-                        .focused($focusedField, equals: .details)
-                        .accessibilityLabel(AppLocalization.string("Details"))
-                        .accessibilityIdentifier("feedback.details")
-                }
+                TextField(AppLocalization.string("Details (optional)"), text: $draft.details,
+                          prompt: Text(AppLocalization.string("Please describe your feedback in detail…"))
+                            .foregroundColor(DriftTheme.subtle), axis: .vertical)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3...8 : 4...12)
+                    .focused($focusedField, equals: .details)
+                    .accessibilityIdentifier("feedback.details")
             } header: {
-                Text(AppLocalization.string("Details"))
+                Text(AppLocalization.string("Details (optional)"))
             } footer: {
                 Text(AppLocalization.string("Please include any steps that help us understand your feedback."))
+                    .foregroundStyle(DriftTheme.subtle)
             }
             .driftSettingsSection()
 
             screenshotSection
             systemInfoSection
-
-            Section {
-                Button(action: prepareFeedback) {
-                    Label(AppLocalization.string("Send feedback"), systemImage: "paperplane.fill")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: 28)
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, 16)
-                        .foregroundStyle(DriftTheme.primaryActionForeground)
-                        .background(DriftTheme.primaryActionBackground, in: RoundedRectangle(cornerRadius: 16))
-                        .opacity(canSend ? 1 : 0.45)
-                }
-                .buttonStyle(.plain)
-                .disabled(!canSend)
-                .accessibilityIdentifier("feedback.send")
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-            }
         }
         .driftSettingsList()
         .driftNavigationTitle(AppLocalization.string("Feedback"))
         .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("feedback.screen")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(action: prepareFeedback) {
+                Label(AppLocalization.string("Send feedback"), systemImage: "paperplane.fill")
+            }
+            .buttonStyle(DriftPrimaryButtonStyle())
+            .disabled(!canSend)
+            .accessibilityIdentifier("feedback.send")
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+            .background(DriftTheme.background)
+        }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(AppLocalization.string("Cancel")) { dismiss() }
+                Button(AppLocalization.string("Close")) { dismiss() }
                     .tint(.primary)
                     .accessibilityIdentifier("feedback.close")
             }
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button(AppLocalization.string("Done")) { focusedField = nil }
-                    .tint(.primary)
-                    .accessibilityIdentifier("feedback.keyboardDone")
+            if focusedField != nil {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(AppLocalization.string("Done")) { focusedField = nil }
+                        .accessibilityIdentifier("feedback.keyboardDone")
+                }
+            } else if draft.hasContent {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        focusedField = nil
+                        confirmDiscard = true
+                    } label: {
+                        Label(AppLocalization.string("Discard draft"), systemImage: "trash")
+                    }
+                    .accessibilityIdentifier("feedback.discard")
+                    .confirmationDialog(AppLocalization.string("Discard this draft?"),
+                                        isPresented: $confirmDiscard, titleVisibility: .visible) {
+                        Button(AppLocalization.string("Discard draft"), role: .destructive) {
+                            draft.clear()
+                        }
+                        Button(AppLocalization.string("Cancel"), role: .cancel) {}
+                    }
+                }
             }
         }
-        .task(id: selectedImages) { await loadScreenshots() }
+        .task(id: draft.selectedImages) { await loadScreenshots() }
         .sheet(item: $mail, onDismiss: handleMailDismissed) { payload in
             FeedbackMailView(payload: payload) { result in
                 mailResult = result
@@ -140,12 +175,13 @@ struct FeedbackView: View {
         } message: { presentedNotice in
             Text(presentedNotice.message)
         }
-        .tint(.primary)
+        .tint(DriftTheme.accent)
     }
 
     private var screenshotSection: some View {
-        Section {
-            PhotosPicker(selection: $selectedImages, maxSelectionCount: 5, matching: .images) {
+        @Bindable var draft = draft
+        return Section {
+            PhotosPicker(selection: $draft.selectedImages, maxSelectionCount: 5, matching: .images) {
                 HStack(spacing: 12) {
                     SettingsRowLabel("Add screenshots", symbol: "photo.badge.plus")
                     Spacer(minLength: 8)
@@ -154,7 +190,7 @@ struct FeedbackView: View {
                     } else {
                         Text("\(screenshots.count)/5")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DriftTheme.subtle)
                     }
                 }
             }
@@ -173,7 +209,7 @@ struct FeedbackView: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 12))
                                 .overlay(alignment: .topTrailing) {
                                     Button {
-                                        selectedImages.removeAll { $0 == screenshot.item }
+                                        draft.selectedImages.removeAll { $0 == screenshot.item }
                                         screenshots.removeAll { $0.id == screenshot.id }
                                     } label: {
                                         Image(systemName: "xmark.circle.fill")
@@ -195,6 +231,7 @@ struct FeedbackView: View {
             Text(AppLocalization.string("Screenshots (optional)"))
         } footer: {
             Text(AppLocalization.string("Attach up to five screenshots to help illustrate your feedback."))
+                .foregroundStyle(DriftTheme.subtle)
         }
         .driftSettingsSection()
     }
@@ -213,16 +250,16 @@ struct FeedbackView: View {
             .accessibilityIdentifier("feedback.systemInfo")
         } footer: {
             Text(AppLocalization.string("App version, device, iOS version and region are included with your feedback to help us diagnose issues."))
+                .foregroundStyle(DriftTheme.subtle)
         }
         .driftSettingsSection()
     }
 
-    private var canSend: Bool {
-        !summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoadingImages
-    }
+    private var isLoadingImages: Bool { loadedSelection != draft.selectedImages }
+    private var canSend: Bool { draft.hasSummary && !isLoadingImages }
 
     private var payload: FeedbackMailPayload {
-        FeedbackMailPayload.make(kind: kind, title: summary, details: details,
+        FeedbackMailPayload.make(kind: draft.kind, title: draft.summary, details: draft.details,
                                  systemInfo: systemInfo, attachments: screenshots.map(\.attachment))
     }
 
@@ -239,7 +276,9 @@ struct FeedbackView: View {
 
     private func handleMailDismissed() {
         switch mailResult {
-        case .sent: notice = .sent
+        case .sent:
+            draft.clear()
+            notice = .sent
         case .failed: notice = .failed
         case .saved, .cancelled, nil: break
         }
@@ -247,7 +286,7 @@ struct FeedbackView: View {
     }
 
     @MainActor private func loadScreenshots() async {
-        isLoadingImages = true
+        let selectedImages = draft.selectedImages
         var loaded: [FeedbackScreenshot] = []
         for item in selectedImages {
             if let existing = screenshots.first(where: { $0.item == item }) {
@@ -262,9 +301,9 @@ struct FeedbackView: View {
                 data: attachmentData, mimeType: "image/jpeg", fileName: "Pink-Noise-Screenshot-\(UUID().uuidString).jpg"
             )))
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, selectedImages == draft.selectedImages else { return }
         screenshots = loaded
-        isLoadingImages = false
+        loadedSelection = selectedImages
         if loaded.count != selectedImages.count { notice = .imageFailed }
     }
 }

@@ -15,8 +15,8 @@ struct FrequencyOrb: View {
         let light = colorScheme == .light
         let artwork = OrbArtwork(kind: kind, light: light, diameter: size * displayScale)
         ZStack {
-            halo(Color(red: 1, green: 0.34, blue: 0.59), y: -0.05)
-            halo(Color(red: 0.49, green: 0.41, blue: 1), y: 0.07)
+            halo(kind == .pink ? Color(red: 1, green: 0.34, blue: 0.59) : kind.color, y: -0.05)
+            halo(kind == .pink ? Color(red: 0.49, green: 0.41, blue: 1) : kind.color, y: 0.07)
 
             if let image {
                 let threads = Image(decorative: image, scale: displayScale)

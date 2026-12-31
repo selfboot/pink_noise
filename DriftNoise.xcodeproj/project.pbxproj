@@ -26,6 +26,7 @@
 		4479DFC15AD30A77AC5EC5C6 /* DriftNoiseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE0651C558D727CD1E17651 /* DriftNoiseUITests.swift */; };
 		46B157BB695375E6B3D9B733 /* ListeningStarMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D015EC20306B75337415C2E1 /* ListeningStarMap.swift */; };
 		48AAED19ED55257178B6B637 /* UIStateReviewRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA934031581B54CFDC44BD54 /* UIStateReviewRegressionTests.swift */; };
+		4A23065A0E8AB653E646E255 /* NoiseWaveArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDD745411F64D8B8D739DAE9 /* NoiseWaveArtwork.swift */; };
 		4F1D7999D78E248A09794522 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 56A5A00ADD799F099D2B89D0 /* InfoPlist.strings */; };
 		5C0DB300481BA02FEAF54C14 /* SavedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E589205F15E3394CDD2038 /* SavedView.swift */; };
 		6173C9D0F9AC753669AFD438 /* summer_night.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 858D9A1CB99E66AC14B5689B /* summer_night.m4a */; };
@@ -196,6 +197,7 @@
 		B9A6D6ADEA88D6F3EF6A803B /* SoundsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundsView.swift; sourceTree = "<group>"; };
 		BA21508810969EB1F21F429E /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		BD76C013C9FDB3E7F4D085B5 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		BDD745411F64D8B8D739DAE9 /* NoiseWaveArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseWaveArtwork.swift; sourceTree = "<group>"; };
 		BDFEFD4AE5CCA12B95B81F28 /* AirPlayRouteButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayRouteButton.swift; sourceTree = "<group>"; };
 		BE65DD89430FAAFEB2C56CFD /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		BF2081EB503F48ECBCB60B2B /* ListenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListenView.swift; sourceTree = "<group>"; };
@@ -325,6 +327,7 @@
 				4364DEA42543CEC9D59BCB2F /* FrequencyOrb.swift */,
 				D015EC20306B75337415C2E1 /* ListeningStarMap.swift */,
 				D3B3735C21DA533C7AD7B361 /* NoiseTile.swift */,
+				BDD745411F64D8B8D739DAE9 /* NoiseWaveArtwork.swift */,
 				EB02897E4AF81FE00F4B2D50 /* PlaybackControls.swift */,
 				6AB88A2E667CDAC49F7197B5 /* StarMap.metal.txt */,
 			);
@@ -681,6 +684,7 @@
 				46B157BB695375E6B3D9B733 /* ListeningStarMap.swift in Sources */,
 				AB69DA91CDB1BD6A0801F7A6 /* NoiseRenderer.swift in Sources */,
 				E2BDF399496FB005D21CD3B3 /* NoiseTile.swift in Sources */,
+				4A23065A0E8AB653E646E255 /* NoiseWaveArtwork.swift in Sources */,
 				6410DABC7E6BF2F62E606BD9 /* OnboardingView.swift in Sources */,
 				3C4E994F1E4FD8A11B7460CE /* PaywallView.swift in Sources */,
 				CD422CFA2463A00E631CF994 /* PlaybackControls.swift in Sources */,
@@ -894,7 +898,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 54;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -909,7 +913,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1030,7 +1034,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 52;
+				CURRENT_PROJECT_VERSION = 54;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4Z5Z5TE9EX;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1051,7 +1055,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
